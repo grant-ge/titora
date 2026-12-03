@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.p12
+*.pfx
+
+# Local QA exports may embed system fonts. The portable PDF test fixtures
+# under code/crates remain tracked.
+/docs/验收数据/*.pdf
+/docs/视觉参考/*.pdf

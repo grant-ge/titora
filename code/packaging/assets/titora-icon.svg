@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">titora</title>
+  <rect x="8" y="8" width="112" height="112" rx="27" fill="#292A2E"/>
+  <path fill="#E1B96E" d="M41 51c10-2 17-10 21-23h5v21h23l-3 7H67v25c0 9 4 13 11 13 5 0 10-2 14-6l3 4c-6 8-14 12-23 12-14 0-22-8-22-22V56h-9z" transform="translate(-3 -2)"/>
+</svg>

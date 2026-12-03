@@ -1,0 +1,455 @@
+{
+  "version": "0.1.77",
+  "target": "aarch64-apple-darwin",
+  "package_sha256": "89fd0dcf4f71bea00ed4f4dd97da5ca44f0a1bfc3df7c2426fd2bde74fd398a6",
+  "source_sha256": "10704e33daa1a84cdec4ce71dcd8c8fcf23b1c193800d4c438592e2bc808c40f",
+  "measurement": "同一设备上依次交替运行两个 release 核心程序。每种时限每版三次。子进程 macOS wait4().ru_maxrss 以字节计。时限从排印作业开始计时，取消后在同一版本上重试并用 Poppler 核对正文和页数。",
+  "summary": [
+    {
+      "version": "0.1.76",
+      "cancel_after_ms": null,
+      "median_lag_ms": null,
+      "median_export_ms": 1095,
+      "median_peak_mib": 111.3
+    },
+    {
+      "version": "0.1.76",
+      "cancel_after_ms": 20,
+      "median_lag_ms": 3,
+      "median_export_ms": 1097,
+      "median_peak_mib": 113.1
+    },
+    {
+      "version": "0.1.76",
+      "cancel_after_ms": 120,
+      "median_lag_ms": 969,
+      "median_export_ms": 1060,
+      "median_peak_mib": 125.4
+    },
+    {
+      "version": "0.1.76",
+      "cancel_after_ms": 600,
+      "median_lag_ms": 470,
+      "median_export_ms": 1059,
+      "median_peak_mib": 127.0
+    },
+    {
+      "version": "0.1.77",
+      "cancel_after_ms": null,
+      "median_lag_ms": null,
+      "median_export_ms": 1111,
+      "median_peak_mib": 81.1
+    },
+    {
+      "version": "0.1.77",
+      "cancel_after_ms": 20,
+      "median_lag_ms": 0,
+      "median_export_ms": 1071,
+      "median_peak_mib": 82.0
+    },
+    {
+      "version": "0.1.77",
+      "cancel_after_ms": 120,
+      "median_lag_ms": 16,
+      "median_export_ms": 1068,
+      "median_peak_mib": 81.3
+    },
+    {
+      "version": "0.1.77",
+      "cancel_after_ms": 600,
+      "median_lag_ms": 26,
+      "median_export_ms": 1053,
+      "median_peak_mib": 95.4
+    }
+  ],
+  "runs": [
+    {
+      "version": "0.1.76",
+      "trial": 1,
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 1095,
+      "longest_poll_gap_ms": null,
+      "open_ms": 32,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 149291008
+    },
+    {
+      "version": "0.1.77",
+      "trial": 1,
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 1118,
+      "longest_poll_gap_ms": null,
+      "open_ms": 43,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 84885504
+    },
+    {
+      "version": "0.1.76",
+      "trial": 1,
+      "cancel_after_ms": 20,
+      "cancel_lag_ms": 4,
+      "export_ms": 1097,
+      "longest_poll_gap_ms": 19,
+      "open_ms": 66,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 129679360
+    },
+    {
+      "version": "0.1.77",
+      "trial": 1,
+      "cancel_after_ms": 20,
+      "cancel_lag_ms": 0,
+      "export_ms": 1111,
+      "longest_poll_gap_ms": 5,
+      "open_ms": 38,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 86081536
+    },
+    {
+      "version": "0.1.76",
+      "trial": 1,
+      "cancel_after_ms": 120,
+      "cancel_lag_ms": 969,
+      "export_ms": 1078,
+      "longest_poll_gap_ms": 1011,
+      "open_ms": 31,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 136937472
+    },
+    {
+      "version": "0.1.77",
+      "trial": 1,
+      "cancel_after_ms": 120,
+      "cancel_lag_ms": 16,
+      "export_ms": 1106,
+      "longest_poll_gap_ms": 20,
+      "open_ms": 36,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 85245952
+    },
+    {
+      "version": "0.1.76",
+      "trial": 1,
+      "cancel_after_ms": 600,
+      "cancel_lag_ms": 470,
+      "export_ms": 1059,
+      "longest_poll_gap_ms": 993,
+      "open_ms": 34,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 133136384
+    },
+    {
+      "version": "0.1.77",
+      "trial": 1,
+      "cancel_after_ms": 600,
+      "cancel_lag_ms": 37,
+      "export_ms": 1053,
+      "longest_poll_gap_ms": 29,
+      "open_ms": 38,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 99532800
+    },
+    {
+      "version": "0.1.77",
+      "trial": 2,
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 1111,
+      "longest_poll_gap_ms": null,
+      "open_ms": 53,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 86458368
+    },
+    {
+      "version": "0.1.76",
+      "trial": 2,
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 1158,
+      "longest_poll_gap_ms": null,
+      "open_ms": 74,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 114999296
+    },
+    {
+      "version": "0.1.77",
+      "trial": 2,
+      "cancel_after_ms": 20,
+      "cancel_lag_ms": 4,
+      "export_ms": 1071,
+      "longest_poll_gap_ms": 5,
+      "open_ms": 31,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 85311488
+    },
+    {
+      "version": "0.1.76",
+      "trial": 2,
+      "cancel_after_ms": 20,
+      "cancel_lag_ms": 3,
+      "export_ms": 1105,
+      "longest_poll_gap_ms": 19,
+      "open_ms": 67,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 118603776
+    },
+    {
+      "version": "0.1.77",
+      "trial": 2,
+      "cancel_after_ms": 120,
+      "cancel_lag_ms": 14,
+      "export_ms": 1068,
+      "longest_poll_gap_ms": 20,
+      "open_ms": 30,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 85245952
+    },
+    {
+      "version": "0.1.76",
+      "trial": 2,
+      "cancel_after_ms": 120,
+      "cancel_lag_ms": 957,
+      "export_ms": 1048,
+      "longest_poll_gap_ms": 999,
+      "open_ms": 31,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 129613824
+    },
+    {
+      "version": "0.1.77",
+      "trial": 2,
+      "cancel_after_ms": 600,
+      "cancel_lag_ms": 22,
+      "export_ms": 1059,
+      "longest_poll_gap_ms": 24,
+      "open_ms": 31,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 100024320
+    },
+    {
+      "version": "0.1.76",
+      "trial": 2,
+      "cancel_after_ms": 600,
+      "cancel_lag_ms": 460,
+      "export_ms": 1057,
+      "longest_poll_gap_ms": 984,
+      "open_ms": 31,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 143097856
+    },
+    {
+      "version": "0.1.76",
+      "trial": 3,
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 1075,
+      "longest_poll_gap_ms": null,
+      "open_ms": 30,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 116719616
+    },
+    {
+      "version": "0.1.77",
+      "trial": 3,
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 1102,
+      "longest_poll_gap_ms": null,
+      "open_ms": 37,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 85049344
+    },
+    {
+      "version": "0.1.76",
+      "trial": 3,
+      "cancel_after_ms": 20,
+      "cancel_lag_ms": 3,
+      "export_ms": 1067,
+      "longest_poll_gap_ms": 19,
+      "open_ms": 32,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 118112256
+    },
+    {
+      "version": "0.1.77",
+      "trial": 3,
+      "cancel_after_ms": 20,
+      "cancel_lag_ms": 0,
+      "export_ms": 1067,
+      "longest_poll_gap_ms": 5,
+      "open_ms": 32,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 85950464
+    },
+    {
+      "version": "0.1.76",
+      "trial": 3,
+      "cancel_after_ms": 120,
+      "cancel_lag_ms": 974,
+      "export_ms": 1060,
+      "longest_poll_gap_ms": 1018,
+      "open_ms": 32,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 131481600
+    },
+    {
+      "version": "0.1.77",
+      "trial": 3,
+      "cancel_after_ms": 120,
+      "cancel_lag_ms": 18,
+      "export_ms": 1049,
+      "longest_poll_gap_ms": 20,
+      "open_ms": 33,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 86835200
+    },
+    {
+      "version": "0.1.76",
+      "trial": 3,
+      "cancel_after_ms": 600,
+      "cancel_lag_ms": 498,
+      "export_ms": 1071,
+      "longest_poll_gap_ms": 1022,
+      "open_ms": 41,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 132677632
+    },
+    {
+      "version": "0.1.77",
+      "trial": 3,
+      "cancel_after_ms": 600,
+      "cancel_lag_ms": 26,
+      "export_ms": 1051,
+      "longest_poll_gap_ms": 23,
+      "open_ms": 31,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "peak_resident_bytes": 100368384
+    }
+  ],
+  "scale": [
+    {
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 1492,
+      "longest_poll_gap_ms": null,
+      "open_ms": 22,
+      "pages": 993,
+      "pdf_bytes": 7616748,
+      "generated_images": 8,
+      "image_references": 11,
+      "source_sha256": "cae68205cb74ac12bde59bd3765157b4634cc74cea02ba4355c24c72424aa1ce",
+      "pdf_sha256": "3e48336804ddf6ea2938986a36c6e209f913a99000eac032f91f27b94c1c6fb8",
+      "source_bytes": 6361592,
+      "paragraphs": 14443,
+      "peak_resident_bytes": 123977728
+    },
+    {
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 3518,
+      "longest_poll_gap_ms": null,
+      "open_ms": 246,
+      "pages": 993,
+      "pdf_bytes": 76875143,
+      "generated_images": 96,
+      "image_references": 99,
+      "source_sha256": "197acd56f759f8a46e468282d719a9ae52e35b28d5fe5f7d9e68f7e063e744df",
+      "pdf_sha256": "8a389800168112aa49c448c79fc3d0903bc168c8ee412ae8b26edcd3a3af2bfa",
+      "source_bytes": 75670725,
+      "paragraphs": 14443,
+      "peak_resident_bytes": 193150976
+    }
+  ],
+  "scale_method": "两个样本各自单次完整导出，两个输入具有相同段落数。独立核对了各文件全文和页数。",
+  "package_preview_reopen": true,
+  "package_delivery": {
+    "pages": 334,
+    "signature_page": 333,
+    "image_references": 35,
+    "markdown_assets": 34,
+    "max_pdf_pixel_delta": 1,
+    "signature_frames_pt": [
+      [
+        124,
+        230,
+        18,
+        9
+      ],
+      [
+        202,
+        230,
+        18,
+        9
+      ]
+    ],
+    "first_frame_pt": [
+      72,
+      106,
+      468,
+      234
+    ],
+    "max_channel_mean_error": [
+      14.45,
+      5.33
+    ],
+    "source_sha256": "10704e33daa1a84cdec4ce71dcd8c8fcf23b1c193800d4c438592e2bc808c40f",
+    "pdf_sha256": "460740f8992202aaf0fcb0444019c57ce313c0963cb8acd6ee026b88a8eeeb84",
+    "markdown_sha256": "f2bca27316f8809a4248e1c810692d908996ae618c6ddd332a7ad9f43ff756ae"
+  },
+  "cairo": {
+    "text_matches": false,
+    "expected_characters": 197141,
+    "extracted_characters": 197140,
+    "cancel_after_ms": 600,
+    "cancel_lag_ms": 8,
+    "export_ms": 764,
+    "longest_poll_gap_ms": 50,
+    "open_ms": 40,
+    "pages": 346,
+    "pdf_bytes": 25483836,
+    "backend": "macOS 上的 Pango/Cairo",
+    "page": 345,
+    "missing_text": "📦",
+    "visual": "Poppler 180 dpi 栅格中可见包裹及两个印章",
+    "evidence_image": "0.1.77-Cairo签字行.png"
+  },
+  "checks": {
+    "rust_workspace_tests": 289,
+    "packaging_passed": 21,
+    "packaging_windows_only_skipped": 1,
+    "cairo_cancel_retry": true,
+    "core_clippy": true,
+    "windows_core_cross_check": true,
+    "notice_packages": {
+      "macos": 437,
+      "windows": 430
+    },
+    "windows_install_and_office": "待实机"
+  }
+}

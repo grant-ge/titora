@@ -1,0 +1,40 @@
+{
+  "version": "0.1.122",
+  "package": {
+    "DocOne-0.1.122-aarch64-apple-darwin.pkg": "21eefb9d996383d07c5453775c95ecfcf4b454233949fa04602c0cc30e81f903",
+    "DocOne-0.1.122-source.zip": "6654d17a8c6a44b0fb841d90559838404c3ba5a39fd81efd0a5b593d2f2556b0"
+  },
+  "scope": "Apple Silicon 从工程 PKG 展开的原生 GPUI 窗口验收，使用独立结果目录。",
+  "upgradeReplay": {
+    "preservedProfileFiles": 113,
+    "originalFiles": 10,
+    "nativeReplayRuns": 2,
+    "from": "0.1.121",
+    "formats": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "verified": [
+      "反向文字选区",
+      "改价合计和选区",
+      "PDF 阅读页和批注",
+      "比较旧资料的文件清单与 SHA-256"
+    ],
+    "failedReaderRetry": "Python 测试模拟第二阶段中断，在另一个结果目录重试同一旧版会话"
+  },
+  "checks": {
+    "macEngineeringPackage": true,
+    "rustWorkspacePassed": 358,
+    "pythonPassed": 38,
+    "pythonSkipped": [
+      "Windows x64 SDK 原生打包"
+    ]
+  },
+  "pending": [
+    "双端干净系统的安装升级与系统断网验收",
+    "Windows 原生窗口与 Microsoft Office 往返",
+    "正式证书签名、公证、许可与发布渠道授权"
+  ]
+}

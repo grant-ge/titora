@@ -1,0 +1,87 @@
+{
+  "version": "0.1.103",
+  "status": "Apple Silicon 工程包，本机打开包内应用验收",
+  "inputs": {
+    "0.1.102-关闭换行.xlsx": "dcaf07a966e1b22bda1d356d476b739503dfc76850ebcedd62a424256a6dbed8",
+    "0.1.102-开启换行.xlsx": "9ae48671f8d471c956a6eb419e534b209f6da8b8b6dc2f69ad2fa35d82790bd6"
+  },
+  "windowWorkbookPreview": {
+    "pages": {
+      "off": 2,
+      "on": 9
+    },
+    "pdfTextChecked": true
+  },
+  "packageQuoteCancelAndRetry": {
+    "previewPages": 8,
+    "pdfSha256": "58dffd52c131a53bbb4e0f2c0a3b15810892a9e094491e19aec517462368af3b",
+    "sourceSha256": "acf393a2e14b1e8a9be1fc3f178ea0a9ee3864c4e2a98d0004f772b7936c2211",
+    "pdfTextChecked": true
+  },
+  "checks": {
+    "macWorkspaceTests": 326,
+    "cairoCoreAndFormatTestsOnMac": 212,
+    "pythonPassed": 29,
+    "pythonWindowsOnlySkipped": 1,
+    "windowsX64": "cargo clippy --locked --offline --target x86_64-pc-windows-msvc -p docone-core --all-targets -- -D warnings"
+  },
+  "geometry": {
+    "quartz": {
+      "关闭": 2,
+      "开启": 9,
+      "occupiedColumnDifferingPixels": 0,
+      "columnBStartPt": 96.0,
+      "columnCStartPt": 190.5,
+      "beforeBoundaryDifferingPixels": 0,
+      "amountColumnDifferingPixels": 0,
+      "explicitLineDeltaPt": 17.0,
+      "rightAlignedSpillsLeft": true,
+      "centeredSpillsBothSides": true,
+      "mergedTextConfinedToMergedWidth": true
+    },
+    "cairo": {
+      "关闭": 2,
+      "开启": 6,
+      "occupiedColumnDifferingPixels": 0,
+      "columnBStartPt": 96.0,
+      "columnCStartPt": 190.5,
+      "beforeBoundaryDifferingPixels": 0,
+      "amountColumnDifferingPixels": 0,
+      "explicitLineDeltaPt": 12.0,
+      "rightAlignedSpillsLeft": true,
+      "centeredSpillsBothSides": true,
+      "mergedTextConfinedToMergedWidth": true
+    }
+  },
+  "comparison": "60 行一一核对编码和金额。144 DPI 检查第一页，A 至 C 边界与加宽 A 的参照排印逐像素一致，C 列及右侧与清空编码的参照逐像素一致。B 列填入内容后，B 列及右侧与无编码样本逐像素一致。PDF 文本层可保留视觉上裁掉的字符。",
+  "package": {
+    "DocOne-0.1.103-aarch64-apple-darwin.pkg": "5be03b12e5fc5c210b811e431efe0effac4abaeed958a8ee06a7479af8dc46bd",
+    "DocOne-0.1.103-source.zip": "2bef6e4756ccee799f3178a89a70e3f14c8643fce1d78ae164c81e3cdaa45436",
+    "sourceFilesVerified": 617,
+    "componentAudit": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.103",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "干净 Mac 系统安装及升级",
+    "Windows x64 系统升级及桌面 Office 往返",
+    "许可定稿、签名与发布授权"
+  ],
+  "pdfs": {
+    "0.1.103-关闭换行.pdf": "25d4b64742cb4a6bf7df3964127cd3102a590e27d4073a92a4aef5a64a0d2303",
+    "0.1.103-开启换行.pdf": "bdc759d6ea361d2361eea2a857031eb02ff0c2c38f8a9e7aeea9e57de25c8950"
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "version": "0.1.113",
+  "scope": "Apple Silicon，从展开的工程包启动 GPUI 窗口。未做系统安装、Windows 原生验收或 1 GB 文件测试。",
+  "native": {
+    "phases": [
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 267,
+        "action": "resume"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 266,
+        "action": "replace"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 263,
+        "action": "close"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 266,
+        "action": "switch"
+      }
+    ],
+    "scenario": "4,194,304 行流水及末行标记。按 Enter 暂停、按空格继续、替换查询、按 Esc 关闭及切换客户目录。核对前一文件与流水末行的两处结果、替换后的付款回执、切换后的另一份报价，以及暂停期间仍可查询的文件名。"
+  },
+  "largeDirectory": {
+    "samples": [
+      {
+        "completed": 106,
+        "total": 4108,
+        "pauseAcknowledgementMicroseconds": 12521,
+        "heldMs": 309,
+        "current": "归档/报价-0106.md"
+      },
+      {
+        "completed": 107,
+        "total": 4108,
+        "pauseAcknowledgementMicroseconds": 10024,
+        "heldMs": 309,
+        "current": "归档/报价-0107.md"
+      },
+      {
+        "completed": 111,
+        "total": 4108,
+        "pauseAcknowledgementMicroseconds": 10020,
+        "heldMs": 309,
+        "current": "归档/报价-0111.md"
+      }
+    ],
+    "scope": "使用 4096 个共享同一硬链接内容的归档文件名和 12 份在审报价，文件名索引就绪后开始计时。暂停期间核对文件名命中 4108 项，恢复后 12 个正文结果与仅扫描 12 条候选路径的结果逐一相同。测量包含线程调度。"
+  },
+  "formatChecks": {
+    "samples": [
+      {
+        "name": "B.docx",
+        "bytes": 12585759,
+        "sha256": "ca3c1881970b1dde5cbcb5beb798925ad4db66b0f48a6fdbce6449bf94774bfe",
+        "pauseAcknowledgementMicroseconds": 176,
+        "location": "第 2 段"
+      },
+      {
+        "name": "C.xlsx",
+        "bytes": 12584691,
+        "sha256": "368b0927dd53e49fb3934aa0e2530fcd2343d045e900e7d81d1a3f1af0cd804b",
+        "pauseAcknowledgementMicroseconds": 176,
+        "location": "工作表1 · D42"
+      },
+      {
+        "name": "D.pdf",
+        "bytes": 12585869,
+        "sha256": "ef861110808d1b8a2b1a616e9ec4f47eef511b0a1c68618fec4b91b2d4dd4832",
+        "pauseAcknowledgementMicroseconds": 26,
+        "location": "第 2 页"
+      }
+    ],
+    "scope": "独立调用同版发布构建的搜索核心，在约 12 MiB 的 Word、Excel、PDF 输入读取期间暂停并继续，复查 215.00 的位置与输入摘要。Office 放大文件类型部件，PDF 添加附件。"
+  },
+  "upgrade": {
+    "from": "0.1.112",
+    "preservedScope": [
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 266,
+        "action": "resume"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 266,
+        "action": "replace"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 267,
+        "action": "close"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 266,
+        "action": "switch"
+      }
+    ],
+    "drafts": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "unchangedOriginals": 10
+  },
+  "checks": {
+    "macWorkspace": 351,
+    "finalFolderSearch": 7,
+    "finalDesktop": 10,
+    "windowsCoreStrictClippy": true,
+    "pythonPassed": 29,
+    "pythonSkipped": 1
+  },
+  "package": {
+    "DocOne-0.1.113-aarch64-apple-darwin.pkg": "e4454b3f1be3e4e874483ceec1cfa65e0383e60b36f7530ceaecac4aa528064d",
+    "DocOne-0.1.113-source.zip": "bb7eb23eaa588ecdbd18abf45f2e7cb34c91ddd75d41a59d7513413ee47c3ba4",
+    "sourceFilesCompared": 629,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.113",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "工作区索引与缓存占用展示",
+    "干净双端安装升级、Windows x64、桌面 Office 往返",
+    "许可、签名与发布渠道授权"
+  ]
+}

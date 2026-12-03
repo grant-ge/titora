@@ -1,0 +1,65 @@
+{
+  "version": "0.1.121",
+  "package": {
+    "DocOne-0.1.121-source.zip": "bf49e97cc20cdcf2f7757369090e6ff0834283457f676abc5114598d0f7314a6",
+    "DocOne-0.1.121-aarch64-apple-darwin.pkg": "0dfbb5de794573cb09d6e13b3507c9257cf85c943c8e1b649e54ff2c9dd8a546"
+  },
+  "source": {
+    "files": 644,
+    "rebuiltArchiveSha256": "bf49e97cc20cdcf2f7757369090e6ff0834283457f676abc5114598d0f7314a6",
+    "nativeBuild": "从独立解压目录使用已缓存的 Rust 依赖离线构建",
+    "commands": [
+      "sign-mac",
+      "verify-mac-distribution",
+      "package --windows-publisher",
+      "verify-windows-distribution"
+    ]
+  },
+  "platform": {
+    "host": "Apple Silicon macOS 26.2",
+    "macLinkerDeploymentTarget": "11.0",
+    "macSdk": "26.4",
+    "minimumVerifiedSystemVersion": "测试机为 macOS 26.2，链接器部署目标不代表系统实测"
+  },
+  "native": {
+    "macEngineeringInstaller": "passed",
+    "launchMethod": "独立 macOS open 接收验收脚本的窗口启动请求",
+    "upgradedFrom": "0.1.120",
+    "recoveredFormats": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "unchangedOriginals": 10
+  },
+  "tests": {
+    "rustWorkspacePassed": 358,
+    "pythonPassed": 35,
+    "pythonSkipped": [
+      "Windows SDK 原生打包"
+    ],
+    "windowsX64CoreStrictClippy": "passed"
+  },
+  "rustNotices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.121",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "pending": [
+    "在干净 Apple Silicon macOS 和 Windows x64 上用系统实际安装、升级和断网验收",
+    "Windows x64 真实签名、Windows 原生窗口和 Microsoft Word、Excel 往返",
+    "Developer ID 签名与 Apple 公证、许可文本和分发渠道授权"
+  ]
+}

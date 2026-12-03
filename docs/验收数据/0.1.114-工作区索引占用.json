@@ -1,0 +1,208 @@
+{
+  "version": "0.1.114",
+  "scope": "在 Apple Silicon 上从展开的工程包启动 GPUI 窗口。",
+  "settingsPanel": {
+    "samples": [
+      {
+        "step": 1,
+        "files": 4108,
+        "directories": 3,
+        "candidates": 4108,
+        "catalogBytes": 1118096,
+        "snapshotBytes": 0
+      },
+      {
+        "step": 3,
+        "files": 4108,
+        "directories": 3,
+        "candidates": 12,
+        "catalogBytes": 1118096,
+        "snapshotBytes": 0
+      },
+      {
+        "step": 5,
+        "files": 4110,
+        "directories": 4,
+        "candidates": 13,
+        "catalogBytes": 1118905,
+        "snapshotBytes": 0
+      },
+      {
+        "step": 7,
+        "files": 4108,
+        "directories": 3,
+        "candidates": 12,
+        "catalogBytes": 1118096,
+        "snapshotBytes": 0
+      },
+      {
+        "step": 13,
+        "files": 4108,
+        "directories": 3,
+        "candidates": 12,
+        "catalogBytes": 1118096,
+        "snapshotBytes": 74934
+      },
+      {
+        "step": 17,
+        "files": 4108,
+        "directories": 3,
+        "candidates": 12,
+        "catalogBytes": 1118096,
+        "snapshotBytes": 0
+      },
+      {
+        "step": 19,
+        "files": 2,
+        "directories": 1,
+        "candidates": 1,
+        "catalogBytes": 704,
+        "snapshotBytes": 0
+      }
+    ],
+    "steps": [
+      "初次进入设置",
+      "排除归档",
+      "增加 Markdown 和二进制文件",
+      "删除新增文件和目录",
+      "暂停读取 5,000 行工作簿",
+      "恢复并完成搜索",
+      "切换到第二个项目"
+    ],
+    "memory": "条目、路径、检索键的容量估算。目录数包含根目录。快照按实际存活文件的逻辑长度统计，正文持久索引为 0 B。"
+  },
+  "snapshotAudit": {
+    "samples": [
+      {
+        "file": "B.docx",
+        "action": "finish",
+        "liveBytes": 65536
+      },
+      {
+        "file": "B.docx",
+        "action": "cancel",
+        "liveBytes": 65536
+      },
+      {
+        "file": "C.xlsx",
+        "action": "finish",
+        "liveBytes": 65536
+      },
+      {
+        "file": "C.xlsx",
+        "action": "cancel",
+        "liveBytes": 65536
+      },
+      {
+        "file": "D.pdf",
+        "action": "finish",
+        "liveBytes": 65536
+      },
+      {
+        "file": "D.pdf",
+        "action": "cancel",
+        "liveBytes": 65536
+      }
+    ],
+    "scope": "独立读取临时目录的文件长度并与公开统计比对。在另一工作区同时核对为零。恢复完成或取消后，两个读数均归零。结束后独立临时目录为空，三个原件摘要一致。"
+  },
+  "repeatedSearch": {
+    "samples": [
+      {
+        "query": "在审合同编号",
+        "scanned": 4108,
+        "hits": 12,
+        "elapsedMicroseconds": 323335
+      },
+      {
+        "query": "合同编号",
+        "scanned": 4108,
+        "hits": 12,
+        "elapsedMicroseconds": 316739
+      },
+      {
+        "query": "在审合同编号",
+        "scanned": 4108,
+        "hits": 12,
+        "elapsedMicroseconds": 305923
+      }
+    ],
+    "scope": "同一个已完成扫描的文件名索引、同一进程的三次顺次搜索。归档的 4,096 个路径共享硬链接内容，另有 12 份在审报价。耗时为本机观测。"
+  },
+  "upgrade": {
+    "previous": "0.1.113",
+    "drafts": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "unchangedOriginals": 10,
+    "preservedScope": [
+      "归档"
+    ],
+    "checkedSearchFiles": 4,
+    "pauses": [
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 266,
+        "action": "resume"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 265,
+        "action": "replace"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 266,
+        "action": "close"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 266,
+        "action": "switch"
+      }
+    ]
+  },
+  "checks": {
+    "macWorkspace": 353,
+    "windowsCoreStrictClippy": true,
+    "pythonPassed": 29,
+    "pythonSkipped": 1
+  },
+  "package": {
+    "DocOne-0.1.114-aarch64-apple-darwin.pkg": "bc3048ea1d3d9375df5b2b0d11713e1617bb79e3e17d242cbb1e8a0fd1d92b91",
+    "DocOne-0.1.114-source.zip": "5f0ae00322a27d1369eef89118ed56414e64f925e3c62cd566a87b0aa22d5331",
+    "sourceFilesCompared": 632,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.114",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "重复正文查询的加速及修改后的准确性",
+    "干净双端系统安装与升级、Windows 原生和桌面 Office 往返",
+    "正式许可、签名和公开发布渠道"
+  ]
+}

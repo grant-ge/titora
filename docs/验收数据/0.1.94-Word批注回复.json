@@ -1,0 +1,83 @@
+{
+  "version": "0.1.94",
+  "platform": "26.2 arm64",
+  "macPackageSha256": "4453d56f1dfded342089602122e663f750639a6124c84a0b746483d339088d95",
+  "sourceZipSha256": "7781d605a57e76e45261bb8b278506d57cead47712f5d04b297c87b2abb91ce9",
+  "sourceFilesCompared": 603,
+  "files": {
+    "0.1.94-批注对话.pdf": "19dce0539e1d433897510bef37b4e5ac83342745ce8cf68c644695012de9e63d",
+    "0.1.94-批注对话合同.docx": "873a4a4c2b143436470179e03dcd8521f1ae01d8cde08181cc41d85542b817db",
+    "0.1.94-正文.pdf": "01a73d30c1531a89f91a6d42ed9755904fd890f01fd80168d2bead16449ce87c"
+  },
+  "nativeWindow": "解包后验证 arm64 架构与应用 ad-hoc 签名。LaunchServices 启动包内窗口，键盘切换正文和附录，翻至第三页，再从预览交付文件。另行运行批量转换窗口回归。",
+  "appendix": {
+    "bodyPages": 2,
+    "reviewPages": 3,
+    "threads": [
+      {
+        "quote": "十个工作日",
+        "author": "陈宁",
+        "status": "已解决",
+        "replies": [
+          "周岚",
+          "高远（回应周岚）",
+          "赵欣"
+        ]
+      },
+      {
+        "quote": "12,500.00 元",
+        "author": "李安",
+        "status": "待处理",
+        "replies": [
+          "吴敏"
+        ]
+      }
+    ],
+    "checks": [
+      "原合同字节保持一致，导出件与已确认预览字节相同",
+      "Poppler 读回正文、单独选择的第 3 页与整本附录，逐项核对引用、作者、顺序和状态",
+      "两版前两页各按长边 840 像素渲染，逐像素相同；已查看三页版面",
+      "正文中重复引用同一回复仅输出一次，两条未关联正文的草稿均未输出",
+      "父记录缺失、关系循环、段落状态记录重复、非法解决状态均阻止附录导出，仍可导出正文"
+    ]
+  },
+  "externalFixture": {
+    "source": "https://raw.githubusercontent.com/LibreOffice/core/master/sw/qa/extras/ooxmlexport/data/CommentReply.docx",
+    "sha256": "cfc3a47bb7a51a20624518af0852ea22ba0f6f7f546daeb14a54eb0f9fa72619",
+    "producer": "LibreOfficeDev 7.6.0.0.alpha0 / Linux（文件属性）",
+    "verification": "直接由 DocOne release 核心从外部原件导出。仅回复有扩展记录，正文同时引用父、子。正文一页，附录单独一页，Parent 与 Child 各出现一次并按父子顺序关联到 text。"
+  },
+  "tests": {
+    "macWorkspaceIncludingIgnored": 307,
+    "macCairoThreadedPrint": 1,
+    "packagingPythonPassed": 28,
+    "packagingPythonSkipped": 1,
+    "coreClippy": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ],
+    "batch": "核心用三份文件分别验证附批注、仅正文、跳过；包内批量窗口另行回归修订合同、普通合同和报价。"
+  },
+  "licenseAudit": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.94",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "pending": [
+    "批注内图片",
+    "干净 Mac 安装升级",
+    "Windows x64 原生及桌面 Office 验收",
+    "正式许可、签名和公开发布渠道"
+  ]
+}

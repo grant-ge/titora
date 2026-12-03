@@ -1,0 +1,29 @@
+{
+  "candidate": "0.1.120",
+  "sha256": "cf8052ce06bdea78b6edcecb74688d2928426baef92d1a6c793bb9af5abc8853",
+  "host": {
+    "macOS": "26.2",
+    "architecture": "arm64"
+  },
+  "systemInstall": {
+    "status": "failed",
+    "stage": "system receipt",
+    "reason": "系统卷没有 local.docone.desktop.pkg 安装收据。系统安装器能读取工程包元数据。"
+  },
+  "distribution": {
+    "unsignedCandidateRejected": true,
+    "noIdentityFailureProducedNoPackage": true,
+    "developerIdApplicationIdentities": 0,
+    "signedPackageAndNotarization": "待在配置有 Developer ID 和公证授权的环境中实测"
+  },
+  "testSuite": {
+    "run": 32,
+    "passed": 31,
+    "skipped": 1,
+    "skippedReason": "本机缺少测试用的锁定 Windows PDFium 缓存"
+  },
+  "candidateArchivesSha256": {
+    "DocOne-0.1.120-aarch64-apple-darwin.pkg": "cf8052ce06bdea78b6edcecb74688d2928426baef92d1a6c793bb9af5abc8853",
+    "DocOne-0.1.120-source.zip": "91f8713655d073b7acfe9ded897a99aaeacacd0a2c2eab578112ef795dd19fd1"
+  }
+}

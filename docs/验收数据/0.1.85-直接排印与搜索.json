@@ -1,0 +1,210 @@
+{
+  "version": "0.1.85",
+  "package": {
+    "name": "DocOne-0.1.85-aarch64-apple-darwin.pkg",
+    "bytes": 12808192,
+    "sha256": "eebcdb3264891f6d236725886516f8ed4fdf4f3557024a893afa01e889cdf06a",
+    "distribution": "Apple Silicon 本地工程包"
+  },
+  "tests": {
+    "apple_workspace": 296,
+    "quartz_with_pdfium": 20,
+    "cairo_core_with_pdfium": 36,
+    "cairo_pdfium_subset": 20,
+    "cairo_conversions": 174,
+    "windows_x64_core_cross_clippy": "passed",
+    "apple_core_clippy": "passed",
+    "packaging_python": {
+      "passed": 21,
+      "skipped": 1
+    }
+  },
+  "cairo_direct": {
+    "platform": "Apple Silicon，Pango/Cairo 直接排印，DocOne 的 PDFium 适配层读回",
+    "four_page_docx_sha256": "ad0103b917f963b7b7473c613136a06db1cf94f97d5e3e492d8cc023955ee298",
+    "four_page_pdf_sha256": "4f4c834e435a00954adcf69df2c98e6abd0d28e53ac193cc289e0b9522865912",
+    "four_page_pdf_bytes_before": 46246,
+    "four_page_pdf_bytes_after": 48226,
+    "pages": [
+      {
+        "page": 1,
+        "labels": [
+          "🇨🇳",
+          "🇳🇨"
+        ],
+        "pdfkit_regions": {
+          "🇨🇳": [
+            "🇨🇳 139.48 703.10 15.00 16.50"
+          ],
+          "🇳🇨": [
+            "🇳🇨 192.34 703.10 15.00 16.50"
+          ],
+          "🏳️‍🌈": [],
+          "👍🏽": [],
+          "4102": []
+        },
+        "raster_sha256": "0dcc5dce963c1021a1dce7eafa57b735257de331d613d63bccd512324cfec49c",
+        "poppler-raw_sha256": "866fb7c1db1919c3724eef5b0fc1b2c1420a55ad03e7cd522c96e58d7fb293ae",
+        "poppler-layout_sha256": "b6c23a7c8f90421ece3681c242f1a932030c652b3ead4ca901cb245757a0edc6"
+      },
+      {
+        "page": 2,
+        "labels": [
+          "🇳🇨",
+          "🇨🇳",
+          "🏳️‍🌈",
+          "👍🏽"
+        ],
+        "pdfkit_regions": {
+          "🇨🇳": [
+            "🇨🇳 164.99 703.10 15.00 16.50"
+          ],
+          "🇳🇨": [
+            "🇳🇨 141.85 703.10 15.00 16.50"
+          ],
+          "🏳️‍🌈": [
+            "🏳️‍🌈 189.62 703.10 12.00 16.50"
+          ],
+          "👍🏽": [
+            "👍🏽 246.17 703.10 15.00 16.50"
+          ],
+          "4102": []
+        },
+        "raster_sha256": "5a5da4c37df5612505b4bb104ef7e284ea6bcb7e3cdce96b9c2fd4bef4ce81f1",
+        "poppler-raw_sha256": "f7f72d98b82762c717c24fa6e0700a51bfa57801b0bbe4d3c78935e9aab18399",
+        "poppler-layout_sha256": "a2823cbee2b181e15ed0b49945851cd998e1c147b790106fdf55bc6d59145162"
+      },
+      {
+        "page": 3,
+        "labels": [
+          "🏳️‍🌈",
+          "🏳️‍🌈"
+        ],
+        "pdfkit_regions": {
+          "🇨🇳": [],
+          "🇳🇨": [],
+          "🏳️‍🌈": [
+            "🏳️‍🌈 162.84 703.25 12.00 16.35",
+            "🏳️‍🌈 139.70 703.25 12.00 16.35"
+          ],
+          "👍🏽": [],
+          "4102": []
+        },
+        "raster_sha256": "a0875a1fa652febbbeee2ffdb2a8536a5f5286e6c22f2a4e3baade09bbbe7047",
+        "poppler-raw_sha256": "10f9977ab0594d3a4df34920ed657ff07991b856a3fc7bc4b6288391caf493f8",
+        "poppler-layout_sha256": "daa27ea2131d5a1218b0be4d61ff1b504ac4f0c6e118d9a55f383d5c207915bc"
+      },
+      {
+        "page": 4,
+        "labels": [],
+        "pdfkit_regions": {
+          "🇨🇳": [],
+          "🇳🇨": [],
+          "🏳️‍🌈": [],
+          "👍🏽": [],
+          "4102": [
+            "4102 131.09 704.24 26.77 12.65"
+          ]
+        },
+        "raster_sha256": "99866dab04cc3bacd4e76bf3dc2c393b065f95069a4d70905e339ffe57c30a46",
+        "poppler-raw_sha256": "9940da4c02a1e921c74cdd32617f4cc1a15bbed206f2ae1b38df0dd9bf017115",
+        "poppler-layout_sha256": "d42659827526ff08d992a2346d2a4d4caf7badd73ae23c158eaae60944668394"
+      }
+    ],
+    "selection": "2–3 页，彩虹旗分别在输出第 1、2、2 页命中；再选第 2 页并重复附加该节选件，5 种查询的所有矩形均与对应源页一致",
+    "poppler": "四页 -raw、-layout 与变更前逐字节相同；-raw 按绘制顺序显示部分 RTL 组合字符。DocOne 搜索和 TXT 使用逻辑序列。",
+    "ordinary_text": "Poppler 读到 Document/Sect/P 和第 4 页 Plain text 4102 / 客户验收，无结构警告。",
+    "sixty_page_run": {
+      "cancel_after_ms": 50,
+      "cancel_lag_ms": 21,
+      "export_ms": 139,
+      "longest_poll_gap_ms": 62,
+      "open_ms": 10,
+      "pages": 60,
+      "pdf_bytes": 113288
+    },
+    "long_contract_run": {
+      "cancel_after_ms": 75,
+      "cancel_lag_ms": 128,
+      "export_ms": 4428,
+      "longest_poll_gap_ms": 200,
+      "open_ms": 1759,
+      "pages": 1031,
+      "pdf_bytes": 77188143
+    },
+    "long_comparison": {
+      "pages": 1031,
+      "bytes_before": 76435331,
+      "bytes_after": 77188143,
+      "all_footers_verified": true,
+      "poppler_layout_sha256": "11e3c2433792960b0c762f2ec630ffd94e763c0af88c5e79567d1301a6775532",
+      "equal_page_rasters": {
+        "1": "f43e0ee096f78993b43b213c0c54052b36c93347d1a6a0c8400e93945dab8514",
+        "344": "13e1a12bdceabfe62e66ecbb4303f7644615fe4be4357b77f23e28e7f1b94e4f",
+        "688": "8239bc0762e8c4c8382e7ceda1f1b567090ad0ca972d19041ec74cbf3f3b808b",
+        "1030": "4f2ac3481d28884525dd523b83e31c4301706b444f278dd40a58f7cc7a4b093f",
+        "1031": "e97336fc5158aa454cf2e807ad9b00890b48338f06a6cf852cf78587154b1f82"
+      },
+      "sixty_page_count": 60,
+      "sixty_compound_labels": 180
+    }
+  },
+  "apple_gui": {
+    "four_page_run": {
+      "preview_pages": 4,
+      "markdown_review": "段前分页设置省略 · 正文第 2–4 段",
+      "reopened_during_print": false
+    },
+    "long_contract": {
+      "pages": 995,
+      "signature_page": 994,
+      "image_references": 99,
+      "markdown_assets": 97,
+      "max_pdf_pixel_delta": 1,
+      "signature_frames_pt": [
+        [
+          108,
+          183,
+          18,
+          9
+        ],
+        [
+          162,
+          183,
+          18,
+          9
+        ]
+      ],
+      "first_frame_pt": [
+        72,
+        106,
+        468,
+        234
+      ],
+      "max_channel_mean_error": [
+        6.02,
+        6.02
+      ],
+      "source_sha256": "52b6020b73579360e71997c37407c18c5d82f1243c577d0e751e691be49656cc",
+      "pdf_sha256": "54b3232573dc5922c371c53660c9715999428075764f56e4389fd4001be385b4",
+      "markdown_sha256": "53492e88f5520ced6483121ebcea57d7680cce9f312ab97180710ea8a50a0e0b"
+    },
+    "license_inventory": 437
+  },
+  "upgrade": {
+    "old": "0.1.84 Apple Silicon 工程包产生的实际工作区文件和 Word 草稿",
+    "new": "0.1.85 release 核心按原会话路径恢复并另存",
+    "paragraph_index": 1,
+    "caret_utf8_byte": 12,
+    "recovered_text": "结算条款",
+    "pandoc_reread": true,
+    "source_sha256": "e72d55cfe006762da8d0a7d4b74f21cc7b29fb63a12572bc25dc365af5f774f3",
+    "recovered_docx_sha256": "922e80438608af40d26d920cb0e7d08b8bd0db1650d3e204e4b1d671d9669d59",
+    "full_window_sequence": "未通过。脚本子进程无法向 Launch Services 启动旧包；从系统启动旧包后生成真实草稿，窗口排印检查未产生完成报告。终止该验收实例后，从磁盘恢复。"
+  },
+  "pending": [
+    "Windows x64 原生安装、运行、两项新增的排印搜索检查及 Word、Excel 重开",
+    "干净 Mac 安装及完整跨包窗口升级和四格式恢复",
+    "正式许可、签名、发布渠道与授权"
+  ]
+}

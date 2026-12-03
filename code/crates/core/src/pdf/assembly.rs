@@ -1,0 +1,211 @@
+use super::{PdfDocument, Reader};
+use std::{
+    ffi::c_void,
+    fs, io,
+    ops::RangeInclusive,
+    path::{Path, PathBuf},
+    ptr::NonNull,
+};
+use tempfile::NamedTempFile;
+
+unsafe extern "C" {
+    fn docone_has_mapping_fonts(
+        reader: *mut c_void,
+        context: *const c_void,
+        cancelled: extern "C" fn(*const c_void) -> bool,
+    ) -> bool;
+    fn docone_source_type1_fonts(
+        reader: *mut c_void,
+        context: *const c_void,
+        cancelled: extern "C" fn(*const c_void) -> bool,
+    ) -> *const c_void;
+    fn docone_empty_pdf() -> *mut c_void;
+    fn docone_append_pages(
+        out: *mut c_void,
+        source: *mut c_void,
+        start: usize,
+        count: usize,
+        ctx: *const c_void,
+        cancelled: extern "C" fn(*const c_void) -> bool,
+    ) -> i32;
+}
+
+extern "C" fn is_cancelled<F: Fn() -> bool>(context: *const c_void) -> bool {
+    unsafe { (&*context.cast::<F>())() }
+}
+
+impl PdfDocument {
+    // Never change the source snapshot used for conflict detection and recovery.
+    pub(super) fn reader_for_writing<F: Fn() -> bool>(&self, cancelled: &F) -> io::Result<Reader> {
+        let original = || Reader::open(self.source.path()).map(|v| v.0);
+        if let Some(cached) = self.write_source.get() {
+            return match cached {
+                Some(file) => Reader::open(file.path()).map(|v| v.0),
+                None => original(),
+            };
+        }
+        let reader = original()?;
+        let has_fonts = reader.has_mapping_fonts(cancelled);
+        if cancelled() {
+            return Err(cancel_error());
+        }
+        let prepared = if has_fonts {
+            crate::quartz_subset::prepare_source(self.source.as_ref(), cancelled)?
+        } else {
+            None
+        };
+        // Other writers may have prepared the identical immutable snapshot concurrently.
+        match self.write_source.get_or_init(|| prepared) {
+            Some(file) => Reader::open(file.path()).map(|v| v.0),
+            None => Ok(reader),
+        }
+    }
+
+    /// Export the specified displayed pages followed by the complete attachments in list order.
+    pub fn export_pages(
+        &self,
+        pages: RangeInclusive<usize>,
+        attachments: &[PathBuf],
+        path: &Path,
+    ) -> io::Result<usize> {
+        self.export_pages_cancellable(pages, attachments, path, || false)
+    }
+    pub fn export_pages_cancellable(
+        &self,
+        pages: RangeInclusive<usize>,
+        attachments: &[PathBuf],
+        path: &Path,
+        cancelled: impl Fn() -> bool,
+    ) -> io::Result<usize> {
+        let check = || {
+            if cancelled() {
+                Err(cancel_error())
+            } else {
+                Ok(())
+            }
+        };
+        check()?;
+        if !path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
+        {
+            return Err(io::Error::other("请使用 .pdf 扩展名"));
+        }
+        if pages.is_empty()
+            || self.index(*pages.start()).is_err()
+            || self.index(*pages.end()).is_err()
+        {
+            return Err(io::Error::other("无效的导出页码范围"));
+        }
+        let output = Reader(
+            NonNull::new(unsafe { docone_empty_pdf() })
+                .ok_or_else(|| io::Error::other("无法创建 PDF"))?,
+        );
+        let mut expected = pages.clone().count();
+        self.append_to(&output, *pages.start() - 1, expected, &cancelled)?;
+        for file in attachments {
+            check()?;
+            let attachment = Self::open(file)?;
+            expected = expected
+                .checked_add(attachment.pages)
+                .ok_or_else(|| io::Error::other("总页数过大"))?;
+            attachment.append_to(&output, 0, attachment.pages, &cancelled)?;
+        }
+        let target = std::path::absolute(path)?;
+        let parent = target
+            .parent()
+            .ok_or_else(|| io::Error::other("缺少输出目录"))?;
+        let staged = NamedTempFile::new_in(parent)?.into_temp_path();
+        check()?;
+        output.write_for_delivery(&staged, &cancelled)?;
+        check()?;
+        let (saved, count, _) = Reader::open(&staged)?;
+        if count != expected || saved.outline()? != output.outline()? {
+            return Err(io::Error::other("输出 PDF 的页数或目录目标发生变化"));
+        }
+        for index in 0..count {
+            check()?;
+            output.verify_page(&saved, index)?;
+        }
+        fs::File::open(&staged)?.sync_all()?;
+        check()?;
+        staged.persist_noclobber(target)?;
+        Ok(count)
+    }
+    fn append_to<F: Fn() -> bool>(
+        &self,
+        output: &Reader,
+        start: usize,
+        count: usize,
+        cancelled: &F,
+    ) -> io::Result<()> {
+        if !self.allows_page_management() || !self.allows_text_export() {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                format!("此文件限制页面提取：{}", self.path.display()),
+            ));
+        }
+        let source = self.ordered_reader(cancelled)?;
+        match unsafe {
+            docone_append_pages(
+                output.0.as_ptr(),
+                source.0.as_ptr(),
+                start,
+                count,
+                (cancelled as *const F).cast(),
+                is_cancelled::<F>,
+            )
+        } {
+            1 => Ok(()),
+            -2 => Err(cancel_error()),
+            -1 => Err(io::Error::other("所选页面含交互表单，暂时无法保留字段关系")),
+            _ => Err(io::Error::other("复制页面或批注失败")),
+        }
+    }
+}
+
+fn cancel_error() -> io::Error {
+    io::Error::new(io::ErrorKind::Interrupted, "PDF 导出已取消")
+}
+
+impl Reader {
+    fn has_mapping_fonts<F: Fn() -> bool>(&self, cancelled: &F) -> bool {
+        unsafe {
+            docone_has_mapping_fonts(
+                self.0.as_ptr(),
+                (cancelled as *const F).cast(),
+                is_cancelled::<F>,
+            )
+        }
+    }
+    pub(super) fn write_for_delivery<F: Fn() -> bool>(
+        &self,
+        path: &Path,
+        cancelled: &F,
+    ) -> io::Result<()> {
+        let bytes = unsafe {
+            docone_source_type1_fonts(
+                self.0.as_ptr(),
+                (cancelled as *const F).cast(),
+                is_cancelled::<F>,
+            )
+        };
+        let source = super::take_bytes(bytes);
+        if cancelled() {
+            return Err(cancel_error());
+        }
+        let type1 = crate::quartz_type1::Sources::from_json(&source?)?;
+        self.write_to(path)?;
+        let (reader, _, _) = Reader::open(path)?;
+        let fonts = reader.has_mapping_fonts(cancelled);
+        drop(reader);
+        if cancelled() {
+            return Err(cancel_error());
+        }
+        if fonts || !type1.is_empty() {
+            let mut file = fs::OpenOptions::new().read(true).write(true).open(path)?;
+            crate::quartz_subset::finish_copy(&mut file, fonts, &type1, cancelled)?;
+        }
+        Ok(())
+    }
+}

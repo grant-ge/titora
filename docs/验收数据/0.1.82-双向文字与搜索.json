@@ -1,0 +1,435 @@
+{
+  "version": "0.1.82",
+  "package": {
+    "name": "DocOne-0.1.82-aarch64-apple-darwin.pkg",
+    "bytes": 12648408,
+    "sha256": "d2bbb91380e308e87a4662011fd97fd2c2afd8ff309d56987dba5c5a035b8553",
+    "distribution": "local engineering candidate",
+    "payload_verified_by": [
+      "pkgutil --expand-full",
+      "codesign --verify --strict",
+      "lipo -archs",
+      "open --verify-word-delivery"
+    ]
+  },
+  "tests": {
+    "apple_workspace": {
+      "passed": 294,
+      "failed": 0
+    },
+    "quartz_pdfium": {
+      "passed": 18,
+      "failed": 0
+    },
+    "cairo_pdfium": {
+      "passed": 16,
+      "failed": 1
+    },
+    "cairo_conversions": {
+      "passed": 174,
+      "failed": 0
+    },
+    "packaging": {
+      "passed": 21,
+      "skipped_windows_only": 1
+    },
+    "fmt": "passed",
+    "clippy_core": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "mixed_text": {
+    "ordinary_text_in_structure": true,
+    "sixty_pages": 60,
+    "indexed_elements": 180,
+    "parent_array_slots": 480,
+    "old_pdf_bytes": 2599753,
+    "new_pdf_bytes": 2728730,
+    "sixty_page_comparison": {
+      "pdftoppm -scale-to 720 -gray": {
+        "sha256": "2ac3007384e127a3c4266592a6e2530fd6256d12a88e02e619a3849c46dee657",
+        "bytes": 24063300
+      },
+      "pdftotext -raw": {
+        "sha256": "847558285e751856f85eff8c91f4ad8b72a69d062b44cab535b08fcd4e6a207e",
+        "bytes": 3780
+      },
+      "pdftotext -layout": {
+        "sha256": "cfa4e55c6033dac16bac31aeb528a0fb000cee6541393f89861e57fb6a17079f",
+        "bytes": 4200
+      }
+    },
+    "four_page_labels": [
+      [
+        "🇨🇳",
+        "🇳🇨"
+      ],
+      [
+        "🇳🇨",
+        "🇨🇳",
+        "🏳️‍🌈",
+        "👍🏽"
+      ],
+      [
+        "🏳️‍🌈",
+        "🏳️‍🌈"
+      ],
+      []
+    ],
+    "pdfkit": [
+      {
+        "🇨🇳": "2\n🇨🇳 137.46 700.92 16.00 16.80",
+        "🇳🇨": "2\n🇳🇨 193.04 700.92 16.00 16.80"
+      },
+      {
+        "👍🏽": "1\n👍🏽 254.62 700.92 16.00 16.80",
+        "🏳️‍🌈": "3\n🏳️‍🌈 195.61 700.92 16.00 16.80",
+        "🇨🇳": "2\n🇨🇳 166.99 700.92 16.00 16.80",
+        "🇳🇨": "2\n🇳🇨 139.85 700.92 16.00 16.80"
+      },
+      {
+        "🏳️‍🌈": "3\n🏳️‍🌈 164.87 700.92 16.00 16.80\n🏳️‍🌈 137.73 700.92 16.00 16.80"
+      },
+      {}
+    ],
+    "gui_pdf_sha256": "dc31268d0b7ca11eb6acf9de65222a18512aa8d26ea83aa8f4e859a93196bf60",
+    "source_sha256": "ad0103b917f963b7b7473c613136a06db1cf94f97d5e3e492d8cc023955ee298"
+  },
+  "four_page_markdown": {
+    "source_sha256": "ad0103b917f963b7b7473c613136a06db1cf94f97d5e3e492d8cc023955ee298",
+    "markdown_sha256": "c0a7cf13d4364330f855c80b8c7cc44a94752ca974f2ef40f0ea048a66405f37",
+    "normalized_characters": 86,
+    "pandoc_text_matches_source": true,
+    "delivery": {
+      "preview_pages": 4,
+      "markdown_review": "段前分页设置省略 · 正文第 2–4 段",
+      "reopened_during_print": false
+    }
+  },
+  "long_contract": {
+    "pages": 995,
+    "signature_page": 994,
+    "image_references": 99,
+    "markdown_assets": 97,
+    "max_pdf_pixel_delta": 1,
+    "signature_frames_pt": [
+      [
+        108,
+        183,
+        18,
+        9
+      ],
+      [
+        162,
+        183,
+        18,
+        9
+      ]
+    ],
+    "first_frame_pt": [
+      72,
+      106,
+      468,
+      234
+    ],
+    "max_channel_mean_error": [
+      6.02,
+      6.02
+    ],
+    "source_sha256": "52b6020b73579360e71997c37407c18c5d82f1243c577d0e751e691be49656cc",
+    "pdf_sha256": "63a3c21773ec3f4a8b64807aea16f222b7071f791979d00db424b88636d37653",
+    "markdown_sha256": "53492e88f5520ced6483121ebcea57d7680cce9f312ab97180710ea8a50a0e0b",
+    "reopened_during_print": true
+  },
+  "mac_page_export": {
+    "detail": "通过 PdfDocument::export_pages，先取原第 2–3 页，再将第 3 页移到第 1 页、取前两页并附加原文件。读取导出件的搜索及 TXT 结果。灰度图逐页以 720 像素长边比较。",
+    "search": [
+      "accepted-app/合同.pdf pages=4",
+      "🇨🇳 [1, 2]",
+      "🇳🇨 [1, 2]",
+      "🏳️‍🌈 [2, 3, 3]",
+      "👍🏽 [2]",
+      "Plain text 4102 [4]",
+      "客户验收 [4]",
+      "native-split.pdf pages=2",
+      "🇨🇳 []",
+      "🇳🇨 []",
+      "🏳️‍🌈 []",
+      "👍🏽 []",
+      "Plain text 4102 []",
+      "客户验收 []",
+      "native-merge.pdf pages=6",
+      "🇨🇳 []",
+      "🇳🇨 []",
+      "🏳️‍🌈 []",
+      "👍🏽 []",
+      "Plain text 4102 [6]",
+      "客户验收 [6]"
+    ],
+    "合同.pdf": {
+      "pages": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "raw_glyph_occurrences": {
+        "🇨🇳": 2,
+        "🇳🇨": 2,
+        "🏳️‍🌈": 3,
+        "👍🏽": 1
+      },
+      "page_pixels_equal_source": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "native-split.pdf": {
+      "pages": [
+        2,
+        3
+      ],
+      "raw_glyph_occurrences": {
+        "🇨🇳": 0,
+        "🇳🇨": 0,
+        "🏳️‍🌈": 0,
+        "👍🏽": 0
+      },
+      "page_pixels_equal_source": [
+        true,
+        true
+      ]
+    },
+    "native-merge.pdf": {
+      "pages": [
+        3,
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "raw_glyph_occurrences": {
+        "🇨🇳": 0,
+        "🇳🇨": 0,
+        "🏳️‍🌈": 0,
+        "👍🏽": 0
+      },
+      "page_pixels_equal_source": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "maps": {
+      "source": {
+        "DocOneText01F1": [
+          "<00><FF>",
+          "<21><d83c dde8>",
+          "<22><d83c ddf3>"
+        ],
+        "DocOneText01F3": [
+          "<00><FF>",
+          "<21><d83c df08>",
+          "<22><d83c dff3>",
+          "<23><d83c dffd>"
+        ],
+        "DocOneText0020": [
+          "<00><FF>",
+          "<21><21><200d>"
+        ],
+        "DocOneText00FE": [
+          "<00><FF>",
+          "<21><21><fe0f>"
+        ],
+        "DocOneText01F4": [
+          "<00><FF>",
+          "<21><d83d dc4d>"
+        ]
+      },
+      "split": {
+        "DocOneText01F1": [
+          "<00><FF>",
+          "<21><21><0022>",
+          "<22><22><0021>"
+        ],
+        "DocOneText01F3": [
+          "<00><FF>",
+          "<21><23><0021>"
+        ],
+        "DocOneText0020": [
+          "<00><FF>",
+          "<21><21><200d>"
+        ],
+        "DocOneText00FE": [
+          "<00><FF>",
+          "<21><21><fe0f>"
+        ],
+        "DocOneText01F4": [
+          "<00><FF>",
+          "<21><21><0021>"
+        ]
+      }
+    },
+    "font_map_experiment": {
+      "scope": "离线诊断，替换拆分页中 DocOneText 字体的 ToUnicode，按原字体名称从对应的源页取得映射。尚未接入产品。",
+      "pdfkit_rainbow_hits_native_saving": {
+        "direct": 0,
+        "remove": 0,
+        "untouched": 0
+      },
+      "pdfkit_repaired_split_bounds_pt": [
+        {
+          "🇨🇳": [
+            "139.85 702.22 16.00 14.45"
+          ],
+          "🇳🇨": [
+            "166.99 702.22 16.00 14.45"
+          ],
+          "🏳️‍🌈": [
+            "195.61 702.22 16.00 14.45"
+          ],
+          "👍🏽": [
+            "254.62 702.22 16.00 14.45"
+          ]
+        },
+        {
+          "🇨🇳": [],
+          "🇳🇨": [],
+          "🏳️‍🌈": [
+            "164.87 702.22 16.00 14.45",
+            "137.73 702.22 16.00 14.45"
+          ],
+          "👍🏽": []
+        }
+      ],
+      "pixels_equal_on_both_pages": true,
+      "remaining_mismatch": "修复试件中两个国旗虽各命中一次，但横坐标互换。原第二页 🇨🇳 为 166.99 pt，🇳🇨 为 139.85 pt，拆分试件相反。"
+    }
+  },
+  "windows_dll_static": {
+    "wheel": "pypdfium2-5.13.0-py3-none-win_amd64.whl",
+    "sha256": "47dcca2a8d507b5fd24f94c3c9d48fb379430f097bc20f01beff6c963ffbcedb",
+    "dll_sha256": "fb898a1f5ace57805834f390407500bdb6ef93eff326a252ad334a8aae809d8e",
+    "resolved": 88,
+    "symbols": [
+      "FPDFAction_GetDest",
+      "FPDFAction_GetType",
+      "FPDFAction_GetURIPath",
+      "FPDFAnnot_AppendAttachmentPoints",
+      "FPDFAnnot_GetFlags",
+      "FPDFAnnot_GetLink",
+      "FPDFAnnot_GetLinkedAnnot",
+      "FPDFAnnot_GetStringValue",
+      "FPDFAnnot_GetSubtype",
+      "FPDFAnnot_HasKey",
+      "FPDFAnnot_SetColor",
+      "FPDFAnnot_SetFlags",
+      "FPDFAnnot_SetRect",
+      "FPDFAnnot_SetStringValue",
+      "FPDFBitmap_CreateEx",
+      "FPDFBitmap_Destroy",
+      "FPDFBookmark_GetAction",
+      "FPDFBookmark_GetColor",
+      "FPDFBookmark_GetCount",
+      "FPDFBookmark_GetDest",
+      "FPDFBookmark_GetFirstChild",
+      "FPDFBookmark_GetNextSibling",
+      "FPDFBookmark_GetTitle",
+      "FPDFDest_GetDestPageIndex",
+      "FPDFDest_GetLocationInPage",
+      "FPDFDest_GetView",
+      "FPDFLink_GetAction",
+      "FPDFLink_GetDest",
+      "FPDFPageObjMark_GetParamBlobValue",
+      "FPDFPageObjMark_RemoveParam",
+      "FPDFPageObj_CountMarks",
+      "FPDFPageObj_GetMark",
+      "FPDFPageObj_GetMarkedContentID",
+      "FPDFPageObj_GetType",
+      "FPDFPage_CloseAnnot",
+      "FPDFPage_CountObjects",
+      "FPDFPage_CreateAnnot",
+      "FPDFPage_GetAnnot",
+      "FPDFPage_GetAnnotCount",
+      "FPDFPage_GetAnnotIndex",
+      "FPDFPage_GetObject",
+      "FPDFPage_GetRotation",
+      "FPDFPage_RemoveAnnot",
+      "FPDFPage_SetRotation",
+      "FPDFText_ClosePage",
+      "FPDFText_CountChars",
+      "FPDFText_CountRects",
+      "FPDFText_FindClose",
+      "FPDFText_FindNext",
+      "FPDFText_FindStart",
+      "FPDFText_GetBoundedText",
+      "FPDFText_GetCharBox",
+      "FPDFText_GetCharIndexAtPos",
+      "FPDFText_GetCharOrigin",
+      "FPDFText_GetRect",
+      "FPDFText_GetSchCount",
+      "FPDFText_GetSchResultIndex",
+      "FPDFText_GetTextObject",
+      "FPDFText_GetUnicode",
+      "FPDFText_LoadPage",
+      "FPDF_CloseDocument",
+      "FPDF_ClosePage",
+      "FPDF_CreateNewDocument",
+      "FPDF_DeviceToPage",
+      "FPDF_GetDocUserPermissions",
+      "FPDF_GetFormType",
+      "FPDF_GetPageBoundingBox",
+      "FPDF_GetPageCount",
+      "FPDF_GetPageHeightF",
+      "FPDF_GetPageWidthF",
+      "FPDF_GetSecurityHandlerRevision",
+      "FPDF_GetSignatureCount",
+      "FPDF_ImportPagesByIndex",
+      "FPDF_InitLibrary",
+      "FPDF_LoadCustomDocument",
+      "FPDF_LoadPage",
+      "FPDF_MovePages",
+      "FPDF_PageToDevice",
+      "FPDF_RenderPageBitmap",
+      "FPDF_SaveAsCopy",
+      "FPDF_StructElement_CountChildren",
+      "FPDF_StructElement_GetActualText",
+      "FPDF_StructElement_GetChildAtIndex",
+      "FPDF_StructElement_GetMarkedContentID",
+      "FPDF_StructTree_Close",
+      "FPDF_StructTree_CountChildren",
+      "FPDF_StructTree_GetChildAtIndex",
+      "FPDF_StructTree_GetForPage"
+    ]
+  },
+  "package_notices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.82",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "outstanding": [
+    "Cairo 产出的混排彩虹旗在 PDFium 搜索和 TXT 专项仍失败。",
+    "Mac PDF 拆分和合并后的图像相同，四类表情的搜索和 TXT 均丢失。区域指示符的 ToUnicode 被重写为标点。",
+    "整段希伯来文的逻辑顺序仍待验证。Poppler 的 -struct-text 在本样本反向显示彩虹旗。",
+    "另测 PDFium 原生页面导入后缺少原结构树。Windows 适配层的完整拆分合并路径仍需验收。",
+    "Windows 实机、Microsoft Office 重开、Mac 跨包升级、正式许可与公开发布渠道仍待验收。"
+  ]
+}

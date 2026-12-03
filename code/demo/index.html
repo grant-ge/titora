@@ -1,0 +1,3803 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>titora · 本地文档工作区</title>
+    <link rel="icon" href="../packaging/assets/titora-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../packaging/assets/titora-palette.css" />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: var(--titora-surface);
+        --side: var(--titora-sidebar);
+        --panel: var(--titora-panel);
+        --canvas: var(--titora-desk);
+        --ink: var(--titora-ink);
+        --mute: var(--titora-muted);
+        --line: var(--titora-line);
+        --hi: var(--titora-accent);
+        --sel: var(--titora-selected);
+        --warn: var(--titora-warning);
+        --error: var(--titora-error);
+        --shadow: 0 10px 38px #292a2e26;
+        --header-height: 52px;
+        --status-height: 28px;
+        --nav: 240px;
+        --ratio: 50%;
+        font: 13px/1.5 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      :root[data-appearance="dark"] {
+        color-scheme: dark;
+        --shadow: 0 12px 48px #16171d99;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        padding: 4px 7px;
+        line-height: 20px;
+      }
+      button:hover {
+        background: var(--sel);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid var(--hi);
+        outline-offset: -2px;
+      }
+      input,
+      select,
+      textarea {
+        background: var(--bg);
+        border: 1px solid var(--titora-field);
+        border-radius: 4px;
+        padding: 6px 8px;
+      }
+      svg.ic {
+        width: 16px;
+        height: 16px;
+        vertical-align: -3px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      kbd {
+        font: 11px/16px ui-monospace, monospace;
+        border: 1px solid var(--line);
+        padding: 0 4px;
+        border-radius: 3px;
+        color: var(--mute);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .grow {
+        flex: 1;
+      }
+      .titlebar,
+      .window-actions,
+      .quick,
+      .brand,
+      .head-divider,
+      .status,
+      .side-tabs,
+      .pathbar,
+      .tabbar,
+      .ribbon,
+      .toolrow,
+      .formula,
+      .sheetbar,
+      .doc-actions,
+      .modal-head,
+      .modal-foot,
+      .toast {
+        display: flex;
+        align-items: center;
+      }
+      .titlebar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 342px) minmax(0, 1fr);
+        background: var(--side);
+        min-height: var(--header-height);
+        border-bottom: 1px solid var(--line);
+        padding: 0 16px;
+        gap: 12px;
+        position: relative;
+      }
+      .workspace-identity { display:flex; align-items:center; min-width:0; gap:8px; }
+      .workspace-identity > *:not(.workspace-name) { flex:none; }
+      .brand {
+        gap: 4px;
+        padding: 0 3px 0 1px;
+      }
+      .logo { width: 28px; height: 28px; }
+      .wordmark {
+        width: 53px;
+        height: 18px;
+      }
+      :root[data-appearance="dark"] .wordmark { filter: brightness(0) invert(.92); }
+      .head-divider {
+        height: 15px;
+        width: 1px;
+        background: var(--line);
+      }
+      .workspace-name {
+        color: var(--mute);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .quick {
+        width: 100%;
+        min-width: 0;
+        gap: 8px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        color: var(--mute);
+        height: 32px;
+        text-align: left;
+      }
+      .quick kbd {
+        margin-left: auto;
+        flex: none;
+      }
+      .quick span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .window-actions {
+        justify-content: flex-end;
+        gap: 4px;
+      }
+      .window-actions button {
+        min-width: 32px;
+        min-height: 32px;
+      }
+      .window-actions [aria-pressed="true"], .window-actions .deliver {
+        color: var(--hi);
+        background: var(--sel);
+      }
+      .deliver { display:flex; align-items:center; gap:5px; padding-inline:9px; font-weight:640; }
+      .deliver:hover { box-shadow:inset 0 0 0 1px var(--hi); }
+      .nav-toggle { min-height:32px; }
+      .focus-mode #navigation, .focus-mode .pane:not(.current), .focus-mode .gutter,
+      .focus-mode .command-context { display:none; }
+      .focus-mode .pane.current { flex:1; width:100%; }
+      .focus-mode.dual .compact-switch, .focus-mode [data-act="split"], .focus-mode [data-act="toggleNav"] {
+        display:none;
+      }
+      .compact-switch {
+        display: none;
+      }
+      main {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+      aside {
+        width: var(--nav);
+        min-width: 0;
+        flex: none;
+        background: var(--side);
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .side-tabs {
+        gap: 4px;
+        padding: 0 9px;
+        height: 38px;
+        border-bottom: 1px solid var(--line);
+        flex: none;
+      }
+      .side-tabs button,
+      .ribbon button {
+        height: 100%;
+        border-radius: 0;
+        color: var(--mute);
+        white-space: nowrap;
+      }
+      .side-tabs .on,
+      .ribbon .on {
+        color: var(--hi);
+        box-shadow: inset 0 -2px var(--hi);
+        font-weight: 650;
+      }
+      #sideBody {
+        padding: 12px 10px;
+        overflow: auto;
+        flex: 1;
+      }
+      .tree-root {
+        display: flex;
+        align-items: center;
+        padding: 1px 2px 5px 7px;
+        font-size: 13px;
+        gap: 5px;
+      }
+      .tree-root strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .tree-item,
+      .tree-folder {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 7px;
+        text-align: left;
+        min-height: 28px;
+        white-space: nowrap;
+      }
+      .tree-item .basename {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tree-folder {
+        color: var(--mute);
+        font-weight: 550;
+      }
+      .tree-item.selected {
+        color: var(--hi);
+        background: var(--sel);
+        box-shadow: inset 2px 0 var(--hi);
+      }
+      .ft {
+        font: 650 10px/15px ui-monospace, monospace;
+        text-align: center;
+        display: inline-block;
+        min-width: 19px;
+        border: 1px solid currentColor;
+        border-radius: 3px;
+        opacity: 0.9;
+      }
+      .caret {
+        width: 10px;
+        font-size: 11px;
+      }
+      .side-bottom {
+        padding: 8px;
+        border-top: 1px solid var(--line);
+      }
+      .side-bottom button {
+        width: 100%;
+        text-align: left;
+        color: var(--mute);
+      }
+      .side-bottom svg {
+        margin-right: 5px;
+      }
+      .side-search {
+        width: 100%;
+        margin-bottom: 8px;
+      }
+      .hit {
+        width: 100%;
+        text-align: left;
+        display: grid;
+      }
+      .hit small {
+        color: var(--mute);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .empty {
+        padding: 16px;
+        color: var(--mute);
+      }
+      body.nav-hidden aside {
+        display: none;
+      }
+      #panes {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        position: relative;
+      }
+      .pane {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        container-type: inline-size;
+      }
+      .pane:first-child:not(:last-child) {
+        flex: none;
+        width: clamp(360px, var(--ratio), calc(100% - 361px));
+      }
+      .gutter {
+        width: 1px;
+        background: var(--line);
+        position: relative;
+        cursor: col-resize;
+        z-index: 1;
+      }
+      .gutter:after {
+        content: "";
+        position: absolute;
+        inset: 0 -4px;
+      }
+      .tabbar {
+        flex: none;
+        height: 40px;
+        background: var(--side);
+        border-bottom: 1px solid var(--line);
+        gap: 3px;
+      }
+      .tabstrip {
+        display: flex;
+        overflow: auto;
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        scrollbar-width: none;
+      }
+      .tab {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 8px;
+        border-right: 1px solid var(--line);
+        color: var(--mute);
+        white-space: nowrap;
+        cursor: pointer;
+        min-width: 0;
+        max-width: 240px;
+      }
+      .tab span.tabname {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tab.chosen {
+        color: var(--ink);
+        background: var(--bg);
+      }
+      .current .tab.chosen {
+        box-shadow: inset 0 2px var(--hi);
+      }
+      .tab small {
+        font-size: 10px;
+      }
+      .close {
+        font-size: 13px;
+        padding: 0 3px;
+        color: var(--mute);
+      }
+      .tab .close:not(:focus-visible) {
+        opacity: 0.35;
+      }
+      .tab:hover .close {
+        opacity: 1;
+      }
+      .tabbar .menubtn {
+        padding: 2px 5px;
+      }
+      .ribbon {
+        height: 32px;
+        gap: 5px;
+        padding: 0 8px;
+        border-bottom: 1px solid var(--line);
+        flex: none;
+      }
+      .toolrow {
+        height: 36px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+        padding: 0 8px;
+        gap: 3px;
+        flex: none;
+      }
+      .toolrow button {
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      .toolrow .moretools {
+        margin-left: auto;
+      }
+      .command-context { flex:none; }
+      @container (min-width: 620px) {
+        .command-context { display:flex; border-bottom:1px solid var(--line); }
+        .command-context .ribbon, .command-context .toolrow { height:38px; border-bottom:0; }
+        .command-context .ribbon { border-right:1px solid var(--line); }
+        .command-context .toolrow { flex:1; min-width:0; overflow-x:auto; }
+      }
+      .pathbar {
+        height: 27px;
+        gap: 6px;
+        color: var(--mute);
+        font-size: 11px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+        overflow: hidden;
+        flex: none;
+      }
+      .docbody {
+        flex: 1;
+        overflow: auto;
+        min-height: 0;
+        position: relative;
+      }
+      .desk {
+        background: var(--canvas);
+        padding: 24px 18px 48px;
+      }
+      .paper {
+        background: #fff;
+        color: #232a25;
+        max-width: 640px;
+        min-height: 570px;
+        margin: auto;
+        padding: clamp(25px, 5cqw, 58px);
+        box-shadow: 0 1px 4px #1d332018;
+        font: 15px/1.9 "Songti SC", "STSong", SimSun, Georgia, serif;
+      }
+      .paper .letterhead {
+        font: 600 11px/1.6 system-ui, sans-serif;
+        color: #315b47;
+        letter-spacing: 0.1em;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #315b47;
+      }
+      .paper h1 {
+        font-size: clamp(22px, 4.4cqw, 31px);
+        margin: 28px 0 8px;
+        line-height: 1.4;
+      }
+      .paper h2 {
+        font-size: 18px;
+        margin: 22px 0 6px;
+      }
+      .paper p {
+        margin: 6px 0 12px;
+      }
+      .meta {
+        color: #52615a;
+        font: 12px/1.8 system-ui, sans-serif;
+      }
+      .paper [contenteditable] {
+        border-radius: 2px;
+      }
+      .paper [contenteditable]:focus,
+      .slide [contenteditable]:focus {
+        outline: 1px dashed #739681;
+        outline-offset: 4px;
+      }
+      .docbody article {
+        max-width: 728px;
+        margin: 42px auto;
+        padding: 0 24px;
+        font-size: 16px;
+        line-height: 1.8;
+      }
+      article h1 {
+        font-size: 28px;
+      }
+      article h2 {
+        font-size: 21px;
+        margin: 26px 0 8px;
+      }
+      article p {
+        margin: 8px 0;
+      }
+      article pre {
+        padding: 12px;
+        background: var(--side);
+        overflow: auto;
+      }
+      .source {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        padding: 28px;
+        resize: none;
+        font: 14px/1.8 ui-monospace, monospace;
+      }
+      .md-block {
+        display: block;
+        min-height: 1em;
+      }
+      .md-block:focus {
+        outline: 1px dashed var(--line);
+      }
+      .formula {
+        height: 32px;
+        border-bottom: 1px solid var(--line);
+        flex: none;
+      }
+      .formula b {
+        width: 68px;
+        text-align: center;
+      }
+      .formula i {
+        border-left: 1px solid var(--line);
+        padding: 0 10px;
+        color: var(--mute);
+        font: italic 15px Georgia;
+      }
+      .formula input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        padding: 3px 4px;
+      }
+      .grid {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+        table-layout: fixed;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .grid th,
+      .grid td {
+        border-right: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        height: 32px;
+        padding: 3px 7px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .grid td {
+        text-align: right;
+      }
+      .grid td:nth-child(2) {
+        text-align: left;
+      }
+      .grid td:nth-child(3) {
+        text-align: center;
+      }
+      .grid th {
+        font-weight: 500;
+        color: var(--mute);
+        background: var(--side);
+        text-align: center;
+      }
+      .grid th:first-child { width: 42px; padding-inline: 4px; }
+      .grid thead {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      .grid .labels td {
+        background: var(--sel);
+        color: var(--hi);
+        font-weight: 650;
+      }
+      .grid .total td {
+        font-weight: 700;
+        border-top: 1px solid var(--mute);
+      }
+      .grid td[data-cell] {
+        cursor: cell;
+      }
+      .grid .picked {
+        outline: 2px solid var(--hi);
+        outline-offset: -2px;
+        background: var(--sel);
+      }
+      .cell-input {
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: var(--bg);
+        text-align: inherit;
+      }
+      .sheetbar {
+        height: 29px;
+        background: var(--panel);
+        border-top: 1px solid var(--line);
+        padding-left: 8px;
+        gap: 4px;
+      }
+      .sheetbar button {
+        font-size: 12px;
+      }
+      .sheetbar .on {
+        color: var(--hi);
+        box-shadow: inset 0 -2px var(--hi);
+        font-weight: 650;
+        border-radius: 0;
+      }
+      .slidewrap {
+        display: flex;
+        height: 100%;
+      }
+      .thumbs {
+        width: 96px;
+        padding: 8px;
+        background: var(--side);
+        overflow: auto;
+        flex: none;
+      }
+      .thumbs button {
+        margin-bottom: 8px;
+        width: 100%;
+        text-align: left;
+        font-size: 11px;
+        aspect-ratio: 16/10;
+        background: var(--bg);
+        border: 1px solid var(--line);
+      }
+      .thumbs .chosen {
+        border: 2px solid var(--hi);
+      }
+      .slidecanvas {
+        flex: 1;
+        min-width: 0;
+        overflow: auto;
+        background: var(--canvas);
+        padding: 18px;
+        display: grid;
+        align-content: center;
+      }
+      .slide {
+        background: #edf2e8;
+        color: #183e30;
+        aspect-ratio: 16/9;
+        padding: 7%;
+        border-left: 6px solid #407251;
+      }
+      .slide h1 {
+        font-size: clamp(18px, 3cqw, 28px);
+        margin: 8px 0;
+      }
+      .slide p {
+        white-space: pre-line;
+      }
+      .inspect {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        padding: 12px;
+        max-height: 36%;
+        overflow: auto;
+      }
+      .inspect textarea {
+        width: 100%;
+        min-height: 60px;
+      }
+      .inspect button {
+        margin-top: 4px;
+      }
+      .inspect p {
+        margin: 6px 0;
+      }
+      .externalpdf {
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .banner {
+        padding: 6px 10px;
+        color: var(--warn);
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+      }
+      .status {
+        height: var(--status-height);
+        flex: none;
+        justify-content: space-between;
+        background: var(--side);
+        color: var(--mute);
+        font-size: 12px;
+        border-top: 1px solid var(--line);
+        padding: 0 10px;
+      }
+      .status button {
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .live-dot {
+        height: 7px;
+        width: 7px;
+        border-radius: 50%;
+        background: var(--mute);
+      }
+      .popup,
+      dialog {
+        background: var(--bg);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+      .popup {
+        position: fixed;
+        z-index: 6;
+        min-width: 175px;
+        padding: 5px;
+        max-height: 70vh;
+        overflow: auto;
+      }
+      .popup button,
+      .result {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+        text-align: left;
+        padding: 6px 10px;
+      }
+      .popup hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+      }
+      dialog {
+        padding: 0;
+        max-width: 95vw;
+        width: 430px;
+        max-height: 92dvh;
+      }
+      dialog::backdrop {
+        background: #18191e69;
+      }
+      .modal-head,
+      .modal-foot {
+        padding: 10px 16px;
+        background: var(--panel);
+        gap: 10px;
+      }
+      .modal-head {
+        border-bottom: 1px solid var(--line);
+        justify-content: space-between;
+      }
+      .modal-foot {
+        border-top: 1px solid var(--line);
+        justify-content: flex-end;
+      }
+      .modal-content {
+        padding: 15px;
+        max-height: 65vh;
+        overflow: auto;
+      }
+      .modal-content label,
+      .settings label {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+      .modal-content input:not([type="checkbox"]) {
+        width: 100%;
+      }
+      .primary {
+        background: var(--hi);
+        color: var(--titora-button);
+        font-weight: 630;
+      }
+      .primary:hover {
+        background: var(--titora-hover);
+      }
+      .result {
+        display: grid;
+      }
+      .result small,
+      .hint {
+        color: var(--mute);
+        font-size: 12px;
+      }
+      .result:focus {
+        background: var(--sel);
+      }
+      dialog.exporting {
+        width: min(1020px, 96vw);
+      }
+      .exportlayout {
+        display: flex;
+        height: min(63vh, 650px);
+      }
+      .preview {
+        background: var(--canvas);
+        padding: 20px;
+        flex: 1;
+        min-width: 0;
+        overflow: auto;
+      }
+      .outpaper {
+        margin: 0 auto 12px;
+        width: min(100%, 470px);
+        min-height: 360px;
+        padding: 28px;
+        background: white;
+        color: #202821;
+        box-shadow: 0 1px 5px #0002;
+        overflow-wrap: anywhere;
+      }
+      .outpaper.land {
+        width: min(100%, 680px);
+        min-height: 280px;
+      }
+      .outpaper h1 {
+        font-size: 22px;
+      }
+      .outpaper table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      .outpaper td,
+      .outpaper th {
+        border: 1px solid #bcc8bf;
+        padding: 5px;
+        text-align: right;
+      }
+      .settings {
+        width: 245px;
+        flex: none;
+        padding: 16px;
+        overflow: auto;
+      }
+      .settings h3 {
+        margin: 0 0 18px;
+      }
+      .outpaper pre {
+        white-space: pre-wrap;
+      }
+      .outpaper .slide {
+        aspect-ratio: auto;
+      }
+      .batchrow {
+        display: flex !important;
+        grid-template-columns: initial;
+        gap: 8px;
+        align-items: center;
+      }
+      .batchrow input {
+        width: auto;
+      }
+      .modal-foot .hint {
+        margin-right: auto;
+      }
+      #toast {
+        position: fixed;
+        bottom: 38px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: var(--bg);
+        border-radius: 6px;
+        padding: 8px 15px;
+        z-index: 10;
+        max-width: 90vw;
+        pointer-events: none;
+      }
+      #toast:empty,
+      #printArea {
+        display: none;
+      }
+      .docbody mark {
+        background: #fff09b;
+        color: #30301e;
+      }
+      @container (max-width:490px) {
+        .toolrow .secondary {
+          display: none;
+        }
+        .desk {
+          padding: 14px 10px;
+        }
+        .thumbs {
+          width: 65px;
+        }
+        .grid th,
+        .grid td {
+          padding: 3px;
+          font-size: 12px;
+        }
+      }
+      body.use-drawer aside {
+          display: none;
+        }
+        body.drawernav aside {
+          display: flex;
+          position: absolute;
+          z-index: 5;
+          inset-block: 0;
+          width: min(var(--nav), calc(100vw - 48px));
+          box-shadow: var(--shadow);
+        }
+        #workspace { position:relative; }
+      @media (max-width: 960px) {
+        .titlebar { grid-template-columns: auto minmax(140px, 1fr) auto; }
+        .workspace-name, .head-divider { display:none; }
+      }
+      @media (max-width: 730px) {
+        aside {
+          display: none;
+        }
+        body.drawernav aside {
+          display: flex;
+        }
+        .pane:not(.current),
+        .gutter {
+          display: none;
+        }
+        .pane:first-child:not(:last-child) {
+          width: 100%;
+        }
+        body.dual .compact-switch {
+          display: block;
+        }
+        .workspace-name,
+        .head-divider,
+        .quick kbd {
+          display: none;
+        }
+        .titlebar {
+          grid-template-columns: auto minmax(32px, 1fr) auto;
+          gap: 6px;
+          padding: 0 8px;
+        }
+        .window-actions {
+          gap: 0;
+        }
+        .settings {
+          width: 175px;
+          padding: 8px;
+        }
+        .preview {
+          padding: 6px;
+        }
+        .outpaper {
+          padding: 12px;
+        }
+        .slidecanvas {
+          padding: 8px;
+        }
+      }
+      @media (max-width: 540px) {
+        .wordmark, .deliver span { display:none; }
+        .workspace-identity { gap:2px; }
+        .exportlayout {
+          display: block;
+          overflow: auto;
+        }
+        .settings {
+          width: 100%;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 5px;
+        }
+        .settings h3 { grid-column:1 / -1; }
+        .preview {
+          height: 32vh;
+        }
+        .modal-foot {
+          flex-wrap: wrap;
+        }
+        .status {
+          font-size: 10px;
+        }
+        .compact-switch {
+          font-size: 11px;
+        }
+      }
+      @media print {
+        html,
+        body {
+          overflow: visible;
+          height: auto;
+          display: block;
+          background: white;
+          color: black;
+        }
+        body > * {
+          display: none !important;
+        }
+        body > #printArea {
+          display: block !important;
+        }
+        #printArea .outpaper {
+          width: 100%;
+          min-height: 0;
+          margin: 0;
+          padding: 0;
+          box-shadow: none;
+          break-after: page;
+        }
+        #printArea .outpaper:last-child {
+          break-after: auto;
+        }
+        #printArea .outpaper table {
+          width: 100%;
+        }
+        dialog::backdrop {
+          display: none;
+        }
+      }
+      .matrix table {
+        border-collapse: collapse;
+        min-width: 100%;
+      }
+      .matrix td {
+        border: 1px solid var(--line);
+        padding: 4px 8px;
+        white-space: nowrap;
+      }
+      .md-block:empty {
+        min-height: 0.5em;
+      }
+      .md-block:empty::after {
+        content: "\200b";
+      }
+      :root { --system-font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+      body { font-family: var(--ui-font,var(--system-font)); font-size: var(--ui-size,13px); }
+      .tree-root, .tabbar button, .toolrow button { font-size: inherit; }
+      .docbody, .outpaper, #printArea { font-family: var(--system-font); font-size: 13px; }
+      .docbody article.md-writing, .md-preview {
+        font-family: var(--writing-font,var(--system-font)); font-size: var(--writing-size,16px);
+        line-height: var(--writing-leading,1.75);
+      }
+      .docbody article.md-writing { max-width: calc(var(--writing-width,680px) + 48px); }
+      article.md-writing h1 { font-size: 1.75em; }
+      article.md-writing h2 { font-size: 1.3125em; }
+      :root {
+        --type-control: var(--ui-size,13px);
+        --type-support: calc(var(--type-control) - 1px);
+        --type-section: calc(var(--type-control) + 2px);
+        --type-page: calc(var(--type-control) + 5px);
+        --lh-control: calc(var(--type-control) + 7px);
+        --lh-support: calc(var(--type-support) + 6px);
+        --inset-pane: 24px;
+        --inset-dialog: 16px;
+      }
+      .tab, .toolrow button, .sheetbar button,
+      .side-tabs button, .pref-row, .modal-foot button, .settings label, .modal-content label {
+        font-size:var(--type-control); line-height:var(--lh-control);
+      }
+      .hint, .result small, .status, .status button, .pathbar, .tab small, .preview-caption {
+        font-size:var(--type-support); line-height:var(--lh-support);
+      }
+      .modal-head strong, .settings h3 { font-size:var(--type-section); line-height:calc(var(--type-section) + 7px); font-weight:600; }
+      .modal-head, .modal-foot { padding-inline:var(--inset-dialog); }
+      .modal-content, .settings { padding-inline:var(--inset-dialog); }
+      .modal-head button, .modal-foot button { min-height:28px; min-width:28px; }
+      dialog.preferences { width:min(748px,94vw); overflow:hidden; }
+      .preferences #modalBody { display:grid; grid-template-rows:40px minmax(0,1fr) auto; height:min(544px,88dvh); }
+      .preferences .modal-head { padding-block:0; background:var(--side); }
+      .preferences .modal-foot { min-height:48px; padding-block:8px; gap:8px; }
+      .pref-layout { display:grid; grid-template-columns:164px minmax(0,1fr); min-height:0; }
+      .pref-layout nav { padding:12px 8px; border-right:1px solid var(--line); background:var(--side); overflow:auto; }
+      .pref-layout nav button { display:flex; align-items:center; gap:8px; width:100%; min-height:32px;
+        text-align:left; margin:0 0 4px; padding:4px 8px; white-space:nowrap; }
+      .pref-layout nav [aria-pressed=true] { color:var(--hi); background:var(--sel);
+        box-shadow:inset 2px 0 var(--hi); font-weight:600; }
+      .pref-layout section { min-width:0; padding:20px var(--inset-pane); overflow:auto; scrollbar-gutter:stable; }
+      .pref-layout h2 { margin:0; font-size:var(--type-page); line-height:calc(var(--type-page) + 8px); font-weight:600; }
+      .pref-intro { margin:4px 0 16px; }
+      .pref-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(132px,46%);
+        align-items:center; gap:12px; padding:8px 0; min-height:44px; border-bottom:1px solid var(--line); }
+      .pref-row select { min-width:0; width:100%; min-height:28px; padding:3px 8px; }
+      .pref-choices { display:flex; flex-wrap:wrap; gap:2px; background:var(--side); padding:2px;
+        border:1px solid var(--line); border-radius:4px; }
+      .pref-choice { position:relative; display:flex; flex:1 1 auto; cursor:pointer; }
+      .pref-choice input { position:absolute; width:1px; height:1px; opacity:0; }
+      .pref-choice input + span { display:grid; place-items:center; width:100%; min-height:28px; padding:2px 5px; }
+      .pref-choices .theme-name { font-size:var(--type-control); padding:0; }
+      .pref-choice input:checked + span { background:var(--sel); color:var(--hi); font-weight:600;
+        box-shadow:inset 0 -2px var(--hi); border-radius:3px; }
+      .pref-choice input:focus-visible + span { outline:2px solid var(--hi); outline-offset:1px; }
+      .theme-field { border:0; margin:0; padding:0 0 8px; min-width:0; }
+      .theme-field legend { padding:0; margin:0 0 8px; font-weight:600; }
+      .theme-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+      .theme-choice input + span { display:block; padding:4px; border:1px solid var(--line); border-radius:4px; }
+      .theme-choice input:checked + span { border-color:var(--hi); }
+      .theme-name { display:block; text-align:center; padding-top:3px; font-size:var(--type-support); }
+      .mini-window { display:block; position:relative; overflow:hidden; width:100%; height:48px; border-radius:2px;
+        background:linear-gradient(to right,#f4f1eb 24%,#fcfbf8 24%); border:1px solid #ddd7cd; }
+      .mini-window::before { content:""; position:absolute; inset:0 0 auto; height:7px; background:#f4f1eb; }
+      .mini-window::after { content:""; position:absolute; top:17px; left:32%; width:42%; height:2px;
+        background:#765316; box-shadow:0 6px #898074, 0 12px #898074; }
+      .mini-window.dark { background:linear-gradient(to right,#1e1f23 24%,#25262a 24%); border-color:#404046; }
+      .mini-window.dark::before { background:#1e1f23; }
+      .mini-window.dark::after { background:#e1b96e; box-shadow:0 6px #80776a, 0 12px #80776a; }
+      .mini-window.auto { background:linear-gradient(to right,#f4f1eb 24%,#fcfbf8 24% 50%,#25262a 50%); }
+      .mini-window.auto::before { background:linear-gradient(to right,#f4f1eb 50%,#1e1f23 50%); }
+      .preview-caption { margin:16px 0 6px; color:var(--mute); }
+      :root[data-nav-side="right"] #navigation { order: 2; border-right: 0; border-left: 1px solid var(--line); }
+      body.drawernav #navigation { left: 0; }
+      :root[data-nav-side="right"] body.drawernav #navigation { left: auto; right: 0; }
+      .tree-folder, .tree-item { min-height: var(--tree-height,28px); padding-block: 2px; }
+      .layout-preview { display:flex; height:74px; gap:2px; font-size:11px; color:var(--mute); }
+      .layout-preview span { display:grid; place-items:center; background:var(--bg); border:1px solid var(--line); }
+      .layout-preview .sample-tree { width:calc(var(--nav) / 4); min-width:34px; background:var(--side); }
+      :root[data-nav-side="right"] .sample-tree { order:2; }
+      .sample-editor { flex:var(--sample-left) 1 0; }
+      .sample-editor + .sample-editor { flex:var(--sample-right) 1 0; }
+      .pref-preview { padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; }
+      .pref-layout .md-preview { max-width: min(100%, calc(var(--writing-width) / 2)); }
+      .ui-preview { display: flex; align-items: center; gap: 8px; }
+      .md-preview p { margin: 4px 0 0; }
+      @media(max-width:560px) {
+        .pref-layout { grid-template-columns: 1fr; grid-template-rows:auto minmax(0,1fr); }
+        .pref-layout nav { display: flex; overflow-x:auto; border-right: 0; padding: 6px; }
+        .pref-layout nav button { flex:none; white-space:nowrap; }
+        .pref-layout nav button { width: auto; margin: 0; }
+        .pref-layout section { padding: 16px; }
+        .pref-row { grid-template-columns:minmax(0,1fr) minmax(100px,48%); }
+        .pref-layout nav [aria-pressed=true] {box-shadow:inset 0 -2px var(--hi);}
+        .preferences .modal-foot { height: auto; flex-wrap: wrap; }
+      }
+      @media(max-width:390px) {
+        .pref-row { grid-template-columns:1fr; align-items:start; gap:4px; }
+        .preferences .modal-foot .hint { flex-basis:100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="titlebar">
+      <div class="workspace-identity">
+        <button class="nav-toggle" data-act="toggleNav" title="目录" aria-label="显示或隐藏目录" aria-controls="navigation" aria-expanded="true"><i data-icon="sidebar"></i></button>
+        <button class="brand" data-act="workspace" title="工作区菜单" aria-label="titora 工作区菜单">
+          <img class="logo" src="../packaging/assets/titora-icon.svg" alt="" />
+          <img class="wordmark" src="../packaging/assets/titora-wordmark.svg" alt="" />
+        </button>
+        <span class="head-divider"></span>
+        <button class="workspace-name" data-act="workspace" id="workspaceName">远川项目</button>
+      </div>
+      <button class="quick" data-act="quick">
+        <i data-icon="search"></i><span>按名称打开文件…</span><kbd id="quickKey">⌘ P</kbd>
+      </button>
+      <div class="window-actions">
+        <button data-act="switchGroup" class="compact-switch">切换组</button>
+        <button data-act="split" title="切换左右分栏" aria-label="切换左右分栏">
+          <i data-icon="split"></i>
+        </button>
+        <button data-act="focus" title="专注模式" aria-label="专注模式" aria-pressed="false"><i data-icon="focus"></i></button>
+        <button data-act="settings" title="设置" aria-label="设置"><i data-icon="settings"></i></button>
+        <button class="deliver" data-act="deliver" aria-label="交付" title="交付"><i data-icon="export"></i><span>交付</span></button>
+      </div>
+    </header>
+    <div id="workspaceConflict" class="banner" role="alert" hidden>
+      其他窗口已更新示例工作区。当前草稿已保留。 <button data-act="draftCopy">下载草稿副本</button
+      ><button data-act="loadNewer">载入新版本</button>
+    </div>
+    <main id="workspace">
+      <aside id="navigation" aria-label="工作区导航">
+        <div id="sideTabs"></div>
+        <div id="sideBody"></div>
+        <div class="side-bottom">
+          <button data-act="folder"><i data-icon="folder"></i> 打开本地文件夹</button>
+        </div>
+      </aside>
+      <div id="panes"></div>
+    </main>
+    <footer class="status">
+      <button data-act="tasks"><span class="live-dot"></span><span id="taskText">本地工作区</span></button
+      ><span id="statusText"></span>
+    </footer>
+    <div id="pop" class="popup" hidden></div>
+    <dialog id="modal"><div id="modalBody"></div></dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="printArea"></div>
+    <input id="folderInput" type="file" webkitdirectory multiple hidden /><input
+      id="fileInput"
+      type="file"
+      multiple
+      hidden
+    />
+    <script id="module-model">
+      "use strict";
+      const Model = (() => {
+        const types = {
+          md: "Markdown",
+          word: "Word",
+          sheet: "Excel",
+          ppt: "PowerPoint",
+          pdf: "PDF",
+          other: "文件",
+        };
+        const ext = { md: "md", word: "docx", sheet: "xlsx", ppt: "pptx", pdf: "pdf", other: "txt" };
+        const escape = (v) =>
+          String(v ?? "").replace(
+            /[&<>"']/g,
+            (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
+          );
+        const money = (n) =>
+          Number(n).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const amount = (row) => Math.round(Number(row[2]) * Number(row[3]) * 100) / 100;
+        const total = (d) => Math.round(d.rows.reduce((a, r) => a + amount(r), 0) * 100) / 100;
+        const seed = [
+          {
+            id: "word",
+            type: "word",
+            path: "采购资料/采购合同.docx",
+            blocks: [
+              ["h1", "设备采购合同"],
+              ["meta", "合同编号　YC-2026-024"],
+              ["p", "采购方：远川设计工作室\n供货方：清原设备服务部"],
+              ["h2", "第一条　采购范围"],
+              [
+                "p",
+                "供货方为远川工作室提供工位配套设备，包括显示器支架、连接线及桌面收纳组件。交付数量以双方确认的报价单为准。",
+              ],
+              ["h2", "第二条　采购明细"],
+              [
+                "p",
+                "显示器支架共二十四件，含税单价人民币壹佰贰拾伍元（¥125.00）。连接线、扩展坞及理线组件按附件所列单价结算。",
+              ],
+              ["h2", "第三条　验收与结算"],
+              ["p", "设备到货后，双方共同确认数量及外观。验收通过后，采购方按最终报价单支付款项。"],
+            ],
+          },
+          {
+            id: "sheet",
+            type: "sheet",
+            path: "采购资料/项目报价.xlsx",
+            rows: [
+              ["视频连接线", "条", 12, 28],
+              ["显示器支架", "件", 24, 120],
+              ["桌面扩展坞", "台", 6, 268],
+              ["理线组件", "组", 24, 18],
+            ],
+            decimals: 2,
+          },
+          {
+            id: "md",
+            type: "md",
+            path: "交付材料/交付说明.md",
+            text: "# 交付说明\n\n本次交付包含采购合同、项目报价和供客户确认的 PDF。请在发送前完成以下核对。\n\n## 核对采购条目\n\n对照采购合同第二条，将报价表中显示器支架的单价更新为 125 元，数量保持 24 件。\n\n> 交付时保留可编辑的原稿，并附一份分页确认过的 PDF。\n\n## 交付清单\n\n- 核对合同中的供货方及含税单价\n- 复核工作簿中的行金额与合计\n- 导出报价 PDF 并归档",
+          },
+          {
+            id: "ppt",
+            type: "ppt",
+            path: "交付材料/采购交付汇报.pptx",
+            slides: [
+              ["采购交付计划", "远川设计工作室\n工位设备采购与现场验收"],
+              ["报价核对", "逐项核对合同单价、数量和工作簿合计。"],
+              ["交付安排", "确认报价 → 验收设备 → 归档资料"],
+            ],
+          },
+          {
+            id: "pdf",
+            type: "pdf",
+            path: "归档/采购确认单.pdf",
+            pages: [
+              "采购确认单\n远川设计工作室\n\n本次交付以采购合同、项目报价单两份文件为依据。请核对设备数量、含税价格及结算条件。",
+              "签署与归档\n\n采购方代表：____________\n供货方代表：____________\n\n请将签署页与采购清单一并归档。",
+            ],
+          },
+        ];
+        function newDoc(type, path, id) {
+          const base = { id, type, path, comments: [] };
+          if (type === "md") base.text = "# " + path.split("/").pop().replace(/\.md$/i, "");
+          if (type === "word")
+            base.blocks = [
+              ["h1", "文档标题"],
+              ["p", "在此输入正文。"],
+            ];
+          if (type === "sheet") {
+            base.rows = [["新项目", "件", 1, 0]];
+            base.decimals = 2;
+          }
+          if (type === "ppt") base.slides = [["新演示稿", "在此输入内容。"]];
+          return base;
+        }
+        function text(d) {
+          if (d.pending || d.raw || d.unsupported) return "";
+          switch (d.type) {
+            case "md":
+              return d.text;
+            case "word":
+              return d.blocks
+                .map(([k, t]) => (k === "h1" ? "# " : k === "h2" ? "## " : "") + t)
+                .join("\n\n");
+            case "ppt":
+              return d.slides.map((s) => "# " + s[0] + "\n\n" + s[1]).join("\n\n");
+            case "sheet":
+              return csv(d);
+            case "pdf":
+              return (d.pages || []).join("\n\n");
+            default:
+              return "";
+          }
+        }
+        function grid(d) {
+          if (d.matrix) return d.matrix;
+          return [
+            ["采购项目", "单位", "数量", "单价", "金额"],
+            ...d.rows.map((r) => [...r, amount(r)]),
+            ["合计", "", "", "", total(d)],
+          ];
+        }
+        function csv(d) {
+          return grid(d)
+            .map((r) =>
+              r
+                .map((value) => {
+                  let v = String(value);
+                  if (typeof value === "string" && /^[=+@\-\t\r]/.test(v)) v = "'" + v;
+                  return '"' + v.replaceAll('"', '""') + '"';
+                })
+                .join(",")
+            )
+            .join("\r\n");
+        }
+        function mdKind(line) {
+          if (line.startsWith("### ")) return ["h3", "### ", line.slice(4)];
+          if (line.startsWith("## ")) return ["h2", "## ", line.slice(3)];
+          if (line.startsWith("# ")) return ["h1", "# ", line.slice(2)];
+          if (line.startsWith("> ")) return ["blockquote", "> ", line.slice(2)];
+          if (line.startsWith("- ")) return ["p", "- ", line.slice(2)];
+          return ["p", "", line];
+        }
+        const enc = new TextEncoder(),
+          dec = new TextDecoder();
+        function crc32(bytes) {
+          let n = -1;
+          for (const b of bytes) {
+            n ^= b;
+            for (let i = 0; i < 8; i++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0);
+          }
+          return (n ^ -1) >>> 0;
+        }
+        function fields(size, values) {
+          const b = new Uint8Array(size),
+            v = new DataView(b.buffer);
+          for (const [off, w, num] of values) v[w === 4 ? "setUint32" : "setUint16"](off, num, true);
+          return b;
+        }
+        function zip(files) {
+          const parts = [],
+            directory = [];
+          let offset = 0,
+            dirSize = 0;
+          for (const [filename, data] of files) {
+            const name = enc.encode(filename),
+              bytes = typeof data === "string" ? enc.encode(data) : data,
+              crc = crc32(bytes);
+            const head = fields(30, [
+              [0, 4, 0x04034b50],
+              [4, 2, 20],
+              [6, 2, 2048],
+              [12, 2, 33],
+              [14, 4, crc],
+              [18, 4, bytes.length],
+              [22, 4, bytes.length],
+              [26, 2, name.length],
+            ]);
+            const central = fields(46, [
+              [0, 4, 0x02014b50],
+              [4, 2, 20],
+              [6, 2, 20],
+              [8, 2, 2048],
+              [14, 2, 33],
+              [16, 4, crc],
+              [20, 4, bytes.length],
+              [24, 4, bytes.length],
+              [28, 2, name.length],
+              [42, 4, offset],
+            ]);
+            parts.push(head, name, bytes);
+            directory.push(central, name);
+            offset += head.length + name.length + bytes.length;
+            dirSize += central.length + name.length;
+          }
+          return new Blob([
+            ...parts,
+            ...directory,
+            fields(22, [
+              [0, 4, 0x06054b50],
+              [8, 2, files.length],
+              [10, 2, files.length],
+              [12, 4, dirSize],
+              [16, 4, offset],
+            ]),
+          ]);
+        }
+        function wordExport(d) {
+          const blocks =
+            d.type === "word"
+              ? d.blocks
+              : d.text.split("\n").map((line) => {
+                  const [kind, , value] = mdKind(line);
+                  return [kind, value];
+                });
+          const w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+          const body = blocks
+            .map(
+              ([k, t]) =>
+                "<w:p><w:r>" +
+                (/^h[1-3]$/.test(k)
+                  ? '<w:rPr><w:b/><w:sz w:val="' + (k === "h1" ? 40 : 30) + '"/></w:rPr>'
+                  : "") +
+                String(t)
+                  .split("\n")
+                  .map((a) => '<w:t xml:space="preserve">' + escape(a) + "</w:t>")
+                  .join("<w:br/>") +
+                "</w:r></w:p>"
+            )
+            .join("");
+          return zip([
+            [
+              "[Content_Types].xml",
+              '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+            ],
+            [
+              "_rels/.rels",
+              '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+            ],
+            [
+              "word/document.xml",
+              '<w:document xmlns:w="' + w + '"><w:body>' + body + "<w:sectPr/></w:body></w:document>",
+            ],
+          ]);
+        }
+        function workbookExport(d) {
+          const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+          const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+          const relationships = "http://schemas.openxmlformats.org/package/2006/relationships";
+          const body = grid(d)
+            .map((row, i) => {
+              const n = i + 1;
+              const cells = row
+                .map((value, j) => {
+                  const addr = String.fromCharCode(65 + j) + n;
+                  if (j === 4 && i > 0) {
+                    const formula = i <= d.rows.length ? "C" + n + "*D" + n : "SUM(E2:E" + (n - 1) + ")";
+                    return '<c r="' + addr + '"><f>' + formula + "</f><v>" + value + "</v></c>";
+                  }
+                  return typeof value === "number"
+                    ? '<c r="' + addr + '"><v>' + value + "</v></c>"
+                    : '<c r="' +
+                        addr +
+                        '" t="inlineStr"><is><t xml:space="preserve">' +
+                        escape(value) +
+                        "</t></is></c>";
+                })
+                .join("");
+              return '<row r="' + n + '">' + cells + "</row>";
+            })
+            .join("");
+          return zip([
+            [
+              "[Content_Types].xml",
+              '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+            ],
+            [
+              "_rels/.rels",
+              '<Relationships xmlns="' +
+                relationships +
+                '"><Relationship Id="rId1" Type="' +
+                rel +
+                '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+            ],
+            [
+              "xl/workbook.xml",
+              '<workbook xmlns="' +
+                main +
+                '" xmlns:r="' +
+                rel +
+                '"><sheets><sheet name="报价明细" sheetId="1" r:id="rId1"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>',
+            ],
+            [
+              "xl/_rels/workbook.xml.rels",
+              '<Relationships xmlns="' +
+                relationships +
+                '"><Relationship Id="rId1" Type="' +
+                rel +
+                '/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+            ],
+            [
+              "xl/worksheets/sheet1.xml",
+              '<worksheet xmlns="' +
+                main +
+                '"><cols><col min="1" max="1" width="25" customWidth="1"/><col min="2" max="5" width="15" customWidth="1"/></cols><sheetData>' +
+                body +
+                "</sheetData></worksheet>",
+            ],
+          ]);
+        }
+        return {
+          types,
+          ext,
+          escape,
+          money,
+          amount,
+          total,
+          seed,
+          newDoc,
+          text,
+          grid,
+          csv,
+          mdKind,
+          zip,
+          wordExport,
+          workbookExport,
+        };
+      })();
+    </script>
+    <script id="module-office">
+      "use strict";
+      // Read selected OOXML parts into a bounded demonstration model. Originals stay on disk.
+      const OfficePreview = (() => {
+        const decoder = new TextDecoder();
+        async function archive(file) {
+          if (file.size > 32 * 1024 * 1024) throw Error("Demo 可读取 32 MB 以内的 Office 文件。");
+          const bytes = new Uint8Array(await file.arrayBuffer()),
+            data = new DataView(bytes.buffer);
+          const u16 = (i) => data.getUint16(i, true),
+            u32 = (i) => data.getUint32(i, true);
+          let end = bytes.length - 22;
+          while (end >= Math.max(0, bytes.length - 65557) && u32(end) !== 0x06054b50) end--;
+          if (end < 0 || u32(end) !== 0x06054b50) throw Error("无法读取文件目录，文件可能已加密。");
+          const entries = new Map();
+          let i = u32(end + 16),
+            budget = 32 * 1024 * 1024;
+          for (let count = u16(end + 10); count > 0; count--) {
+            if (u32(i) !== 0x02014b50) throw Error("文件目录损坏。");
+            const n = u16(i + 28),
+              name = decoder.decode(bytes.subarray(i + 46, i + 46 + n));
+            entries.set(name, {
+              method: u16(i + 10),
+              size: u32(i + 24),
+              compressed: u32(i + 20),
+              offset: u32(i + 42),
+            });
+            i += 46 + n + u16(i + 30) + u16(i + 32);
+          }
+          async function xml(path) {
+            const part = entries.get(path);
+            if (!part) return null;
+            if (part.size > budget || part.size > 12 * 1024 * 1024)
+              throw Error("此文档的解压规模超出 Demo 范围。");
+            const at = part.offset + 30 + u16(part.offset + 26) + u16(part.offset + 28);
+            let stream = new Blob([bytes.subarray(at, at + part.compressed)]).stream();
+            if (part.method === 8) stream = stream.pipeThrough(new DecompressionStream("deflate-raw"));
+            else if (part.method !== 0) throw Error("此压缩方式暂未支持。");
+            const reader = stream.getReader(),
+              chunks = [];
+            let length = 0;
+            while (true) {
+              const step = await reader.read();
+              if (step.done) break;
+              length += step.value.length;
+              if (length > part.size) {
+                await reader.cancel();
+                throw Error("文档部件大小异常。");
+              }
+              chunks.push(step.value);
+            }
+            budget -= length;
+            const text = await new Blob(chunks).text();
+            if (/<!DOCTYPE/i.test(text)) throw Error("暂不支持含 DTD 的文档。");
+            const result = new DOMParser().parseFromString(text, "application/xml");
+            if (result.getElementsByTagName("parsererror").length) throw Error("文档部件解析失败。");
+            return result;
+          }
+          return { entries, xml };
+        }
+        const nodes = (el, tag) => Array.from(el?.getElementsByTagNameNS("*", tag) || []);
+        const runs = (el) =>
+          nodes(el, "t")
+            .map((n) => n.textContent)
+            .join("");
+        async function read(d, file) {
+          const { entries, xml } = await archive(file);
+          if (d.type === "word") {
+            const body = await xml("word/document.xml");
+            if (!body) throw Error("未找到 DOCX 正文。");
+            const paragraphs = nodes(body, "p").slice(0, 3000);
+            const blocks = paragraphs.map((p) => {
+              const style = nodes(p, "pStyle")[0]?.getAttribute("w:val") || "";
+              return [/Heading1|Title/i.test(style) ? "h1" : /Heading2/i.test(style) ? "h2" : "p", runs(p)];
+            });
+            return {
+              blocks: blocks.length ? blocks : [["p", ""]],
+              readonly: false,
+              importNote: "文本副本 · 提取前 3000 个段落；排版、修订和附件保留在原件中。",
+            };
+          }
+          if (d.type === "ppt") {
+            const paths = [...entries.keys()]
+              .filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k))
+              .sort((a, b) => parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]))
+              .slice(0, 60);
+            const slides = [];
+            for (const path of paths) {
+              const parts = nodes(await xml(path), "p")
+                .map(runs)
+                .filter(Boolean);
+              slides.push([parts[0] || "幻灯片", parts.slice(1).join("\n")]);
+            }
+            if (!slides.length) throw Error("未找到幻灯片。");
+            return {
+              slides,
+              readonly: false,
+              importNote: "文字提取副本 · 最多 60 页，按部件编号排列；原始母版与动画保留在原件中。",
+            };
+          }
+          const paths = [...entries.keys()]
+            .filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k))
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+          if (!paths.length) throw Error("未找到工作表。");
+          const sheet = await xml(paths[0]),
+            shared = nodes(await xml("xl/sharedStrings.xml"), "si").map(runs);
+          const matrix = nodes(sheet, "row")
+            .slice(0, 500)
+            .map((row) => {
+              const cells = [];
+              for (const cell of nodes(row, "c")) {
+                const label = (cell.getAttribute("r") || "").match(/^[A-Z]+/)?.[0];
+                if (!label) continue;
+                const col = [...label].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+                if (col >= 40) continue;
+                const value = nodes(cell, "v")[0]?.textContent || "",
+                  type = cell.getAttribute("t");
+                cells[col] =
+                  type === "s" ? shared[Number(value)] || "" : type === "inlineStr" ? runs(cell) : value;
+              }
+              return Array.from(cells, (v) => v || "");
+            });
+          return {
+            matrix,
+            readonly: true,
+            importNote: "只读数据预览 · 首个工作表部件的前 500 行、40 列；公式显示文件中保存的结果。",
+          };
+        }
+        return { read };
+      })();
+    </script>
+    <script id="module-desktop">
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        h = Model.escape;
+      const iconPaths = {
+        search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
+        split: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+        sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+        focus: '<path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M9 10h6m-6 4h6"/>',
+        settings: '<path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>',
+        folder: '<path d="M3 7h7l2 2h9v10H3z"/><path d="M3 7V5h6l2 2"/>',
+        export: '<path d="M12 15V3m-4 4 4-4 4 4M5 13v7h14v-7"/>',
+        file: '<path d="M5 2h9l5 5v15H5zM14 2v6h5"/>',
+        save: '<path d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-8h8v8"/>',
+      };
+      const icon = (k) =>
+        '<svg aria-hidden="true" class="ic" viewBox="0 0 24 24">' + iconPaths[k] + "</svg>";
+      document.querySelectorAll("[data-icon]").forEach((i) => (i.outerHTML = icon(i.dataset.icon)));
+      const symbols = { word: "W", sheet: "X", ppt: "P", md: "M↓", pdf: "PDF", other: "•" };
+      const badge = (d) => '<span aria-hidden="true" class="ft">' + symbols[d.type] + "</span>";
+      const name = (d) => d.path.split("/").at(-1),
+        copy = (x) => JSON.parse(JSON.stringify(x));
+      const storeKey = "docone-demo-workspace-v1";
+      let docs = [],
+        saved = {},
+        dirty = new Set(),
+        workspace = "远川项目",
+        active = 1,
+        groups = [],
+        local = false,
+        nav = "文件",
+        closedFolders = new Set(),
+        jobs = [],
+        importFiles = new Map(),
+        recordTimer,
+        toastTimer,
+        modalState = null;
+      let baseline = null,
+        storageConflict = false;
+      const doc = (id) => docs.find((d) => d.id === id);
+      function view(id) {
+        return {
+          id,
+          tab: "",
+          cell: "D3",
+          page: 0,
+          summary: false,
+          source: false,
+          notes: false,
+          filter: false,
+          scroll: 0,
+          zoom: 100,
+          highlights: false,
+        };
+      }
+      function group(id) {
+        return { tabs: [id], id, preview: null, views: { [id]: view(id) } };
+      }
+      function curr(i = active) {
+        const g = groups[i];
+        return { g, v: g.views[g.id], d: doc(g.id) };
+      }
+      function notify(msg) {
+        $("toast").textContent = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => ($("toast").textContent = ""), 3200);
+      }
+      function persist() {
+        if (local) return true;
+        clearTimeout(recordTimer);
+        try {
+          if (localStorage.getItem(storeKey) !== baseline) {
+            showStorageConflict();
+            return false;
+          }
+          if (storageConflict) return false;
+          const next = JSON.stringify({
+            docs,
+            saved,
+            dirty: [...dirty],
+            groups,
+            active,
+            jobs: jobs.slice(0, 15),
+            layout: {ratio: workspaceRatio, nav, closed: [...closedFolders], hidden: document.body.classList.contains("nav-hidden")},
+          });
+          localStorage.setItem(storeKey, next);
+          baseline = next;
+          return true;
+        } catch {
+          notify("浏览器存储不可用，请导出副本保留修改");
+          return false;
+        }
+      }
+      function showStorageConflict() {
+        if (local) return;
+        storageConflict = true;
+        const bar = $("workspaceConflict");
+        bar.hidden = false;
+      }
+      window.addEventListener("storage", (e) => {
+        if (e.key === storeKey && !local) showStorageConflict();
+      });
+
+      function later() {
+        clearTimeout(recordTimer);
+        recordTimer = setTimeout(persist, 220);
+      }
+      let workspaceRatio = null;
+      function restoreLayout(layout) {
+        workspaceRatio = Number.isFinite(layout?.ratio) && layout.ratio > 0 && layout.ratio < 100 ? layout.ratio : null;
+        nav = ["文件", "大纲", "搜索"].includes(layout?.nav) ? layout.nav : "文件";
+        searchTerm = "";
+        closedFolders = new Set(Array.isArray(layout?.closed) ? layout.closed.filter(p => typeof p === "string") : []);
+        document.body.classList.toggle("nav-hidden", layout?.hidden === true);
+        document.body.classList.remove("drawernav");
+      }
+      function init() {
+        restoreLayout();
+        local = false;
+        workspace = "远川项目";
+        historyByDoc.clear();
+        docs = copy(Model.seed);
+        saved = Object.fromEntries(docs.map((d) => [d.id, copy(d)]));
+        dirty = new Set();
+        groups = [group("word"), group("sheet")];
+        active = 1;
+        jobs = [];
+        storageConflict = false;
+        $("workspaceConflict").hidden = true;
+        try {
+          baseline = localStorage.getItem(storeKey);
+          const o = JSON.parse(baseline);
+          if (
+            o?.docs?.length &&
+            o?.groups?.length &&
+            o.groups.every((g) => o.docs.some((d) => d.id === g.id) && g.views[g.id])
+          ) {
+            docs = o.docs;
+            saved = o.saved;
+            dirty = new Set(o.dirty);
+            groups = o.groups;
+            active = Math.min(o.active, groups.length - 1);
+            jobs = o.jobs || [];
+            restoreLayout(o.layout);
+          }
+        } catch {}
+      }
+      const media = matchMedia("(prefers-color-scheme: dark)");
+      const preferenceKey = "docone-preferences-v1";
+      const fontStacks = {
+        系统: 'system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
+        黑体: '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif',
+        宋体: '"Songti SC", SimSun, "Noto Serif CJK SC", serif',
+        等宽: 'ui-monospace, Menlo, Consolas, "Microsoft YaHei", monospace',
+      };
+      // The first choice is the default. Stored values are validated before use.
+      const preferencePages = {
+        外观: [
+          ["theme", "主题", ["跟随系统", "浅色", "深色"]],
+          ["uiFont", "界面字体", ["系统", "黑体", "宋体"]],
+          ["uiSize", "界面字号", ["13", "14", "15"]],
+        ],
+        工作区布局: [
+          ["side", "文件侧栏位置", ["左侧", "右侧"]],
+          ["sideWidth", "侧栏宽度", ["240", "192", "288", "336"]],
+          ["density", "目录行高", ["标准", "紧凑", "宽松"]],
+          ["splitRatio", "默认左右分栏比例", ["50 / 50", "60 / 40", "40 / 60"]],
+        ],
+        文件与标签: [
+          ["openMode", "单击目录文件", ["临时预览", "固定标签"]],
+        ],
+        "Markdown 写作": [
+          ["writingFont", "正文字体", ["系统", "黑体", "宋体", "等宽"]],
+          ["writingSize", "正文字号", ["16", "14", "18", "20", "24"]],
+          ["leading", "正文行高", ["1.75", "1.5", "2"]],
+          ["column", "正文宽度", ["680", "560", "800"]],
+        ],
+      };
+      const fields = Object.values(preferencePages).flat();
+      function validatedPreferences(raw) {
+        return Object.fromEntries(fields.map(([key, , choices]) => [
+          key, choices.includes(raw?.[key]) ? raw[key] : choices[0],
+        ]));
+      }
+      function readPreferences() {
+        try {
+          const stored = localStorage.getItem(preferenceKey);
+          if (stored !== null) return validatedPreferences(JSON.parse(stored));
+          const legacyTheme = JSON.parse(localStorage.getItem(storeKey))?.appearance;
+          const migrated = validatedPreferences({theme: legacyTheme});
+          if (legacyTheme) localStorage.setItem(preferenceKey, JSON.stringify(migrated));
+          return migrated;
+        } catch { return validatedPreferences(null); }
+      }
+      let preferences = readPreferences();
+      function applyTheme() {
+        document.documentElement.dataset.appearance =
+          preferences.theme === "深色" || (preferences.theme === "跟随系统" && media.matches) ? "dark" : "light";
+      }
+      function updateDrawer() {
+        const body = document.body;
+        const useDrawer = innerWidth <= 730 || (groups.length === 2 && innerWidth - Number(preferences.sideWidth) < 721);
+        body.classList.toggle("use-drawer", useDrawer);
+        if (!useDrawer) body.classList.remove("drawernav");
+        document.querySelector(".nav-toggle").setAttribute("aria-expanded", String(
+          !body.classList.contains("focus-mode") && (useDrawer
+            ? body.classList.contains("drawernav") : !body.classList.contains("nav-hidden"))
+        ));
+      }
+      function setFocusMode(enabled) {
+        document.body.classList.toggle("focus-mode", enabled);
+        document.body.classList.remove("drawernav");
+        const trigger = document.querySelector('[data-act="focus"]');
+        trigger.setAttribute("aria-pressed", String(enabled));
+        trigger.title = enabled ? "退出专注模式" : "专注模式";
+        updateDrawer();
+      }
+      window.addEventListener("resize", updateDrawer);
+      function applyPreferences() {
+        applyTheme();
+        const style = document.documentElement.style;
+        const defaultRatio = parseInt(preferences.splitRatio, 10);
+        document.documentElement.dataset.navSide = preferences.side === "左侧" ? "left" : "right";
+        style.setProperty("--nav", preferences.sideWidth + "px");
+        style.setProperty("--tree-height", ({紧凑:24, 标准:28, 宽松:34})[preferences.density] + "px");
+        style.setProperty("--ratio", (workspaceRatio ?? defaultRatio) + "%");
+        style.setProperty("--sample-left", defaultRatio);
+        style.setProperty("--sample-right", 100 - defaultRatio);
+        updateDrawer();
+        style.setProperty("--ui-font", fontStacks[preferences.uiFont]);
+        style.setProperty("--ui-size", preferences.uiSize + "px");
+        style.setProperty("--writing-font", fontStacks[preferences.writingFont]);
+        style.setProperty("--writing-size", preferences.writingSize + "px");
+        style.setProperty("--writing-leading", preferences.leading);
+        style.setProperty("--writing-width", preferences.column + "px");
+      }
+      function savePreferences() {
+        applyPreferences();
+        try { localStorage.setItem(preferenceKey, JSON.stringify(preferences)); }
+        catch { $("prefFeedback").textContent = "当前窗口已应用；浏览器存储不可用。"; }
+      }
+      function preferenceLabel(key, value) {
+        if (key === "uiSize" || key === "writingSize" || key === "column" || key === "sideWidth") return value + " px";
+        if (key === "leading") return value + " 倍";
+        return value;
+      }
+      function preferenceControl([key,label,choices]) {
+        if (["theme","side","density","openMode"].includes(key)) {
+          const theme = key === "theme";
+          const controls = choices.map((value,i) => {
+            const miniature = theme ? '<i aria-hidden="true" class="mini-window '+["auto","light","dark"][i]+'"></i>' : "";
+            return '<label class="pref-choice '+(theme?'theme-choice':'')+'"><input type="radio" name="pref-'+key+
+              '" data-pref="'+key+'" value="'+value+'"'+(preferences[key]===value?' checked':'')+'><span>'+miniature+
+              '<span class="theme-name">'+value+'</span></span></label>';
+          }).join("");
+          if (theme) return '<fieldset class="theme-field"><legend>'+label+'</legend><div class="theme-options">'+controls+'</div></fieldset>';
+          return '<div class="pref-row"><span id="label-'+key+'">'+label+'</span><div class="pref-choices" role="radiogroup" aria-labelledby="label-'+key+'">'+controls+'</div></div>';
+        }
+        return '<label class="pref-row"><span>'+label+'</span><select data-pref="'+key+'">'+
+          choices.map(value => '<option value="'+value+'"'+(value===preferences[key]?' selected':'')+'>'+
+            preferenceLabel(key,value)+'</option>').join("")+'</select></label>';
+      }
+      function syncPreferenceControls() {
+        for (const control of $("modal").querySelectorAll("[data-pref]")) {
+          const value = preferences[control.dataset.pref];
+          if (control.type === "radio") control.checked = control.value === value;
+          else control.value = value;
+        }
+      }
+      function settingsPage(page = "外观") {
+        const pages = Object.keys(preferencePages);
+        const navIcons = {"外观":"sun","工作区布局":"split","文件与标签":"folder","Markdown 写作":"file"};
+        const nav = pages.map(label => button(icon(navIcons[label])+label, "settingsPage",
+          'data-value="' + label + '" aria-pressed="' + (label === page) + '"')).join("");
+        const rows = preferencePages[page].map(preferenceControl).join("");
+        const preview = page === "外观"
+          ? '<div class="pref-preview ui-preview"><span class="live-dot"></span>远川项目　/　采购合同.docx</div>'
+          : '<div class="pref-preview md-preview"><strong>交付说明</strong><p>核对采购数量与单价后，导出报价单交付客户。</p></div>';
+        const layoutPreview = '<div class="pref-preview layout-preview" aria-label="默认分栏布局预览"><span class="sample-tree">目录</span><span class="sample-editor">合同</span><span class="sample-editor">报价</span></div>';
+        const examples = page === "工作区布局" ? layoutPreview +
+          (workspaceRatio === null ? "" : '<p class="hint">当前工作区使用手动分栏比例。</p>' + button("当前工作区改用默认比例", "inheritRatio")) :
+          page === "文件与标签" ? "" : preview;
+        const scope = page === "工作区布局" ? "侧栏和密度即时应用。拖过分隔线的工作区保留自己的分栏比例。" :
+          page === "文件与标签" ? "临时预览复用同一个标签，首次编辑即固定。此偏好用于随后打开的文件。" :
+          page === "外观" ? "应用于所有工作区的菜单、目录树和标签。"
+          : "应用于 Markdown 写作视图。导出排版由导出选项决定。";
+        modal("设置", '<div class="pref-layout"><nav aria-label="设置分类">' + nav +
+          '</nav><section><h2>' + page + '</h2><p class="hint pref-intro">' + scope + '</p>' + rows +
+          (examples ? '<p class="preview-caption">显示预览</p>' + examples : '') + '</section></div>',
+          '<span class="hint" id="prefFeedback" role="status">更改即时生效，保存在本机。</span>' +
+          button("恢复本页默认值", "prefReset") + button("完成", "dismiss", "", "primary"), "preferences");
+        modalState = {preferencesPage: page};
+      }
+      media.addEventListener("change", applyTheme);
+      window.addEventListener("storage", e => {
+        if (e.key !== preferenceKey && e.key !== null) return;
+        preferences = readPreferences();
+        applyPreferences();
+        if ($("modal").open && modalState?.preferencesPage)
+          syncPreferenceControls();
+      });
+      function button(label, act, attr = "", cls = "") {
+        return (
+          '<button type="button" class="' +
+          cls +
+          '" data-act="' +
+          act +
+          '" ' +
+          attr +
+          ">" +
+          label +
+          "</button>"
+        );
+      }
+      function cmd(label, act) {
+        return button(h(label), act);
+      }
+      let popupAnchor = null;
+      function popup(anchor, items) {
+        const pop = $("pop");
+        popupAnchor = anchor;
+        pop.innerHTML = "";
+        for (const [label, fn] of items) {
+          const b = document.createElement("button");
+          b.textContent = label;
+          b.onclick = () => {
+            hidePop(true);
+            fn();
+          };
+          pop.append(b);
+        }
+        pop.hidden = false;
+        const r = anchor.getBoundingClientRect();
+        pop.style.left = Math.max(5, Math.min(r.left, innerWidth - pop.offsetWidth - 6)) + "px";
+        pop.style.top = Math.max(5, Math.min(r.bottom + 4, innerHeight - pop.offsetHeight - 6)) + "px";
+        pop.querySelector("button")?.focus();
+      }
+      function hidePop(restoreFocus = false) {
+        $("pop").hidden = true;
+        if (restoreFocus && popupAnchor?.isConnected) popupAnchor.focus();
+        popupAnchor = null;
+      }
+      $("pop").addEventListener("keydown", (event) => {
+        const buttons = [...$("pop").querySelectorAll("button")];
+        const index = buttons.indexOf(document.activeElement);
+        const next = event.key === "ArrowDown" ? (index + 1) % buttons.length
+          : event.key === "ArrowUp" ? (index + buttons.length - 1) % buttons.length
+          : event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : null;
+        if (next === null || !buttons[next]) return;
+        event.preventDefault();
+        buttons[next].focus();
+      });
+      function modal(title, body, foot = "", kind = "") {
+        hidePop();
+        const dialog = $("modal");
+        dialog.className = kind;
+        $("modalBody").innerHTML =
+          '<div class="modal-head"><strong id="dialogTitle">' +
+          h(title) +
+          "</strong>" +
+          button("×", "dismiss", 'aria-label="关闭"') +
+          "</div>" +
+          body +
+          (foot ? '<div class="modal-foot">' + foot + "</div>" : "");
+        dialog.setAttribute("aria-labelledby", "dialogTitle");
+        if (!dialog.open) dialog.showModal();
+      }
+      function dismiss() {
+        if ($("modal").open) $("modal").close();
+        modalState = null;
+      }
+      function displayStatus() {
+        const { g, d, v } = curr();
+        const pos =
+          d.type === "sheet"
+            ? v.summary
+              ? "费用汇总"
+              : "报价明细　·　" + v.cell
+            : d.type === "ppt"
+            ? "幻灯片 " + (v.page + 1) + " / " + d.slides?.length
+            : d.type === "pdf" && d.pages
+            ? "第 " + (v.page + 1) + " / " + d.pages.length + " 页"
+            : Model.types[d.type];
+        $("statusText").textContent =
+          (d.readonly ? "只读" : dirty.has(g.id) ? "● 未保存" : "已保存") +
+          "　·　" +
+          (d.raw || d.unsupported || d.matrix ? Model.types[d.type] : pos) +
+          "　·　" +
+          v.zoom +
+          "%";
+        $("taskText").textContent = jobs.length ? "任务记录　" + jobs.length : "本地工作区";
+      }
+      function sideTabs() {
+        $("sideTabs").innerHTML =
+          '<div class="side-tabs">' +
+          ["文件", "大纲", "搜索"]
+            .map((n) => button(n, "nav", 'data-value="' + n + '"', n === nav ? "on" : ""))
+            .join("") +
+          "</div>";
+      }
+      function tree() {
+        const root = { dirs: new Map(), files: [] };
+        for (const d of docs) {
+          let node = root;
+          const parts = d.path.split("/");
+          for (const p of parts.slice(0, -1)) {
+            if (!node.dirs.has(p)) node.dirs.set(p, { dirs: new Map(), files: [] });
+            node = node.dirs.get(p);
+          }
+          node.files.push(d);
+        }
+        function walk(node, path, level) {
+          let out = "";
+          for (const [dir, child] of node.dirs) {
+            const key = path + dir + "/";
+            out += button(
+              '<span class="caret">' +
+                (closedFolders.has(key) ? "▸" : "▾") +
+                "</span>" +
+                icon("folder") +
+                h(dir),
+              "fold",
+              'data-path="' + h(key) + '" style="padding-left:' + (level * 14 + 3) + 'px"',
+              "tree-folder"
+            );
+            if (!closedFolders.has(key)) out += walk(child, key, level + 1);
+          }
+          return (
+            out +
+            node.files
+              .map((d) =>
+                button(
+                  badge(d) + '<span class="basename">' + h(name(d)) + "</span>",
+                  "open",
+                  'title="' +
+                    h(d.path) +
+                    '" data-id="' +
+                    h(d.id) +
+                    '" style="padding-left:' +
+                    (level * 14 + 15) +
+                    'px"',
+                  "tree-item " + (curr().d.id === d.id ? "selected" : "")
+                )
+              )
+              .join("")
+          );
+        }
+        return (
+          '<div class="tree-root"><strong>' +
+          h(workspace) +
+          '</strong><span class="grow"></span>' +
+          button("＋", "new", 'title="新建文档"') +
+          "</div>" +
+          walk(root, "", 0)
+        );
+      }
+      function outlines(d) {
+        if (d.pending || d.raw || d.unsupported || d.matrix) return [];
+        if (d.type === "word")
+          return d.blocks.map(([k, t], i) => [t, i, k]).filter((a) => a[2].startsWith("h"));
+        if (d.type === "md")
+          return d.text
+            .split("\n")
+            .map((t, i) => [t.replace(/^#+ /, ""), i, t])
+            .filter((a) => a[2].startsWith("#"));
+        if (d.type === "ppt") return d.slides.map(([t], i) => [t, i]);
+        if (d.type === "pdf") return (d.pages || []).map((t, i) => [t.split("\n")[0], i]);
+        if (d.type === "sheet")
+          return [
+            ["报价明细", 0],
+            ["费用汇总", 1],
+          ];
+        return [];
+      }
+      let searchTerm = "";
+      function results(term, full) {
+        const q = term.toLowerCase().trim();
+        return (
+          docs
+            .filter(
+              (d) => d.path.toLowerCase().includes(q) || (full && Model.text(d).toLowerCase().includes(q))
+            )
+            .map((d) =>
+              button(
+                "<strong>" + h(name(d)) + "</strong><small>" + h(d.path) + "</small>",
+                "open",
+                'data-id="' + h(d.id) + '"',
+                "result"
+              )
+            )
+            .join("") || '<p class="empty">没有匹配的文件</p>'
+        );
+      }
+      function sideBody() {
+        if (nav === "文件") $("sideBody").innerHTML = tree();
+        else if (nav === "大纲")
+          $("sideBody").innerHTML =
+            '<div class="tree-root"><strong>' +
+            h(name(curr().d)) +
+            "</strong></div>" +
+            (outlines(curr().d)
+              .map(([t, i]) => button(h(t), "jump", 'data-index="' + i + '"', "item hit"))
+              .join("") || '<p class="empty">此文件没有可用大纲</p>');
+        else
+          $("sideBody").innerHTML =
+            '<input class="side-search" id="searchSide" aria-label="搜索文件或正文" placeholder="搜索文件或正文" value="' +
+            h(searchTerm) +
+            '"><div id="hits">' +
+            results(searchTerm, true) +
+            "</div>";
+      }
+      function focusGroup(i) {
+        active = i;
+        document.querySelectorAll(".pane").forEach((e, n) => e.classList.toggle("current", n === i));
+        sideBody();
+        displayStatus();
+        later();
+      }
+      const historyByDoc = new Map();
+      function watch(d) {
+        if (!d || d.pending || d.readonly || historyByDoc.has(d.id)) return;
+        historyByDoc.set(d.id, { prior: [], next: [], last: JSON.stringify(d) });
+      }
+      function stepHistory(forward) {
+        const { d } = curr(),
+          stack = historyByDoc.get(d.id);
+        const from = forward ? stack?.next : stack?.prior,
+          to = forward ? stack?.prior : stack?.next;
+        if (!from?.length) return notify(forward ? "没有可重做的操作" : "没有可撤销的修改");
+        const value = from.pop();
+        to.push(stack.last);
+        stack.last = value;
+        docs[docs.indexOf(d)] = JSON.parse(value);
+        if (JSON.stringify(saved[d.id]) === value) dirty.delete(d.id);
+        else dirty.add(d.id);
+        for (const g of groups) {
+          const v = g.views[d.id];
+          if (v && d.type === "ppt") v.page = Math.min(v.page, doc(d.id).slides.length - 1);
+        }
+        readyDraw();
+        later();
+      }
+      function trackEdit(d) {
+        const stack = historyByDoc.get(d.id);
+        if (!stack) return;
+        const now = JSON.stringify(d);
+        if (now === stack.last) return;
+        if (now.length < 300000) {
+          stack.prior.push(stack.last);
+          if (stack.prior.length > 35) stack.prior.shift();
+        }
+        stack.next.length = 0;
+        stack.last = now;
+      }
+      function renameFile(id, move) {
+        const d = doc(id),
+          parts = d.path.split("/");
+        parts.pop();
+        form(move ? "移动到工作区目录" : "重命名", "本地示例路径", move ? d.path : name(d), (value) => {
+          const path = move ? value : [...parts, value].join("/");
+          if (
+            path.split("/").some((p) => !p || p === "." || p === "..") ||
+            (!move && value.includes("/")) ||
+            !path.toLowerCase().endsWith("." + name(d).split(".").at(-1).toLowerCase())
+          )
+            return notify("请保留扩展名并使用有效路径");
+          if (docs.some((x) => x.id !== id && x.path === path)) return notify("已有同名文件");
+          d.path = path;
+          if (saved[id]) saved[id].path = path;
+          readyDraw();
+          later();
+        });
+      }
+      function dirtyDoc(d) {
+        trackEdit(d);
+        const g = groups[active];
+        if (g.preview === d.id) g.preview = null;
+        dirty.add(d.id);
+        later();
+        displayStatus();
+        document.querySelectorAll(".flag").forEach((el) => {
+          if (el.dataset.id === d.id) el.textContent = "●";
+        });
+      }
+      function readyDraw() {
+        groups.forEach((g) => watch(doc(g.id)));
+        applyPreferences();
+        $("workspaceName").textContent = workspace;
+        document.body.classList.toggle("dual", groups.length === 2);
+        sideTabs();
+        sideBody();
+        renderPanes();
+        displayStatus();
+      }
+      function openDoc(id, pin = false) {
+        const d = doc(id);
+        if (!d) return;
+        dismiss();
+        const g = groups[active];
+        pin ||= preferences.openMode === "固定标签";
+        if (!g.tabs.includes(id)) {
+          if (!pin && g.preview && !dirty.has(g.preview)) g.tabs = g.tabs.filter((t) => t !== g.preview);
+          g.tabs.push(id);
+          g.preview = pin ? null : id;
+        }
+        if (pin && g.preview === id) g.preview = null;
+        g.id = id;
+        g.views[id] ??= view(id);
+        document.body.classList.remove("drawernav");
+        readyDraw();
+        later();
+        if (d.pending) loadLocal(d);
+      }
+      function tabs(i) {
+        const { g } = curr(i);
+        return (
+          '<div class="tabbar"><div class="tabstrip">' +
+          g.tabs
+            .map((id) => {
+              const f = doc(id);
+              return (
+                '<div class="tab ' +
+                (id === g.id ? "chosen" : "") +
+                '" role="button" tabindex="0" data-act="tab" data-id="' +
+                h(id) +
+                '">' +
+                badge(f) +
+                '<span class="tabname">' +
+                h(name(f)) +
+                '</span><small class="flag" data-id="' +
+                h(id) +
+                '">' +
+                (dirty.has(id) ? "●" : id === g.preview ? "预览" : "") +
+                "</small>" +
+                button(
+                  "×",
+                  "closeTab",
+                  'aria-label="关闭 ' + h(name(f)) + '" data-id="' + h(id) + '"',
+                  "close"
+                ) +
+                "</div>"
+              );
+            })
+            .join("") +
+          "</div>" +
+          button("···", "groupMenu", 'aria-label="文档菜单"', "menubtn") +
+          "</div>"
+        );
+      }
+      const ribbonPages = {
+        word: ["正文", "插入", "审阅", "布局"],
+        sheet: ["单元格", "数据", "页面"],
+        ppt: ["幻灯片", "插入", "排列"],
+        pdf: ["阅读", "批注", "页面"],
+      };
+      function tools(d, v) {
+        if (d.pending || d.unsupported || d.raw || d.matrix) return "";
+        if (d.type === "md")
+          return (
+            '<div class="toolrow">' +
+            cmd(v.source ? "返回写作" : "源码", "source") +
+            cmd("大纲", "outline") +
+            cmd("插入 ▾", "mdInsert") +
+            "</div>"
+          );
+        const pages = ribbonPages[d.type];
+        if (!pages) return "";
+        v.tab = v.tab || pages[0];
+        const byPage = {
+          正文: [
+            ["段落样式 ▾", "style"],
+            ["新增段落", "addParagraph"],
+            ["查找", "findIn"],
+          ],
+          插入:
+            d.type === "word"
+              ? [
+                  ["插入标题", "addHeading"],
+                  ["插入段落", "addParagraph"],
+                ]
+              : [
+                  ["新增标题页", "slideAdd"],
+                  ["复制本页", "slideCopy"],
+                ],
+          审阅: [
+            ["添加批注", "note"],
+            ["批注列表", "notes"],
+          ],
+          布局: [
+            ["打印预览", "export"],
+            ["页面缩放 ▾", "zoom"],
+          ],
+          单元格: [
+            ["数字格式 ▾", "numberFormat"],
+            ["增加小数位", "moreDecimals"],
+            ["减少小数位", "lessDecimals"],
+            ["新增项目", "addRow"],
+          ],
+          数据: [
+            ["按金额排序", "sort"],
+            ["筛选项目", "filter"],
+            ["重算合计", "recalc"],
+          ],
+          页面:
+            d.type === "sheet"
+              ? [
+                  ["打印设置", "export"],
+                  ["缩放 ▾", "zoom"],
+                ]
+              : [
+                  ["旋转页面", "rotate"],
+                  ["页面概览", "outline"],
+                ],
+          幻灯片: [
+            ["新增页", "slideAdd"],
+            ["复制", "slideCopy"],
+            ["放映", "present"],
+          ],
+          排列: [
+            ["前移一页", "moveUp"],
+            ["后移一页", "moveDown"],
+          ],
+          阅读: [
+            ["上一页", "prev"],
+            ["下一页", "next"],
+            ["缩放 ▾", "zoom"],
+          ],
+          批注: [
+            ["高亮正文", "highlight"],
+            ["添加笔记", "note"],
+            ["笔记列表", "notes"],
+          ],
+        };
+        const items = byPage[v.tab] || [];
+        return (
+          '<div class="command-context"><div class="ribbon">' +
+          pages
+            .map((p) => button(p, "ribbon", 'data-value="' + p + '"', v.tab === p ? "on" : ""))
+            .join("") +
+          '</div><div class="toolrow">' +
+          items.map(([l, a], n) => button(l, a, "", n > 1 ? "secondary" : "")).join("") +
+          '<span class="grow"></span>' +
+          button(
+            "···",
+            "toolsMenu",
+            'aria-label="全部工具" data-items="' + h(JSON.stringify(items)) + '"',
+            "moretools"
+          ) +
+          "</div></div>"
+        );
+      }
+      function docWord(d) {
+        return (
+          '<div class="paper"><div class="letterhead">远川设计工作室　/　采购资料</div>' +
+          d.blocks
+            .map(([k, t], i) => {
+              const tag = ["h1", "h2", "h3"].includes(k) ? k : "p";
+              return (
+                "<" +
+                tag +
+                ' class="' +
+                (k === "meta" ? "meta" : "") +
+                '" data-block="' +
+                i +
+                '" data-edit="word" contenteditable="plaintext-only" style="white-space:pre-line">' +
+                h(t) +
+                "</" +
+                tag +
+                ">"
+              );
+            })
+            .join("") +
+          "</div>"
+        );
+      }
+      function markdown(d, v) {
+        if (v.source)
+          return (
+            '<textarea class="source" data-edit="source" aria-label="Markdown 源码">' +
+            h(d.text) +
+            "</textarea>"
+          );
+        return (
+          '<article class="md-writing">' +
+          d.text
+            .split("\n")
+            .map((line, i) => {
+              const [tag, prefix, t] = Model.mdKind(line);
+              return (
+                "<" +
+                tag +
+                ' class="md-block" contenteditable="plaintext-only" data-edit="md" data-prefix="' +
+                h(prefix) +
+                '" data-block="' +
+                i +
+                '"' +
+                (prefix === "- " ? ' style="display:list-item;margin-left:20px"' : "") +
+                ">" +
+                h(t) +
+                "</" +
+                tag +
+                ">"
+              );
+            })
+            .join("") +
+          "</article>"
+        );
+      }
+      function cellValue(d, addr, formula = false) {
+        const i = +addr.slice(1) - 2,
+          j = "ABCDE".indexOf(addr[0]);
+        if (!d.rows[i]) return "";
+        if (j === 4) return formula ? "=C" + (i + 2) + "*D" + (i + 2) : Model.amount(d.rows[i]);
+        return d.rows[i][j];
+      }
+      function sheet(d, v) {
+        const matrix = Model.grid(d),
+          letters = "ABCDE";
+        const col =
+          '<colgroup><col style="width:42px"><col style="width:28%"><col style="width:10%"><col style="width:12%"><col style="width:19%"><col></colgroup>';
+        let body = matrix
+          .map((r, i) => {
+            if (v.filter && i && i < matrix.length - 1 && !r[0].includes(v.filter)) return "";
+            return (
+              '<tr class="' +
+              (i === 0 ? "labels" : i === matrix.length - 1 ? "total" : "") +
+              '"><th>' +
+              (i + 1) +
+              "</th>" +
+              r
+                .map((x, j) => {
+                  const addr = letters[j] + (i + 1),
+                    editable = i > 0 && i < matrix.length - 1;
+                  let val = x;
+                  if ((j === 3 || j === 4) && typeof x === "number")
+                    val = x.toLocaleString("zh-CN", {
+                      minimumFractionDigits: d.decimals,
+                      maximumFractionDigits: d.decimals,
+                    });
+                  return (
+                    "<td " +
+                    (editable ? 'data-cell="' + addr + '" tabindex="-1"' : "") +
+                    ' class="' +
+                    (addr === v.cell ? "picked" : "") +
+                    '">' +
+                    h(val) +
+                    "</td>"
+                  );
+                })
+                .join("") +
+              "</tr>"
+            );
+          })
+          .join("");
+        body += Array.from(
+          { length: 15 },
+          (_, i) =>
+            '<tr aria-hidden="true"><th>' +
+            (matrix.length + i + 1) +
+            "</th><td></td><td></td><td></td><td></td><td></td></tr>"
+        ).join("");
+        const summary =
+          "<article><h1>费用汇总</h1><p>采购项目　" +
+          d.rows.length +
+          " 项</p><h2>含税合计　¥ " +
+          Model.money(Model.total(d)) +
+          "</h2></article>";
+        return (
+          '<div class="formula"><b>' +
+          h(v.summary ? "汇总" : v.cell) +
+          '</b><i>ƒx</i><input data-formula aria-label="单元格内容" ' +
+          (v.summary || v.cell[0] === "E" ? "readonly" : "") +
+          ' value="' +
+          h(v.summary ? Model.total(d) : cellValue(d, v.cell, true)) +
+          '"></div><div class="docbody" data-scroll>' +
+          (!v.summary
+            ? '<table class="grid">' +
+              col +
+              "<thead><tr><th></th>" +
+              [...letters].map((l) => "<th>" + l + "</th>").join("") +
+              "</tr></thead><tbody>" +
+              body +
+              "</tbody></table>"
+            : summary) +
+          '</div><div class="sheetbar">' +
+          ["报价明细", "费用汇总"]
+            .map((t, i) =>
+              button(t, "worksheet", 'data-index="' + i + '"', Boolean(i) === v.summary ? "on" : "")
+            )
+            .join("") +
+          "</div>"
+        );
+      }
+      function slide(d, v) {
+        const s = d.slides[v.page];
+        return (
+          '<div class="slidewrap"><div class="thumbs">' +
+          d.slides
+            .map(([t], i) =>
+              button(
+                i + 1 + "<br>" + h(t),
+                "slidePage",
+                'data-index="' + i + '"',
+                i === v.page ? "chosen" : ""
+              )
+            )
+            .join("") +
+          '</div><div class="slidecanvas"><div class="slide"><small>远川项目　/　采购交付</small><h1 contenteditable="plaintext-only" data-edit="slideTitle">' +
+          h(s[0]) +
+          '</h1><p contenteditable="plaintext-only" data-edit="slideBody">' +
+          h(s[1]) +
+          "</p></div></div></div>"
+        );
+      }
+      function content(d, v) {
+        if (d.pending) return '<div class="docbody empty">正在读取 ' + h(name(d)) + "…</div>";
+        if (d.raw)
+          return (
+            '<div class="docbody"><iframe class="externalpdf" title="本地 PDF" src="' +
+            h(d.raw) +
+            '"></iframe></div>'
+          );
+        if (d.unsupported)
+          return (
+            '<div class="docbody empty"><h2>' +
+            h(name(d)) +
+            "</h2><p>" +
+            h(d.unsupported) +
+            "</p>" +
+            cmd("返回示例工作区", "demoWorkspace") +
+            "</div>"
+          );
+        if (d.matrix) return '<div class="docbody matrix" data-scroll>' + tableHtml(d) + "</div>";
+        if (d.type === "sheet") return sheet(d, v);
+        if (d.type === "ppt") return '<div class="docbody">' + slide(d, v) + "</div>";
+        if (d.type === "pdf")
+          return (
+            '<div class="docbody desk" data-scroll><div class="paper" style="transform:rotate(' +
+            (v.rotation || 0) +
+            'deg)"><div class="letterhead">远川项目　/　归档件</div><h1>' +
+            h(d.pages[v.page].split("\n")[0]) +
+            '</h1><p style="white-space:pre-line">' +
+            (d.marks?.includes(v.page) ? "<mark>" : "") +
+            h(d.pages[v.page].split("\n").slice(1).join("\n")) +
+            (d.marks?.includes(v.page) ? "</mark>" : "") +
+            "</p><small>" +
+            (v.page + 1) +
+            " / " +
+            d.pages.length +
+            "</small></div></div>"
+          );
+        return (
+          '<div class="docbody ' +
+          (d.type === "word" ? "desk" : "") +
+          '" data-scroll>' +
+          (d.type === "word" ? docWord(d) : markdown(d, v)) +
+          "</div>"
+        );
+      }
+      function renderPanes() {
+        $("panes").innerHTML = groups
+          .map((g, i) => {
+            const { d, v } = curr(i);
+            const notes = v.notes
+              ? '<section class="inspect"><strong>' +
+                h(name(d)) +
+                " · 批注</strong>" +
+                button("关闭", "notes", 'style="float:right"') +
+                ((d.comments || []).map((c) => "<p>" + h(c) + "</p>").join("") ||
+                  '<p class="hint">暂无批注</p>') +
+                cmd("添加批注", "note") +
+                "</section>"
+              : "";
+            return (
+              (i ? '<div class="gutter" title="拖动调整分栏宽度"></div>' : "") +
+              '<section class="pane ' +
+              (i === active ? "current" : "") +
+              '" data-group="' +
+              i +
+              '">' +
+              tabs(i) +
+              tools(d, v) +
+              (d.importNote ? '<div class="banner">' + h(d.importNote) + "</div>" : "") +
+              (v.filter && d.type === "sheet"
+                ? '<div class="banner">筛选：' + h(v.filter) + " " + cmd("清除", "clearFilter") + "</div>"
+                : "") +
+              content(d, v) +
+              notes +
+              "</section>"
+            );
+          })
+          .join("");
+        document.querySelectorAll(".pane").forEach((p, i) => {
+          const { v } = curr(i),
+            el = p.querySelector("[data-scroll]");
+          if (el) {
+            el.style.fontSize = v.zoom + "%";
+            const page = el.querySelector(".paper, article, table");
+            if (page) page.style.zoom = v.zoom + "%";
+            el.scrollTop = v.scroll;
+            el.onscroll = () => {
+              v.scroll = el.scrollTop;
+              later();
+            };
+          }
+        });
+      }
+      function refresh() {
+        renderPanes();
+        sideBody();
+        displayStatus();
+        later();
+      }
+      function form(title, label, value, onSubmit) {
+        modal(
+          title,
+          '<form id="entryForm" class="modal-content"><label>' +
+            h(label) +
+            '<input id="entry" required value="' +
+            h(value) +
+            '"></label><button class="primary">确定</button></form>'
+        );
+        const input = $("entry");
+        input.focus();
+        input.select();
+        $("entryForm").onsubmit = (e) => {
+          e.preventDefault();
+          const val = input.value.trim();
+          if (!val) return;
+          dismiss();
+          onSubmit(val);
+        };
+      }
+      function quick() {
+        modal(
+          "快速打开",
+          '<div class="modal-content"><input id="quickSearch" aria-label="文件名或路径" placeholder="输入文件名或路径"><div id="quickResults">' +
+            results("", false) +
+            "</div></div>"
+        );
+        $("quickSearch").focus();
+      }
+      function showOutline() {
+        nav = "大纲";
+        sideTabs();
+        sideBody();
+        if (document.body.classList.contains("use-drawer")) document.body.classList.add("drawernav");
+        updateDrawer();
+      }
+      function save(d) {
+        if (!d || d.readonly || d.pending) {
+          notify("此文件以只读方式打开");
+          return;
+        }
+        const previous = saved[d.id],
+          wasDirty = dirty.has(d.id);
+        saved[d.id] = copy(d);
+        dirty.delete(d.id);
+        if (!persist()) {
+          saved[d.id] = previous;
+          if (wasDirty) dirty.add(d.id);
+          displayStatus();
+          return false;
+        }
+        refresh();
+        notify(local ? "已保存到本次会话，可导出副本" : "已保存到本浏览器的本地示例工作区");
+        return true;
+      }
+      function closeTab(id) {
+        const { g } = curr();
+        const finish = () => {
+          g.tabs = g.tabs.filter((t) => t !== id);
+          if (g.preview === id) g.preview = null;
+          if (!g.tabs.length) {
+            if (groups.length > 1) {
+              groups.splice(active, 1);
+              active = 0;
+            } else {
+              g.id = docs.find((d) => d.id !== id)?.id || id;
+              g.tabs = [g.id];
+              g.views[g.id] ??= view(g.id);
+            }
+          }
+          if (!g.tabs.includes(g.id) && g.tabs.length) g.id = g.tabs.at(-1);
+          readyDraw();
+          later();
+        };
+        if (!dirty.has(id) || groups.some((other) => other !== g && other.tabs.includes(id))) {
+          finish();
+          return;
+        }
+        modal(
+          "关闭 " + name(doc(id)),
+          '<div class="modal-content">此文档有未保存的修改。</div>',
+          cmd("取消", "dismiss") +
+            cmd("放弃修改", "discardClose") +
+            button("保存后关闭", "saveClose", "", "primary")
+        );
+        modalState = { id, finish };
+      }
+      function setCell(addr, val) {
+        const { v, d } = curr();
+        if (d.type !== "sheet" || d.readonly) return false;
+        const idx = Number(addr.slice(1)) - 2,
+          col = "ABCD".indexOf(addr[0]);
+        if (!d.rows[idx] || col < 0) return false;
+        let next = val;
+        if (col >= 2) {
+          next = Number(val);
+          if (val.trim() === "" || !Number.isFinite(next) || next < 0) {
+            notify("数量与单价需填写非负数值");
+            return false;
+          }
+        }
+        if (d.rows[idx][col] !== next) {
+          d.rows[idx][col] = next;
+          dirtyDoc(d);
+        }
+        v.cell = addr;
+        return true;
+      }
+      function editCell(td) {
+        const addr = td.dataset.cell;
+        if (!addr || td.firstElementChild) return;
+        const { d } = curr();
+        if (addr[0] === "E") {
+          notify("行金额由数量 × 单价自动计算");
+          return;
+        }
+        td.innerHTML =
+          '<input class="cell-input" aria-label="' + addr + '" value="' + h(cellValue(d, addr)) + '">';
+        const input = td.firstChild;
+        input.focus();
+        input.select();
+        input.onblur = () => {
+          if (!input.isConnected) return;
+          setCell(addr, input.value);
+          refresh();
+        };
+        input.onkeydown = (e) => {
+          if (e.isComposing) return;
+          if (e.key === "Enter") {
+            e.preventDefault();
+            input.blur();
+          }
+          if (e.key === "Escape") {
+            input.onblur = null;
+            refresh();
+          }
+        };
+      }
+      function snapshotOutput(d) {
+        if (d.type === "sheet") return d.matrix ? ["pdf", "csv"] : ["pdf", "xlsx", "csv"];
+        if (d.type === "word" || d.type === "md") return ["pdf", "docx", "md"];
+        return ["pdf", "txt"];
+      }
+      function download(blob, filename) {
+        const url = URL.createObjectURL(blob),
+          a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+      function tableHtml(d, summary = false) {
+        if (d.matrix)
+          return (
+            "<table>" +
+            d.matrix
+              .map((row) => "<tr>" + row.map((v) => "<td>" + h(v) + "</td>").join("") + "</tr>")
+              .join("") +
+            "</table>"
+          );
+        if (summary)
+          return (
+            "<p>采购项目　" +
+            d.rows.length +
+            " 项</p><h2>含税合计　¥ " +
+            Model.money(Model.total(d)) +
+            "</h2>"
+          );
+        return (
+          "<table>" +
+          Model.grid(d)
+            .map(
+              (r, i) =>
+                "<tr>" +
+                r
+                  .map(
+                    (v, j) =>
+                      "<" +
+                      (i ? "td" : "th") +
+                      ">" +
+                      h(i && j >= 3 && typeof v === "number" ? Model.money(v) : v) +
+                      "</" +
+                      (i ? "td" : "th") +
+                      ">"
+                  )
+                  .join("") +
+                "</tr>"
+            )
+            .join("") +
+          "</table>"
+        );
+      }
+      function pageHtml(d, range, v) {
+        if (d.type === "sheet")
+          return [
+            "<small>远川设计工作室　/　采购明细</small><h1>" +
+              (range === "summary" ? "费用汇总" : "项目报价单") +
+              "</h1>" +
+              tableHtml(d, range === "summary"),
+          ];
+        if (d.type === "word")
+          return [
+            d.blocks
+              .map(([k, t]) => {
+                const tag = k.startsWith("h") ? k : "p";
+                return "<" + tag + ">" + h(t).replaceAll("\n", "<br>") + "</" + tag + ">";
+              })
+              .join(""),
+          ];
+        if (d.type === "ppt")
+          return (range === "current" ? [d.slides[v.page]] : d.slides).map(
+            ([t, b]) => "<h1>" + h(t) + "</h1><p>" + h(b).replaceAll("\n", "<br>") + "</p>"
+          );
+        if (d.type === "pdf")
+          return (range === "current" ? [d.pages[v.page]] : d.pages).map(
+            (p) =>
+              "<h1>" +
+              h(p.split("\n")[0]) +
+              "</h1><p>" +
+              h(p.split("\n").slice(1).join("\n")).replaceAll("\n", "<br>") +
+              "</p>"
+          );
+        return [
+          d.text
+            .split("\n")
+            .map((line) => {
+              const [tag, prefix, t] = Model.mdKind(line);
+              return "<" + tag + ">" + h((prefix === "- " ? "• " : "") + t) + "</" + tag + ">";
+            })
+            .join(""),
+        ];
+      }
+      function exportDialog() {
+        const { d, v } = curr();
+        if (d.pending || d.raw || d.unsupported) return;
+        const formats = snapshotOutput(d),
+          ranges = d.matrix
+            ? [["main", "当前提取范围"]]
+            : d.type === "sheet"
+            ? [
+                ["main", "报价明细"],
+                ["summary", "费用汇总"],
+              ]
+            : ["ppt", "pdf"].includes(d.type)
+            ? [
+                ["all", "全部页面"],
+                ["current", "当前页"],
+              ]
+            : [["all", "整份文档"]];
+        const options = (arr) =>
+          arr.map(([k, t]) => '<option value="' + k + '">' + t + "</option>").join("");
+        modal(
+          "导出　/　" + name(d),
+          '<div class="exportlayout"><div class="preview" id="outputPreview"></div><div class="settings"><h3>导出设置</h3><label>文件格式<select id="outFormat">' +
+            options(formats.map((f) => [f, f.toUpperCase()])) +
+            '</select></label><label id="rangeLabel">范围<select id="outRange">' +
+            options(ranges) +
+            '</select></label><label id="orientLabel">纸张方向<select id="orientation">' +
+            options([
+              ["portrait", "纵向"],
+              ["landscape", "横向"],
+            ]) +
+            '</select></label><label id="sizeLabel">内容缩放<select id="outScale">' +
+            options([
+              ["100", "适合页宽"],
+              ["85", "85%"],
+              ["115", "115%"],
+            ]) +
+            '</select></label><label>输出文件名<input id="outName"></label><p class="hint" id="outHint"></p></div></div>',
+          cmd("返回编辑", "dismiss") +
+            button("打印 / 另存 PDF", "finishExport", 'id="finishExport"', "primary"),
+          "exporting"
+        );
+        modalState = { d: copy(d), v: copy(v) };
+        if (v.summary && d.type === "sheet") $("outRange").value = "summary";
+        updateExport(true);
+      }
+      function updateExport(rename = false) {
+        const { d, v } = modalState,
+          f = $("outFormat").value,
+          isPdf = f === "pdf";
+        if (rename) $("outName").value = name(d).replace(/\.[^.]+$/, "") + "." + f;
+        for (const id of ["orientLabel", "sizeLabel", "rangeLabel"]) $(id).hidden = !isPdf;
+        $("finishExport").textContent = isPdf ? "打印 / 另存 PDF" : "下载 " + f.toUpperCase();
+        $("outHint").textContent = isPdf
+          ? "打开系统打印窗口后，可选择“另存为 PDF”。"
+          : "生成新的本地副本。";
+        const pages = isPdf
+          ? pageHtml(d, $("outRange").value, v)
+          : f === "csv" || f === "md" || f === "txt"
+          ? ["<pre>" + h(f === "csv" ? Model.csv(d) : Model.text(d)) + "</pre>"]
+          : pageHtml(d, "all", v);
+        $("outputPreview").innerHTML = pages
+          .map(
+            (p) =>
+              '<div class="outpaper ' +
+              (isPdf && $("orientation").value === "landscape" ? "land" : "") +
+              '"><div style="font-size:' +
+              (isPdf ? $("outScale").value : "100") +
+              '%">' +
+              p +
+              "</div></div>"
+          )
+          .join("");
+      }
+      function job(label) {
+        jobs.unshift(label);
+        jobs = jobs.slice(0, 15);
+        displayStatus();
+        later();
+      }
+      function finishExport() {
+        const { d } = modalState,
+          f = $("outFormat").value,
+          filename = $("outName").value.trim() || name(d) + "." + f;
+        if (f === "pdf") {
+          $("printArea").innerHTML = $("outputPreview").innerHTML;
+          const style = document.createElement("style");
+          style.textContent = "@page{size:A4 " + $("orientation").value + ";margin:14mm}";
+          document.head.append(style);
+          const prev = document.title;
+          document.title = filename.replace(/\.pdf$/i, "");
+          dismiss();
+          const cleanup = () => {
+            style.remove();
+            document.title = prev;
+            $("printArea").innerHTML = "";
+          };
+          window.addEventListener("afterprint", cleanup, { once: true });
+          window.print();
+          job("已请求打印 · " + filename);
+          return;
+        }
+        const blob =
+          f === "xlsx"
+            ? Model.workbookExport(d)
+            : f === "docx"
+            ? Model.wordExport(d)
+            : new Blob([f === "csv" ? "\ufeff" : "", f === "csv" ? Model.csv(d) : Model.text(d)], {
+                type: f === "csv" ? "text/csv;charset=utf-8" : "text/plain;charset=utf-8",
+              });
+        download(blob, filename);
+        dismiss();
+        job("已生成 · " + filename);
+        notify("已生成 " + filename);
+      }
+      function batch() {
+        const list = docs.filter((d) => !d.pending && !d.raw && !d.unsupported && d.type !== "other");
+        modal(
+          "批量导出",
+          '<div class="modal-content"><p>将选中的文档转换为可读文本，表格保存为 CSV。按原目录打包下载。</p>' +
+            list
+              .map(
+                (d) =>
+                  '<label class="batchrow"><input type="checkbox" data-batch="' +
+                  h(d.id) +
+                  '" checked>' +
+                  h(d.path) +
+                  "</label>"
+              )
+              .join("") +
+            "</div>",
+          cmd("取消", "dismiss") + button("下载 ZIP", "batchGo", "", "primary")
+        );
+      }
+      function newFile() {
+        const options = ["md", "word", "sheet", "ppt"]
+          .map((t) => '<option value="' + t + '">' + Model.types[t] + "</option>")
+          .join("");
+        modal(
+          "新建文档",
+          '<form class="modal-content" id="newForm"><label>类型<select id="newType">' +
+            options +
+            '</select></label><label>相对路径和名称<input required id="newName" value="交付材料/新文档"></label><button class="primary">创建</button></form>'
+        );
+        $("newForm").onsubmit = (e) => {
+          e.preventDefault();
+          const t = $("newType").value;
+          let path = $("newName").value.trim();
+          if (!path || path.split("/").some((p) => !p || p === "." || p === "..")) {
+            notify("请输入有效的相对路径");
+            return;
+          }
+          if (!path.endsWith("." + Model.ext[t])) path += "." + Model.ext[t];
+          if (docs.some((d) => d.path === path)) {
+            notify("目录中已有同名文档");
+            return;
+          }
+          const d = Model.newDoc(t, path, "new-" + Date.now());
+          docs.push(d);
+          saved[d.id] = copy(d);
+          openDoc(d.id, true);
+          dirtyDoc(d);
+          refresh();
+        };
+      }
+      async function loadLocal(d) {
+        if (d.loading) return;
+        const file = importFiles.get(d.id);
+        if (!file) return;
+        d.loading = true;
+        try {
+          if (d.type === "pdf") {
+            d.raw = URL.createObjectURL(file);
+            d.readonly = true;
+          } else if (d.type === "md" && file.size <= 8 * 1024 * 1024) {
+            d.text = await file.text();
+            d.readonly = false;
+          } else if (["word", "sheet", "ppt"].includes(d.type))
+            Object.assign(d, await OfficePreview.read(d, file));
+          else
+            d.unsupported =
+              d.type === "md"
+                ? "这份文本超过 Demo 的 8 MB 读取范围。"
+                : "此格式可在示例工作区体验编辑。导入的二进制原件仅列入目录，Demo 不会改写原件。";
+        } catch (error) {
+          d.unsupported = "无法载入此文件。" + (error.message || "请重新选择文件。");
+        }
+        d.pending = false;
+        d.loading = false;
+        if (!docs.includes(d)) return;
+        saved[d.id] = copy(d);
+        readyDraw();
+      }
+      function importWorkspace(files) {
+        if (!files.length) return;
+        if (!local) persist();
+        for (const d of docs) if (d.raw) URL.revokeObjectURL(d.raw);
+        const picked = Array.from(files);
+        historyByDoc.clear();
+        $("workspaceConflict").hidden = true;
+        workspace = picked[0].webkitRelativePath?.split("/")[0] || "本地文件";
+        local = true;
+        restoreLayout();
+        jobs = [];
+        closedFolders = new Set();
+        importFiles = new Map();
+        docs = picked.map((f, i) => {
+          let path = f.webkitRelativePath?.split("/").slice(1).join("/") || f.name;
+          const t =
+            { docx: "word", xlsx: "sheet", pptx: "ppt", pdf: "pdf", md: "md", markdown: "md", txt: "md" }[
+              f.name.split(".").at(-1).toLowerCase()
+            ] || "other";
+          const id = "local-" + i;
+          importFiles.set(id, f);
+          return { id, type: t, path, pending: true, readonly: true };
+        });
+        saved = {};
+        dirty = new Set();
+        active = 0;
+        const first = docs.find((d) => ["md", "pdf"].includes(d.type)) || docs[0];
+        groups = [group(first.id)];
+        nav = "文件";
+        dismiss();
+        readyDraw();
+        loadLocal(first);
+        notify("已打开 " + picked.length + " 个文件；修改保存在本次会话");
+      }
+      function changeWorkspace(fn) {
+        if (local && dirty.size) {
+          modal(
+            "离开本地文件夹",
+            '<div class="modal-content">本次会话有修改，请先导出需要保留的副本。</div>',
+            cmd("继续编辑", "dismiss") + button("离开会话", "leaveWorkspace")
+          );
+          modalState = { fn };
+          return;
+        }
+        fn();
+      }
+      function demoWorkspace() {
+        changeWorkspace(() => {
+          dismiss();
+          for (const d of docs) if (d.raw) URL.revokeObjectURL(d.raw);
+          init();
+          readyDraw();
+        });
+      }
+      function setZoom(z) {
+        const { v } = curr();
+        v.zoom = z;
+        refresh();
+      }
+      function gotoIndex(n) {
+        const { v, d } = curr();
+        if (["pdf", "ppt"].includes(d.type)) v.page = n;
+        else if (d.type === "sheet") v.summary = !!n;
+        refresh();
+        if (["md", "word"].includes(d.type))
+          document.querySelector('.current [data-block="' + n + '"]')?.scrollIntoView({ block: "center" });
+        document.body.classList.remove("drawernav");
+        updateDrawer();
+      }
+      function setNotes() {
+        curr().v.notes = !curr().v.notes;
+        refresh();
+      }
+      function act(a, el) {
+        const { d, v, g } = curr(),
+          i = Number(el?.dataset.index || 0),
+          val = el?.dataset.value;
+        switch (a) {
+          case "workspace":
+            return popup(el, [
+              ["打开本地文件夹…", () => act("folder")],
+              ["打开文件…", () => act("files")],
+              ["返回示例工作区", demoWorkspace],
+              ["新建文档…", newFile],
+              ["官方网站 titora.app", () => window.open("https://titora.app", "_blank", "noopener")],
+            ]);
+          case "demoWorkspace":
+            return demoWorkspace();
+          case "draftCopy":
+            download(
+              new Blob([JSON.stringify({ workspace, docs }, null, 2)], { type: "application/json" }),
+              "titora-本地草稿.json"
+            );
+            notify("已下载草稿副本");
+            return;
+          case "loadNewer":
+            modal(
+              "载入其他窗口的版本",
+              '<div class="modal-content">当前窗口的草稿将被替换。可先返回并下载草稿副本。</div>',
+              cmd("返回", "dismiss") + cmd("载入新版本", "reloadDemo")
+            );
+            return;
+          case "reloadDemo":
+            dismiss();
+            init();
+            readyDraw();
+            return;
+          case "folder":
+          case "files":
+            return changeWorkspace(() => {
+              dismiss();
+              const input = $(a === "folder" ? "folderInput" : "fileInput");
+              input.value = "";
+              input.click();
+            });
+          case "leaveWorkspace": {
+            const fn = modalState.fn;
+            dismiss();
+            return fn();
+          }
+          case "settings": return settingsPage();
+          case "settingsPage": {
+            settingsPage(val);
+            $("modal").querySelector('[aria-pressed="true"]').focus();
+            return;
+          }
+          case "inheritRatio":
+            workspaceRatio = null;
+            applyPreferences();
+            later();
+            settingsPage("工作区布局");
+            return;
+          case "prefReset": {
+            const page = modalState.preferencesPage;
+            for (const [key,,choices] of preferencePages[page]) preferences[key] = choices[0];
+            syncPreferenceControls();
+            savePreferences();
+            return;
+          }
+          case "toggleNav":
+            if (document.body.classList.contains("use-drawer")) {
+              document.body.classList.toggle("drawernav");
+              document.body.classList.remove("nav-hidden");
+            } else { document.body.classList.toggle("nav-hidden"); later(); }
+            updateDrawer();
+            return;
+          case "focus":
+            return setFocusMode(!document.body.classList.contains("focus-mode"));
+          case "deliver":
+            return popup(el, [
+              ...(!d.unsupported && !d.raw && !d.pending
+                ? [["导出 " + name(d) + "…", exportDialog]] : []),
+              ["批量转换…", batch],
+              ["任务记录", () => act("tasks")],
+            ]);
+          case "split":
+            if (groups.length === 2) {
+              const keep = groups[active],
+                other = groups[1 - active];
+              for (const id of other.tabs)
+                if (!keep.tabs.includes(id)) {
+                  keep.tabs.push(id);
+                  keep.views[id] = other.views[id];
+                }
+              groups = [keep];
+              active = 0;
+            } else {
+              groups.push(group(docs.find((x) => x.type === "sheet" && x.id !== d.id)?.id || d.id));
+              active = 1;
+            }
+            readyDraw();
+            if (curr().d.pending) loadLocal(curr().d);
+            later();
+            return;
+          case "switchGroup":
+            if (groups.length === 2) focusGroup(1 - active);
+            return;
+          case "quick":
+            return quick();
+          case "new":
+            return newFile();
+          case "nav":
+            nav = val;
+            sideTabs();
+            sideBody();
+            $("searchSide")?.focus();
+            later();
+            return;
+          case "fold": {
+            const p = el.dataset.path;
+            if (closedFolders.has(p)) closedFolders.delete(p);
+            else closedFolders.add(p);
+            later();
+            return sideBody();
+          }
+          case "open":
+          case "tab":
+            return openDoc(el.dataset.id, a === "tab");
+          case "closeTab":
+            return closeTab(el.dataset.id);
+          case "discardClose":
+          case "saveClose": {
+            const { id, finish } = modalState;
+            if (a === "saveClose") {
+              if (!save(doc(id))) {
+                dismiss();
+                return;
+              }
+            } else {
+              historyByDoc.delete(id);
+              const idx = docs.findIndex((f) => f.id === id);
+              docs[idx] = copy(saved[id]);
+              dirty.delete(id);
+            }
+            dismiss();
+            finish();
+            return;
+          }
+          case "ribbon":
+            v.tab = val;
+            return refresh();
+          case "toolsMenu":
+            return popup(
+              el,
+              JSON.parse(el.dataset.items).map(([l, key]) => [l, () => act(key, el)])
+            );
+          case "undo":
+            return stepHistory(false);
+          case "redo":
+            return stepHistory(true);
+          case "groupMenu":
+            return popup(el, [
+              ...(!d.readonly
+                ? [
+                    ["撤销", () => stepHistory(false)],
+                    ["重做", () => stepHistory(true)],
+                  ]
+                : []),
+              ...(!d.readonly ? [["保存当前文档", () => save(d)]] : []),
+              ["左右分栏", () => act("split")],
+              ["查看文档大纲", showOutline],
+              ["批量导出…", batch],
+            ]);
+          case "tasks":
+            return modal(
+              "任务记录",
+              '<div class="modal-content">' +
+                (jobs.length ? jobs.map((j) => "<p>" + h(j) + "</p>").join("") : "当前没有导出任务。") +
+                "</div>",
+              cmd("关闭", "dismiss")
+            );
+          case "outline":
+            return showOutline();
+          case "jump":
+          case "slidePage":
+            return gotoIndex(i);
+          case "source":
+            v.source = !v.source;
+            return refresh();
+          case "mdInsert":
+            return popup(el, [
+              ["标题", () => appendMarkdown("## 新标题")],
+              ["任务项", () => appendMarkdown("- [ ] 待办事项")],
+              [
+                "代码块",
+                () =>
+                  appendMarkdown(
+                    String.fromCharCode(96).repeat(3) + "\n代码\n" + String.fromCharCode(96).repeat(3)
+                  ),
+              ],
+            ]);
+          case "style":
+            return popup(
+              el,
+              [
+                ["正文", "p"],
+                ["一级标题", "h1"],
+                ["二级标题", "h2"],
+              ].map(([l, k]) => [
+                l,
+                () => {
+                  d.blocks[v.block || 0][0] = k;
+                  dirtyDoc(d);
+                  refresh();
+                },
+              ])
+            );
+          case "addParagraph":
+          case "addHeading": {
+            const n = (v.block ?? d.blocks.length - 1) + 1;
+            d.blocks.splice(n, 0, [
+              a === "addHeading" ? "h2" : "p",
+              a === "addHeading" ? "新标题" : "新段落",
+            ]);
+            v.block = n;
+            dirtyDoc(d);
+            refresh();
+            document.querySelector('.current [data-block="' + n + '"]')?.focus();
+            return;
+          }
+          case "findIn":
+            return form("文档内查找", "查找文字", "", (q) => {
+              const n = d.blocks.findIndex(([, t]) => t.includes(q));
+              if (n < 0) return notify("未找到匹配文字");
+              gotoIndex(n);
+              document.querySelector('.current [data-block="' + n + '"]')?.focus();
+            });
+          case "note":
+            return form("添加批注", "批注内容", "", (text) => {
+              (d.comments ??= []).push(text);
+              v.notes = true;
+              dirtyDoc(d);
+              refresh();
+            });
+          case "notes":
+            return setNotes();
+          case "addRow":
+            d.rows.push(["新项目", "件", 1, 0]);
+            v.cell = "A" + (d.rows.length + 1);
+            v.summary = false;
+            dirtyDoc(d);
+            return refresh();
+          case "worksheet":
+            v.summary = !!i;
+            return refresh();
+          case "numberFormat":
+            return popup(
+              el,
+              [0, 1, 2, 3].map((n) => [
+                n + " 位小数",
+                () => {
+                  d.decimals = n;
+                  dirtyDoc(d);
+                  refresh();
+                },
+              ])
+            );
+          case "moreDecimals":
+          case "lessDecimals":
+            d.decimals = Math.max(0, Math.min(4, d.decimals + (a === "moreDecimals" ? 1 : -1)));
+            dirtyDoc(d);
+            return refresh();
+          case "sort":
+            d.rows.sort((x, y) => Model.amount(y) - Model.amount(x));
+            dirtyDoc(d);
+            return refresh();
+          case "filter":
+            return form("筛选报价明细", "采购项目包含", v.filter || "", (t) => {
+              v.filter = t;
+              refresh();
+            });
+          case "clearFilter":
+            v.filter = false;
+            return refresh();
+          case "recalc":
+            return notify("已重算，含税合计 ¥ " + Model.money(Model.total(d)));
+          case "zoom":
+            return popup(
+              el,
+              [85, 100, 115, 125, 150].map((n) => [n + "%", () => setZoom(n)])
+            );
+          case "slideAdd":
+          case "slideCopy":
+            d.slides.splice(
+              v.page + 1,
+              0,
+              a === "slideAdd" ? ["新幻灯片", "在此输入内容。"] : [...d.slides[v.page]]
+            );
+            v.page++;
+            dirtyDoc(d);
+            return refresh();
+          case "moveUp":
+          case "moveDown": {
+            const n = v.page + (a === "moveUp" ? -1 : 1);
+            if (n < 0 || n >= d.slides.length) return notify("当前页已在边界");
+            [d.slides[n], d.slides[v.page]] = [d.slides[v.page], d.slides[n]];
+            v.page = n;
+            dirtyDoc(d);
+            return refresh();
+          }
+          case "present":
+            return present();
+          case "showPrev":
+          case "showNext":
+            v.page = Math.max(0, Math.min(d.slides.length - 1, v.page + (a === "showNext" ? 1 : -1)));
+            refresh();
+            return present();
+          case "prev":
+          case "next":
+            v.page = Math.max(0, Math.min(d.pages.length - 1, v.page + (a === "next" ? 1 : -1)));
+            return refresh();
+          case "rotate":
+            v.rotation = ((v.rotation || 0) + 90) % 360;
+            return refresh();
+          case "highlight":
+            d.marks ??= [];
+            if (d.marks.includes(v.page)) d.marks = d.marks.filter((n) => n !== v.page);
+            else d.marks.push(v.page);
+            dirtyDoc(d);
+            return refresh();
+          case "export":
+            return exportDialog();
+          case "finishExport":
+            return finishExport();
+          case "dismiss":
+            return dismiss();
+          case "batchGo": {
+            const entries = [...document.querySelectorAll("[data-batch]:checked")]
+              .map((b) => doc(b.dataset.batch))
+              .map((f) => [
+                f.path + "." + (f.type === "sheet" ? "csv" : "txt"),
+                f.type === "sheet" ? Model.csv(f) : Model.text(f),
+              ]);
+            if (!entries.length) return notify("请选择文件");
+            download(Model.zip(entries), workspace + "-交付件.zip");
+            dismiss();
+            job("批量导出 · " + entries.length + " 个文件");
+            notify("已生成 ZIP 交付包");
+            return;
+          }
+        }
+      }
+      function appendMarkdown(t) {
+        const { d } = curr();
+        d.text += "\n\n" + t;
+        dirtyDoc(d);
+        refresh();
+        const el = document.querySelector(".current .docbody");
+        el.scrollTop = el.scrollHeight;
+      }
+      function present() {
+        const { v, d } = curr();
+        modal(
+          name(d) + "　·　" + (v.page + 1) + " / " + d.slides.length,
+          '<div class="modal-content"><div class="slide"><h1>' +
+            h(d.slides[v.page][0]) +
+            "</h1><p>" +
+            h(d.slides[v.page][1]) +
+            "</p></div></div>",
+          cmd("上一页", "showPrev") + cmd("下一页", "showNext") + cmd("结束放映", "dismiss"),
+          "exporting"
+        );
+      }
+      document.addEventListener("pointerdown", (e) => {
+        const pane = e.target.closest(".pane");
+        if (pane && Number(pane.dataset.group) !== active) {
+          if (document.activeElement?.matches("[data-formula],.cell-input")) document.activeElement.blur();
+          focusGroup(Number(pane.dataset.group));
+        }
+        if (!e.target.closest("#pop")) hidePop();
+        if (e.target.matches(".gutter")) {
+          const gutter = e.target,
+            rect = $("panes").getBoundingClientRect();
+          gutter.setPointerCapture(e.pointerId);
+          gutter.onpointermove = (ev) => {
+            const width = Math.max(360, Math.min(rect.width - 360, ev.clientX - rect.left));
+            workspaceRatio = (100 * width) / rect.width;
+            document.documentElement.style.setProperty("--ratio", workspaceRatio + "%");
+          };
+          gutter.onpointerup = gutter.onpointercancel = () => {
+            gutter.onpointermove = null;
+            later();
+          };
+        }
+      });
+      document.addEventListener("focusin", (e) => {
+        const pane = e.target.closest(".pane");
+        if (pane && Number(pane.dataset.group) !== active) focusGroup(Number(pane.dataset.group));
+        if (e.target.dataset.edit === "word") curr().v.block = Number(e.target.dataset.block);
+      });
+      function pickCell(td) {
+        const { v, d } = curr();
+        v.cell = td.dataset.cell;
+        const pane = td.closest(".pane");
+        pane.querySelector(".picked")?.classList.remove("picked");
+        td.classList.add("picked");
+        pane.querySelector(".formula b").textContent = v.cell;
+        const f = pane.querySelector("[data-formula]");
+        f.value = cellValue(d, v.cell, true);
+        f.readOnly = v.cell[0] === "E";
+        displayStatus();
+        later();
+      }
+      document.addEventListener("click", (e) => {
+        const target = e.target.closest("[data-act]");
+        if (target) {
+          act(target.dataset.act, target);
+          return;
+        }
+        const td = e.target.closest("td[data-cell]");
+        if (td && !td.querySelector("input")) {
+          pickCell(td);
+          td.focus();
+        }
+      });
+      document.addEventListener("dblclick", (e) => {
+        const td = e.target.closest("td[data-cell]");
+        if (td) return editCell(td);
+        const file = e.target.closest("[data-act=open],.tab");
+        if (file) openDoc(file.dataset.id, true);
+      });
+      document.addEventListener("contextmenu", (e) => {
+        const target = e.target.closest(".tree-item");
+        if (!target) return;
+        e.preventDefault();
+        const id = target.dataset.id;
+        popup(target, [
+          ["打开并固定标签", () => openDoc(id, true)],
+          [
+            "在另一栏打开",
+            () => {
+              if (groups.length === 1) act("split");
+              else focusGroup(1 - active);
+              openDoc(id, true);
+            },
+          ],
+          ...(!local
+            ? [
+                ["重命名…", () => renameFile(id, false)],
+                ["移动到…", () => renameFile(id, true)],
+              ]
+            : []),
+          ["新建文档…", newFile],
+          ["批量转换…", batch],
+        ]);
+      });
+      document.addEventListener("input", (e) => {
+        const el = e.target;
+        if (el.id === "quickSearch") {
+          $("quickResults").innerHTML = results(el.value, false);
+          return;
+        }
+        if (el.id === "searchSide") {
+          searchTerm = el.value;
+          $("hits").innerHTML = results(searchTerm, true);
+          return;
+        }
+        const kind = el.dataset.edit;
+        if (!kind) return;
+        const { d, v } = curr(),
+          n = Number(el.dataset.block);
+        const t = el.innerText;
+        if (kind === "source") d.text = el.value;
+        else if (kind === "md") {
+          const blocks = [...el.closest("article").querySelectorAll("[data-edit=md]")];
+          d.text = blocks.map((b) => b.dataset.prefix + b.innerText.replace(/\n$/, "")).join("\n");
+        } else if (kind === "word") {
+          d.blocks[n][1] = t;
+          v.block = n;
+        } else if (kind === "slideTitle") d.slides[v.page][0] = t;
+        else if (kind === "slideBody") d.slides[v.page][1] = t;
+        dirtyDoc(d);
+      });
+      document.addEventListener("change", (e) => {
+        const el = e.target;
+        if (el.dataset.pref) {
+          if (el.type === 'radio' && !el.checked) return;
+          preferences = validatedPreferences({...preferences, [el.dataset.pref]: el.value});
+          savePreferences();
+          return;
+        }
+        if (el.matches("[data-formula]")) {
+          const { v, d } = curr();
+          const addr = v.cell;
+          setCell(addr, el.value);
+          el.value = cellValue(d, addr, true);
+          const pane = el.closest(".pane"),
+            table = pane.querySelector(".grid");
+          if (table) {
+            const fmt = (n) =>
+              n.toLocaleString("zh-CN", {
+                minimumFractionDigits: d.decimals,
+                maximumFractionDigits: d.decimals,
+              });
+            const cell = table.querySelector('[data-cell="' + addr + '"]'),
+              row = Number(addr.slice(1));
+            if (cell) {
+              const value = cellValue(d, addr);
+              cell.textContent = addr[0] === "D" ? fmt(value) : value;
+            }
+            const product = table.querySelector('[data-cell="E' + row + '"]');
+            if (product) product.textContent = fmt(cellValue(d, "E" + row));
+            const total = table.querySelector(".total td:last-child");
+            if (total) total.textContent = fmt(Model.total(d));
+          }
+        }
+        if (["outFormat", "outRange", "orientation", "outScale"].includes(el.id))
+          updateExport(el.id === "outFormat");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.isComposing) return;
+        if ((e.ctrlKey || e.metaKey) && e.key === "," && !$("modal").open) {
+          e.preventDefault(); settingsPage(); return;
+        }
+        if ($("modal").open) {
+          if (e.target.id === "quickSearch" && e.key === "Enter")
+            $("quickResults").querySelector("button")?.click();
+          return;
+        }
+        if (
+          (e.ctrlKey || e.metaKey) &&
+          e.key.toLowerCase() === "z" &&
+          !e.target.closest("[contenteditable],input,textarea")
+        ) {
+          e.preventDefault();
+          stepHistory(e.shiftKey);
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          if (e.target.matches("[data-formula],.cell-input")) e.target.blur();
+          save(curr().d);
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+          e.preventDefault();
+          quick();
+          return;
+        }
+        if (e.key === "F6") {
+          e.preventDefault();
+          const slots = [
+            document.querySelector("#sideTabs button"),
+            document.querySelector(".current .tab"),
+            document.querySelector(
+              ".current .docbody [contenteditable],.current [data-formula],.current .docbody"
+            ),
+            document.querySelector(".status button"),
+          ].filter((x) => x && x.offsetWidth);
+          if (slots.length) {
+            const index = slots.findIndex((x) => x === e.target || x.contains(e.target));
+            const next = slots[(index + (e.shiftKey ? slots.length - 1 : 1)) % slots.length];
+            if (!next.hasAttribute("tabindex")) next.tabIndex = 0;
+            next.focus();
+          }
+          return;
+        }
+        if (e.key === "Escape") {
+          if (!$("pop").hidden) hidePop(true);
+          else if (document.body.classList.contains("drawernav")) {
+            document.body.classList.remove("drawernav");
+            updateDrawer();
+            document.querySelector(".nav-toggle").focus();
+          } else if (document.body.classList.contains("focus-mode")) {
+            setFocusMode(false);
+            document.querySelector('[data-act="focus"]').focus();
+          }
+          return;
+        }
+        if (e.target.matches(".tab") && e.key === "Enter") return openDoc(e.target.dataset.id, true);
+        if (e.target.matches("[data-formula]") && e.key === "Enter") {
+          e.preventDefault();
+          e.target.blur();
+          return;
+        }
+        const td = e.target.closest("td[data-cell]");
+        if (!td || e.target.matches("input")) return;
+        if (e.key === "Enter" || e.key === "F2") {
+          e.preventDefault();
+          editCell(td);
+          return;
+        }
+        const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        if (dirs[e.key]) {
+          e.preventDefault();
+          const a = td.dataset.cell,
+            [x, y] = dirs[e.key],
+            next = String.fromCharCode(a.charCodeAt(0) + x) + (Number(a.slice(1)) + y);
+          const cell = td.closest("table").querySelector('[data-cell="' + next + '"]');
+          if (cell) {
+            pickCell(cell);
+            cell.focus();
+          }
+        }
+      });
+      $("folderInput").onchange = (e) => importWorkspace(e.target.files);
+      $("fileInput").onchange = (e) => importWorkspace(e.target.files);
+      $("modal").addEventListener("click", (e) => {
+        if (e.target === $("modal")) dismiss();
+      });
+      window.addEventListener("pagehide", persist);
+      document.getElementById("quickKey").textContent = /Mac/.test(navigator.platform) ? "⌘ P" : "Ctrl P";
+      init();
+      readyDraw();
+      if (dirty.size) notify("已恢复上次未保存的示例草稿");
+    </script>
+  </body>
+</html>

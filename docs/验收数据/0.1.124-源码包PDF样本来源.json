@@ -1,0 +1,76 @@
+{
+  "version": "0.1.124",
+  "sha256": {
+    "DocOne-0.1.124-source.zip": "7327307dfd33cdd4a48a0bc85dbdf278ee0653cf5cdf5a0046d23da9116d0b60",
+    "DocOne-0.1.124-aarch64-apple-darwin.pkg": "2f44b9473200f08a30296d8ac83b173731f79b967f609aee3ec790131c3af21a"
+  },
+  "fixtureProvenance": {
+    "pdfsReviewed": 11,
+    "embeddedPdfFonts": {
+      "type1-subset.pdf": {
+        "fonts": [
+          "ABCDEF+DocOneRegressionType1"
+        ],
+        "sha256": "00629598513593678681f23bd4e0b512b1d455ceeb3a325b109c9c969ab8526b"
+      },
+      "rtl-ligature.pdf": {
+        "fonts": [
+          "ABCDEF+DocOneFixtureHebrew",
+          "[none]"
+        ],
+        "sha256": "b6b266e92d292a0337b9a7978f2427e87c941d7cf6c113ffc5a84a2d993c5b0f"
+      },
+      "tagged-flags.pdf": {
+        "fonts": [
+          "ABCDEF+DocOneText0020",
+          "ABCDEF+DocOneText005B",
+          "ABCDEF+DocOneText0062",
+          "ABCDEF+DocOneText0065",
+          "ABCDEF+DocOneText009A",
+          "ABCDEF+DocOneText00FE",
+          "ABCDEF+DocOneText01F1",
+          "ABCDEF+DocOneText01F3",
+          "ABCDEF+DocOneText01F4"
+        ],
+        "sha256": "202a53a0581efa8b5285fdc556730f6c06140e40abcc83036dca041e0b50a7ee"
+      }
+    },
+    "embeddedDocxFonts": [],
+    "generator": "code/scripts/make_pdf_fixtures.py",
+    "fontTemplate": "code/crates/core/src/native/text-layer.ttf",
+    "historicalFixtures": [
+      "docs/验收数据/0.1.82-四页混排.pdf",
+      "docs/验收数据/0.1.83-命令行字体子集.pdf",
+      "docs/验收数据/rtl-ligature-cairo-079.pdf"
+    ],
+    "originalType1Behavior": "直接用 macOS PDFKit 复制第 2–3 页，Poppler 读回置换后的字码。DocOne 拆分、批注、合并与再次保存均还原原文。",
+    "embeddingRule": "新样本由项目字形模板或直接绘制的字形组成。PDF 标准字体 Helvetica 无嵌入字节。"
+  },
+  "verified": {
+    "macOS": "macOS 26.2 (25C56), Apple Silicon",
+    "engineeringPackageWindow": "passed",
+    "expandedEngineeringPackageUpgrade": {
+      "from": "0.1.123",
+      "status": "passed",
+      "originalFiles": 10,
+      "oldProfileFiles": 113
+    },
+    "macRustWorkspace": 358,
+    "macPdfTestsFromExtractedSource": 13,
+    "macPdfiumSpecializedTests": 20,
+    "pythonTestsFromExtractedSource": {
+      "passed": 41,
+      "skipped": [
+        "Windows SDK 原生打包"
+      ]
+    },
+    "windowsMsvcX64CoreTestBuild": "cargo check --release --offline --locked -p docone-core --tests --target x86_64-pc-windows-msvc",
+    "sourceZipEntryCount": 645,
+    "repackedSourceHashMatches": true
+  },
+  "pending": [
+    "Windows x64 原生 MSIX、最低系统安装升级与 Office 重开",
+    "双端干净系统的离线安装与编辑转换",
+    "正式发行许可、签名、公证及渠道授权"
+  ]
+}

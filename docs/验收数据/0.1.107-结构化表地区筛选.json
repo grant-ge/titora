@@ -1,0 +1,171 @@
+{
+  "version": "0.1.107",
+  "platform": "Apple Silicon macOS，使用 LaunchServices 从展开后的工程包启动。",
+  "originalQuoteSha256": "84831a765a90750b2dfdd3942025f4303d88e415d92222fdf562aac11c664f4d",
+  "compiledWindow": {
+    "stages": {
+      "结构化表西区": [
+        "West",
+        [
+          2,
+          4,
+          6,
+          10
+        ],
+        225
+      ],
+      "撤销地区": [
+        "East",
+        [
+          3,
+          5,
+          10
+        ],
+        270
+      ],
+      "重做地区": [
+        "West",
+        [
+          2,
+          4,
+          6,
+          10
+        ],
+        225
+      ],
+      "全部地区": [
+        null,
+        [
+          10
+        ],
+        495
+      ]
+    },
+    "pdfTextChecked": true
+  },
+  "ordinaryTableRowWindow": {
+    "stages": {
+      "隐藏备注": [
+        [
+          3,
+          5,
+          10
+        ],
+        270
+      ],
+      "隐藏明细": [
+        [
+          2,
+          3,
+          5,
+          10
+        ],
+        165
+      ],
+      "撤销明细": [
+        [
+          3,
+          5,
+          10
+        ],
+        270
+      ],
+      "重做明细": [
+        [
+          2,
+          3,
+          5,
+          10
+        ],
+        165
+      ],
+      "恢复明细": [
+        [
+          3,
+          5
+        ],
+        270
+      ]
+    },
+    "pdfTextChecked": true
+  },
+  "independentReader": "3.1.5",
+  "repricedRoundtrip": {
+    "incomingSha256": "e7f8e734233443f8cf8a3ace52930d15216b0c91ac13e689c00fc4947394c560",
+    "externallyChangedCell": "D3",
+    "previousAmount": 90,
+    "revisedAmount": 99,
+    "filteredSubtotal": 234,
+    "clearedSubtotal": 504,
+    "sourceUnchanged": true
+  },
+  "ownership": "按手动显隐和每张表的既有排除记录处理。同一物理行受到两种原因限制时，显示操作可释放手动隐藏，符合当前条件后才恢复可见。",
+  "upgrade": {
+    "from": "0.1.106",
+    "to": "0.1.107",
+    "formats": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "originalFilesVerified": 10,
+    "testedWith": "独立工程包窗口使用同一测试配置，核对选区、另存内容和原件摘要。系统安装升级待验收。"
+  },
+  "checks": {
+    "macWorkspace": 339,
+    "additionalMacRegression": 0,
+    "macCairoWorkbook": 112,
+    "windowsCoreClippy": true,
+    "pythonPassed": 29,
+    "windowsSdkOnlyTestSkipped": 1
+  },
+  "nextCase": {
+    "nextSort": "Cable; Pipe; 请选择带筛选区域的明细表",
+    "inputRows": 16000,
+    "tableLookupAndFilterMs": [
+      [
+        48,
+        103
+      ],
+      [
+        48,
+        101
+      ],
+      [
+        48,
+        109
+      ]
+    ]
+  },
+  "package": {
+    "DocOne-0.1.107-aarch64-apple-darwin.pkg": "fa90f85b9aa3a7b525bb67e9a4679ae258baac933f42a6dbb194aece18f68bf6",
+    "DocOne-0.1.107-source.zip": "96d8109e983788cab773f7e0fcdcd0a61405c3b8b8f6930c8405458fee515456",
+    "sourceFilesVerified": 622,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.107",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "files": {
+    "0.1.107-结构化表西区.xlsx": "ef76a9704635d5bf951973d9e9957b59e47de8785c602a68bbe4749f9db7aea6",
+    "0.1.107-结构化表清除地区.xlsx": "b39be354509cbf9ebf0cdfcb1b86a7559c34ff6aff51cb9e1c946fe2038a72c3"
+  },
+  "pending": [
+    "Windows x64 系统安装、升级及桌面 Excel、Word 往返",
+    "干净 Mac 系统安装升级",
+    "正式许可、签名及公开渠道授权"
+  ]
+}

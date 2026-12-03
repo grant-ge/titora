@@ -1,0 +1,13 @@
+DocOne distribution of GPUI Component Assets 0.5.1
+
+Upstream: https://github.com/longbridge/gpui-component/tree/0f0ab35233212f8f3277028995caf0c41e13ee6c/crates/assets
+crates.io archive SHA-256: afc6e4c6551a1a12d4e8b69c3e8eba3cef43331c8c87898a0d4d040c78c6865e
+
+DocOne selected 80 unchanged Lucide-marked SVGs from this archive for
+its desktop component library. The six omitted SVGs are github,
+resize-corner, window-close, window-maximize, window-minimize, and
+window-restore. The original Rust asset loader is retained.
+
+LICENSE-APACHE covers the upstream component code. The Lucide ISC
+and Feather MIT notices accompany the icons in Lucide-ISC.txt and
+Feather-MIT.txt.

@@ -1,0 +1,119 @@
+{
+  "version": "0.1.108",
+  "platform": "macOS Apple Silicon，在从 pkg 展开的原生应用窗口执行。",
+  "tableSort": {
+    "descending": [
+      [
+        "Pipe",
+        "9",
+        "135"
+      ],
+      [
+        "Cable",
+        "6",
+        "90"
+      ]
+    ],
+    "ascending": [
+      [
+        "Cable",
+        "6",
+        "90"
+      ],
+      [
+        "Pipe",
+        "9",
+        "135"
+      ]
+    ],
+    "hidden": [
+      2,
+      4,
+      6,
+      10
+    ],
+    "subtotal": 225,
+    "pdfTextChecked": true
+  },
+  "ordinaryFormulaSortWindow": true,
+  "largeFilteredQuote": {
+    "rows": 16000,
+    "visible": 8000,
+    "moved": 7999,
+    "sortMs": [
+      389,
+      393,
+      423
+    ],
+    "originalSha256": "abe7ebfe283b2ccb979a9bc296442a75a94ca10e5dcb3ee9cf2f6895d81ce92b",
+    "checkedAllRecords": true
+  },
+  "externalRoundtrip": {
+    "openpyxl": "3.1.5",
+    "fourStagesVerified": true,
+    "returnedQuote": {
+      "changedCell": "D3",
+      "oldAmount": 135,
+      "newAmount": 150,
+      "ascendingPosition": "D5",
+      "reopenedSubtotal": 240,
+      "sourceSha256": "84f4a1e0b9b6de6cdf6231b8d1a412cf4d92fcfc2d7fe3908781abd750607821"
+    },
+    "nextCase": {
+      "highlight": "D5",
+      "numberFormat": "0.00",
+      "currentResult": "D5 与 D3 样式不同，暂不移动这组明细",
+      "sourceSha256": "10fa6f5bc9137079b37d4bd11a040bf57cc76df099f2a4fab66d511de8ebd94a"
+    }
+  },
+  "checks": {
+    "macWorkspace": 342,
+    "macCairoWorkbook": 116,
+    "windowsX64CoreClippy": true,
+    "pythonPassed": 29,
+    "pythonWindowsOnlySkipped": 1
+  },
+  "upgrade": {
+    "from": "0.1.107",
+    "to": "0.1.108",
+    "drafts": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "originalsVerified": 10,
+    "scope": "展开的两版应用共用验收配置。系统安装升级待验收。"
+  },
+  "package": {
+    "DocOne-0.1.108-aarch64-apple-darwin.pkg": "841f2278effbe69020a4a27ef03775e7500289565da1027c1c5b22c9b272e74f",
+    "DocOne-0.1.108-source.zip": "f60f2bce02c0f1205c08e36058227d38065e927511d5539bfcf62fe93d0df774",
+    "sourceFilesCompared": 623,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.108",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "files": {
+    "0.1.108-西区数量降序.xlsx": "2c79a3fcf7a0efc049dbb1082259aff48df7751022995e3d330dc8b1f4646adc",
+    "0.1.108-西区数量降序.pdf": "8d0911a504a3b8baef4eaee283a55810a971eedf0bda6e1a224ca95bdc4a08c7",
+    "0.1.108-带标记的西区报价.xlsx": "10fa6f5bc9137079b37d4bd11a040bf57cc76df099f2a4fab66d511de8ebd94a"
+  },
+  "pending": [
+    "干净 Mac 和 Windows x64 安装升级",
+    "Windows 桌面 Excel 和 Word 往返",
+    "许可定稿、签名和渠道授权"
+  ]
+}

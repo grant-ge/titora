@@ -1,0 +1,196 @@
+#[cfg(any(windows, target_os = "macos"))]
+pub(super) mod check;
+use super::*;
+use docone_core::folder_search::Location;
+use std::collections::BTreeMap;
+
+pub(super) struct PendingOpen {
+    temporary: bool,
+    pub(super) recent_order: Option<u64>,
+    order: u64,
+    cancel: Arc<AtomicBool>,
+    pub(super) hit: Option<(Location, String)>,
+}
+
+pub(super) struct OpenQueue {
+    pub(super) pending: BTreeMap<PathBuf, PendingOpen>,
+    foreground: Option<PathBuf>,
+    workers: Arc<async_lock::Semaphore>,
+}
+
+impl Default for OpenQueue {
+    fn default() -> Self {
+        Self {
+            pending: Default::default(),
+            foreground: None,
+            workers: Arc::new(async_lock::Semaphore::new(2)),
+        }
+    }
+}
+
+impl Drop for OpenQueue {
+    fn drop(&mut self) {
+        self.cancel_all();
+    }
+}
+
+impl OpenQueue {
+    pub(super) fn cancel_all(&mut self) {
+        for pending in self.pending.values() {
+            pending.cancel.store(true, Ordering::Release);
+        }
+        self.pending.clear();
+        self.foreground = None;
+    }
+
+    pub(super) fn leave(&mut self, keep: Option<&Path>) {
+        if self.foreground.as_deref() == keep {
+            return;
+        }
+        if let Some(path) = self.foreground.take()
+            && let Some(entry) = self.pending.get_mut(&path)
+        {
+            entry.hit = None;
+            if entry.temporary {
+                entry.cancel.store(true, Ordering::Release);
+                self.pending.remove(&path);
+            }
+        }
+    }
+
+    pub(super) fn latest(&self) -> Option<&PathBuf> {
+        self.pending
+            .iter()
+            .max_by_key(|(_, p)| p.order)
+            .map(|(path, _)| path)
+    }
+}
+
+impl Workspace {
+    /// Native acceptance steps that act on a tab must wait for the ordinary open to finish.
+    pub(crate) fn after_open(
+        view: Entity<Self>,
+        w: &mut Window,
+        ready: impl FnOnce(Entity<Self>, &mut Window, &mut App) + 'static,
+    ) {
+        w.on_next_frame(move |w, c| {
+            let workspace = view.read(c);
+            if workspace.restoring.is_none() && workspace.opening.pending.is_empty() {
+                ready(view, w, c);
+            } else {
+                Self::after_open(view, w, ready);
+            }
+        });
+        w.refresh();
+    }
+
+    pub(super) fn cancel_open(&mut self, path: &Path, cx: &mut Context<Self>) {
+        if let Some(pending) = self.opening.pending.remove(path) {
+            pending.cancel.store(true, Ordering::Release);
+            if self.opening.foreground.as_deref() == Some(path) {
+                self.opening.foreground = None;
+            }
+            self.status = format!("已取消打开 {}", name(path));
+            cx.notify();
+        }
+    }
+
+    pub(super) fn open_package(
+        &mut self,
+        path: PathBuf,
+        temporary: bool,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let order = self.recent.request();
+        self.opening.foreground = Some(path.clone());
+        if let Some(pending) = self.opening.pending.get_mut(&path) {
+            pending.temporary &= temporary;
+            pending.recent_order = Some(order);
+            pending.order = order;
+            pending.hit = None;
+            return;
+        }
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.opening.pending.insert(
+            path.clone(),
+            PendingOpen {
+                temporary,
+                order,
+                recent_order: Some(order),
+                cancel: cancel.clone(),
+                hit: None,
+            },
+        );
+        let source = path.clone();
+        let stopped = cancel.clone();
+        let workers = self.opening.workers.clone();
+        let task = cx.background_executor().spawn(async move {
+            let _permit = workers.acquire().await;
+            WorkspaceFile::open_for_editing(&source, &|| {
+                if stopped.load(Ordering::Acquire) {
+                    Err(io::Error::new(io::ErrorKind::Interrupted, "已取消打开"))
+                } else {
+                    Ok(())
+                }
+            })
+        });
+        cx.spawn_in(w, async move |view, c| {
+            let result = task.await;
+            let _ = view.update_in(c, |s, w, c| {
+                if !s
+                    .opening
+                    .pending
+                    .get(&path)
+                    .is_some_and(|p| Arc::ptr_eq(&p.cancel, &cancel))
+                {
+                    return;
+                }
+                let pending = s.opening.pending.remove(&path).unwrap();
+                let requested = s.opening.foreground.as_ref() == Some(&path);
+                if requested {
+                    s.opening.foreground = None;
+                }
+                let activate = requested
+                    && !s.show_settings
+                    && s.link_panel.is_none()
+                    && (s.quick_open.is_none() || s.startup_pending);
+                if !activate && pending.temporary {
+                    c.notify();
+                    return;
+                }
+                match result {
+                    Ok((doc, text)) => {
+                        if let Some(i) = s.tabs.iter().position(|t| t.doc.path() == path) {
+                            if activate {
+                                s.select_document(i, w, c);
+                            }
+                        } else if activate {
+                            s.opened_tab(doc, text, pending.temporary, w, c);
+                        } else {
+                            s.tabs.push(Self::make_tab(doc, text, None, None, w, c));
+                            if s.active.is_none() {
+                                s.active = Some(s.tabs.len() - 1);
+                            }
+                        }
+                        if activate {
+                            s.focus_document(w, c);
+                            if let Some((location, query)) = pending.hit
+                                && let Some(i) = s.active.filter(|&i| s.tabs[i].doc.path() == path)
+                            {
+                                s.reveal_folder_hit(i, &location, &query, w, c);
+                            }
+                        }
+                        if let Some(order) = pending.recent_order {
+                            s.remember_open(&path, order, c);
+                        }
+                        s.save_session(c);
+                    }
+                    Err(e) => s.status = format!("{} · {e}", name(&path)),
+                }
+                c.notify();
+            });
+        })
+        .detach();
+    }
+}

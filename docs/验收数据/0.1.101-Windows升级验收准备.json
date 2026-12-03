@@ -1,0 +1,64 @@
+{
+  "windows_native_status": "待 Windows x64 图形会话实测",
+  "acceptance_command": "verify-windows-upgrade <previous.msix> <candidate.msix> --output <新目录>",
+  "expected_report": "windows-upgrade.json",
+  "source_snapshots": {
+    "0.1.100": {
+      "members": 615,
+      "changed_from_original_source": [
+        "code/scripts/build_desktop.py"
+      ],
+      "original_sha256": "5c92733418f24134d7172055fec213c1cc21620f76d7382088ccffd47c4a06d1",
+      "review_source_sha256": "1264f88e65f19f72f6caadf6e90874848ef6721a7c8b223628eb49dafa7abf92"
+    },
+    "0.1.101": {
+      "members": 615,
+      "changed_from_original_source": [
+        "code/scripts/build_desktop.py",
+        "code/scripts/test_build_desktop.py",
+        "docs/原生工程包复核.md"
+      ],
+      "original_sha256": "499b262834cbe5b9666fc1fba3de537c1671130cdd69efc21c6cd65e2593b45a",
+      "review_source_sha256": "2d2ee41784c553ca0b1d97201f91c2d6d2bbed63cefb65150b8ffe3599e23b2d"
+    }
+  },
+  "host_checks": {
+    "packaging_tests_0.1.100": {
+      "passed": 28,
+      "skipped": "1 Windows x64 SDK"
+    },
+    "packaging_tests_0.1.101": {
+      "passed": 29,
+      "skipped": "1 Windows x64 SDK"
+    },
+    "test_inputs": "两个源码包解压后运行，复用同一份锁定的 Windows PDFium wheel。",
+    "upgrade_orchestration_unit_tests": [
+      "新装旧版再升级",
+      "已有相同旧版",
+      "拒绝降级",
+      "注册包族变化",
+      "旧结果标记残留",
+      "恢复期间原件变化"
+    ],
+    "renderer": "在 Apple Silicon 上运行 Windows 共用的 Cairo/Pango 后端",
+    "cairo_passing_tests_by_suite": {
+      "batch": 15,
+      "markdown_pdf": 6,
+      "word": 69,
+      "workbook": 103
+    },
+    "cairo_xlsx_pdf": {
+      "source": "lookup-cancel.xlsx",
+      "pages": 10,
+      "checked_rows": 256,
+      "first_row": [
+        "K00003",
+        "3"
+      ],
+      "pending_prices": 255,
+      "cancel_before_retry": "Interrupted，取消后无目标文件",
+      "sha256": "b8930f91ca3532c3b30128902681ef64217bd408975fec06244c287bc2549b7f",
+      "observation": "窄列会出现源编码没有的可见断词短横；Poppler 提取的 256 行内容仍正确。"
+    }
+  }
+}

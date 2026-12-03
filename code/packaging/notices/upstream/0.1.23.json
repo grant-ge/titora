@@ -1,0 +1,25 @@
+[
+  {
+    "repository": "longbridge/rust-i18n",
+    "revision": "5624dcb1dd62c9b1a8eae5e9a10b957fd5932ff1",
+    "context": "同版本 v3.1.5 标签；crates/support 的 Rust 源码及原始 Cargo 清单与锁定归档一致。",
+    "packages": {
+      "rust-i18n-support 3.1.5": "940ed4f52bba4c0152056d771e563b7133ad9607d4384af016a134b58d758f19"
+    },
+    "files": {
+      "LICENSE": "d6fde6c28ecbccfc7f6d97c0badbb14bbea2cc8f5e81a8c1537204bdfed9a6d5"
+    }
+  },
+  {
+    "repository": "redox-os/seahash",
+    "revision": "3088c5c912b70b586d27bf553fbe964e025a2c89",
+    "context": "上游在 4.1.0 发布后补入 LICENSE；发布提交至该提交之间 src/ 与 Cargo.toml 无变化。",
+    "packages": {
+      "seahash 4.1.0": "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b"
+    },
+    "files": {
+      "LICENSE": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    "blob_url": "https://gitlab.redox-os.org/redox-os/seahash/-/blob/3088c5c912b70b586d27bf553fbe964e025a2c89/"
+  }
+]

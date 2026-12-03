@@ -1,0 +1,44 @@
+{
+  "version": "0.1.93",
+  "macPackageSha256": "3a59645d0925e847d30e911d3ab6ce3648b4e45a446effbf5c68bdad0283ae00",
+  "sourceZipSha256": "cdf290a10b5a8ed21abdfe28b27efa4088c7f2629d7c5b4e45dcb482e2e6056f",
+  "nativeMac": "从 Apple Silicon PKG 解包、校验应用签名和架构，经 LaunchServices 启动，窄窗键盘进入设置并选择附上批注，翻到附录页后交付。",
+  "files": {
+    "0.1.93-批注合同.docx": "1c43495d22a3d9a22b960b1bbf9a9588161dec0fb93b2128eb4fa4492b0c1950",
+    "0.1.93-仅正文.pdf": "d37c8c80b822b4dd474e442c811333f4d21e6c6ca961bd1a4ad415d550998b9b",
+    "0.1.93-带批注交付.pdf": "6a477f4221464c8af953f4e529e06189a0ea92d9c28c15a0034f472d9ad8cf88"
+  },
+  "originalPreserved": true,
+  "sample": {
+    "plainPages": 2,
+    "reviewPages": 3,
+    "authors": [
+      "陈宁",
+      "李安"
+    ],
+    "anchors": [
+      "十个工作日",
+      "12,500.00 元"
+    ],
+    "independentChecks": "Poppler 分页读回、只提取第 3 页的文字与整本附录一致。两份 PDF 的正文前两页在长边 840 像素渲染逐像素相同。三页已查看版面。"
+  },
+  "tests": {
+    "appleSiliconWorkspace": 305,
+    "finalWordAndBatch": 77,
+    "alternateCairoPrinterOnMac": 1,
+    "packagingPython": {
+      "passed": 28,
+      "skipped": 1
+    },
+    "coreClippy": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "batch": "execute_with_review 对三份合同分别附批注、仅正文、跳过；Poppler 验证交付内容，跳过项没有生成文件。",
+  "limits": [
+    "正文引用的普通文字批注",
+    "含回复、批注内图片或引用缺失时可单独交付正文",
+    "仍需 Windows 原生与桌面 Office，干净 Mac 系统安装升级及正式公开发行验收"
+  ]
+}

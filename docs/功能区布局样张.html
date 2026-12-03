@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>titora · 功能区布局样张</title>
+<link rel="stylesheet" href="../code/packaging/assets/titora-palette.css"><style>
+:root{font:13px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--titora-ink);background:var(--titora-surface);--line:var(--titora-line);--nav:var(--titora-sidebar);--accent:var(--titora-accent);--sel:var(--titora-selected)}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column}button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{background:transparent;border:0;border-radius:4px;padding:4px 8px}button:hover{background:#e5ebe6}button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+header,footer,.row,.tabs,.modes,.commands,.formula,.sheetbar{display:flex;align-items:center;gap:6px}header,footer{background:var(--nav);padding:0 12px;flex:none}header{height:40px;border-bottom:1px solid var(--line)}header strong{letter-spacing:-.5px}.spacer{flex:1}.finder{background:#fff;border:1px solid var(--line);width:min(29vw,320px);border-radius:5px;text-align:left;padding-left:10px;color:#58635c}footer{height:24px;border-top:1px solid var(--line);justify-content:space-between;color:#56615b;font-size:12px}
+main{display:flex;flex:1;min-height:0;position:relative}.side{width:240px;flex:none;border-right:1px solid var(--line);background:var(--nav);padding:0 8px;overflow:auto}.side .row{height:36px;border-bottom:1px solid var(--line);margin-bottom:14px}.side .row button[aria-pressed=true],.modes button[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -2px var(--accent);border-radius:0;font-weight:650}.root{font-weight:600;margin:8px}.folder{margin:9px 0 2px 18px;color:#56615b}.item{display:block;width:100%;text-align:left;padding:4px 8px 4px 30px;height:28px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item.chosen{background:var(--sel);box-shadow:inset 2px 0 var(--accent)}.ext{font:10px ui-monospace,monospace;display:inline-block;width:29px;color:#52635a}.groups{display:flex;min-width:0;flex:1}.pane{min-width:0;flex:1;display:flex;flex-direction:column;container-type:inline-size}.pane+.pane{border-left:1px solid #afb9b2}.tabs,.modes,.commands,.formula,.sheetbar{flex:none;padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow-x:auto;scrollbar-width:thin}.tabs{height:36px;background:var(--nav)}.filename{padding:7px 8px;overflow:hidden;text-overflow:ellipsis}.pane.current .filename{background:#fff;box-shadow:inset 0 2px var(--accent);font-weight:620}.modes,.formula{height:32px}.commands{height:36px;background:#fafbf9}.commands span{padding:1px 8px;border-right:1px solid var(--line)}.formula b{width:56px}.sheetbar{height:28px;border-top:1px solid var(--line);border-bottom:0}.sheetbar strong{color:var(--accent)}.work{flex:1;min-height:0;overflow:auto}.canvas{background:#e6e9e5;padding:24px}.paper{background:white;max-width:570px;min-height:620px;padding:clamp(22px,4cqw,58px);margin:auto;border:1px solid var(--line);font:16px/1.9 "Songti SC",SimSun,serif}.paper h1{font-size:25px;border-bottom:1px solid var(--line);padding-bottom:12px}.paper h2{font-size:18px;margin-top:30px}article{max-width:728px;margin:44px auto;padding:0 24px;font-size:16px;line-height:1.8}article h1{font-size:28px}article h2{font-size:21px}.note{border-left:3px solid var(--accent);padding-left:16px;color:#56615b}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{border:1px solid var(--line);padding:6px;text-align:right}td:first-of-type{text-align:left}th{background:var(--nav);text-align:center;font-weight:500}td.selected{outline:2px solid var(--accent);outline-offset:-2px}.rail{display:flex;gap:12px;min-height:100%;align-items:flex-start}.thumb{width:100px;background:#fff;border:2px solid var(--accent);padding:12px}.slide{background:#fff;padding:28px;flex:1;aspect-ratio:16/9;border-top:5px solid var(--accent)}.slide h2{font-size:24px}.more{position:relative}.chip{background:var(--sel);color:var(--accent);font-weight:600}.sheetmenu{position:fixed;z-index:3;background:white;border:1px solid var(--line);box-shadow:0 6px 20px #17251b20;padding:8px 12px;min-width:140px;max-width:95vw;border-radius:5px}.sheetmenu div{padding:4px}.extra{display:inline}.overflow,.switch{display:none}
+@container(max-width:719px){.extra{display:none}.overflow{display:inline-block}}@container(max-width:479px){.optional,.thumb{display:none}.commands{gap:2px}.commands span{padding:0 4px}}
+dialog{border:1px solid #a6b3aa;border-radius:8px;padding:0;color:inherit}dialog::backdrop{background:#18261f55}.export{width:min(1000px,96vw);height:min(720px,92vh)}.export[open]{display:flex;flex-direction:column}.export header strong{margin-right:auto}.exportbody{display:flex;min-height:0;flex:1}.preview{flex:1;overflow:auto;background:#e6e9e5;padding:22px}.settings{padding:18px;width:288px;overflow:auto}.settings label{display:grid;gap:5px;margin:0 0 16px}.settings select,.settings input,.searchfield{width:100%;padding:6px;border:1px solid var(--line);border-radius:4px;background:white}.export footer{height:44px}.mobileSettings{display:none}.finderDialog{width:min(480px,94vw);padding:14px}.finderDialog button{display:block;text-align:left;width:100%}body.hideSide .side{display:none}
+@media(max-width:960px){body.split:not(.forceSide) .side{display:none}}
+@media(max-width:720px){.side{position:absolute;inset:0 auto 0 0;z-index:2;box-shadow:4px 0 12px #0002}body:not(.forceSide) .side,.pane:not(.current){display:none}.switch{display:inline}.finder{width:auto}.titleword{display:none}}
+@media(max-width:830px){.mobileSettings{display:inline}.settings{display:none;width:100%}.export.showSettings .settings{display:block}.export.showSettings .preview{display:none}}
+</style>
+<header><button id="sideBtn" aria-label="显示或隐藏侧栏">☰</button><strong>titora</strong><span class="titleword"> / 远川项目</span><i class="spacer"></i><button class="finder" id="findBtn">⌕　按名称打开文件…</button><i class="spacer"></i><button class="switch" id="switchBtn">切换组</button><button id="splitBtn">合并分栏</button></header>
+<main><aside class="side"><div class="row" id="sideTabs"></div><div id="sideContent"></div></aside><div class="groups" id="groups"></div></main>
+<footer><span>本地工作区</span><span id="status"></span></footer>
+<dialog class="finderDialog" id="finder"><input class="searchfield" id="query" placeholder="输入文件名" aria-label="文件名"><div id="results"></div></dialog>
+<dialog class="export" id="exportBox"><header><button id="returnBtn">‹ 返回编辑</button><strong id="source"></strong><button class="mobileSettings" id="optionsBtn">预览 / 设置</button></header><div class="exportbody"><div class="preview"><div class="paper" id="outputPage"></div></div><div class="settings" id="settings"></div></div><footer><span>导出布局样张</span><button class="chip" id="confirmBtn">模拟导出 PDF</button></footer></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const docs = {
+ word:{name:'采购合同.docx',icon:'W',pages:{正文:'段落样式 字号 加粗 对齐 列表',插入:'表格 图片 链接',审阅:'修订 批注 上一处 下一处',布局:'纸张 页边距 分节'},outline:['采购明细','验收与结算'],position:'第 1 页'},
+ sheet:{name:'项目报价.xlsx',icon:'X',pages:{单元格:'数字格式 小数位 对齐 填充 边框',数据:'排序 筛选 重新计算',页面:'打印区域 方向 适合页宽 预览'},outline:['报价明细','费用汇总'],position:'报价明细 · D3'},
+ md:{name:'交付说明.md',icon:'M↓',pages:{},outline:['核对采购条目','交付清单'],position:'Markdown · UTF-8'},
+ ppt:{name:'交付汇报.pptx',icon:'P',pages:{幻灯片:'新增页 版式 复制 播放',插入:'文本框 图片 图形',排列:'层级 对齐 分布'},outline:['交付概况','费用明细'],position:'幻灯片 1 / 2'},
+ pdf:{name:'报价确认.pdf',icon:'PDF',pages:{阅读:'上一页 1/1 下一页 适合宽度 查找',批注:'高亮 笔记 批注列表',页面:'旋转 重排 拆分 合并'},outline:['确认单'],position:'第 1 / 1 页'}
+};
+const contract='<h1>采购合同</h1><p>采购方：远川设计工作室<br>供货方：清原设备服务部</p><h2>第二条　采购明细</h2><p>显示器支架共二十四件，含税单价人民币壹佰贰拾伍元（¥125.00）。</p><h2>第三条　验收与结算</h2><p>设备验收完成后，按报价单所列明细确认结算金额。</p>';
+const quote='<h1>项目报价单</h1><p>远川设计工作室 · 采购明细</p>';
+const rows=[['采购项目','单位','数量','单价','金额'],['连接线','条','12','28.00','336.00'],['显示器支架','件','24','125.00','3,000.00'],['合计','','','','3,336.00']];
+function grid(headers){return '<table>'+(headers?'<tr><th></th>'+['A','B','C','D','E'].map(x=>'<th>'+x+'</th>').join('')+'</tr>':'')+rows.map((row,i)=>'<tr>'+(headers?'<th>'+(i+1)+'</th>':'')+row.map((x,j)=>'<td class="'+(headers&&i===2&&j===3?'selected':'')+'">'+x+'</td>').join('')+'</tr>').join('')+'</table>'}
+const prose='<h1>交付说明</h1><p>交付包括采购合同、报价工作簿及客户确认的 PDF。</p><h2>核对采购条目</h2><p>请核对支架数量、含税单价和合同签字页。</p><p class="note">客户确认以导出的报价 PDF 为准。</p><h2>交付清单</h2><p>复核合同，校对金额，归档交付件。</p>';
+const slides='<h2>交付概况</h2><p>采购合同与报价复核</p>';
+function session(type){return {type,page:Object.keys(docs[type].pages)[0],source:false,scroll:0}}
+let panes=[session('word'),session('sheet')], active=1, side='文件', menu;
+function removeMenu(){menu?.remove();menu=null}
+function content(s){
+ if(s.type==='sheet')return '<div class="formula"><b>D3</b> ƒx　125</div><div class="work">'+grid(true)+'</div><div class="sheetbar"><strong>报价明细</strong>　费用汇总　＋</div>';
+ if(s.type==='md')return '<div class="work"><article>'+(s.source?'<pre># 交付说明\n\n## 核对采购条目\n\n## 交付清单</pre>':prose)+'</article></div>';
+ if(s.type==='ppt')return '<div class="work canvas"><div class="rail"><div class="thumb">1　交付概况</div><div class="slide">'+slides+'</div></div></div><div class="sheetbar">备注</div>';
+ return '<div class="work canvas"><div class="paper">'+(s.type==='word'?contract:quote+grid(false))+'</div></div>';
+}
+function commands(s){const d=docs[s.type];if(!s.page)return '';
+ const list=d.pages[s.page].split(' ');
+ return '<div class="modes">'+Object.keys(d.pages).map(p=>'<button data-page="'+p+'" aria-pressed="'+(s.page===p)+'">'+p+'</button>').join('')+'</div><div class="commands">'+list.map((item,i)=>'<span class="'+(i>=3?'extra':'')+'">'+item+'</span>').join('')+(list.length>3?'<button class="overflow" data-more>更多 ▾</button>':'')+'</div>';
+}
+function openDoc(type){panes[active]=session(type);document.body.classList.remove('forceSide');draw()}
+function focusGroup(i){active=i;document.querySelectorAll('.pane').forEach((el,n)=>el.classList.toggle('current',n===i));$('status').textContent=docs[panes[i].type].position+'　·　100%';sidePanel()}
+function draw(){
+ removeMenu();document.body.classList.toggle('split',panes.length===2);$('splitBtn').textContent=panes.length===2?'合并分栏':'左右分栏';
+ $('groups').innerHTML=panes.map((s,i)=>'<section class="pane"><div class="tabs"><button class="filename">'+docs[s.type].name+(s.type==='sheet'?' ●':'')+'</button><i class="spacer"></i>'+(s.type==='md'?'<button data-source>'+(s.source?'返回写作':'源码')+'</button>':'')+'<button data-export>导出 ▾</button></div>'+commands(s)+content(s)+'</section>').join('');
+ document.querySelectorAll('.pane').forEach((el,i)=>{
+ const s=panes[i],work=el.querySelector('.work');work.scrollTop=s.scroll;work.onscroll=()=>s.scroll=work.scrollTop;
+ el.onpointerdown=el.onfocusin=()=>{if(active!==i)focusGroup(i)};
+ el.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{s.page=b.dataset.page;draw();document.querySelectorAll('.pane')[i].querySelector('[aria-pressed=true]').focus()});
+ el.querySelector('[data-export]').onclick=()=>openExport(i);
+ const source=el.querySelector('[data-source]');if(source)source.onclick=()=>{s.source=!s.source;draw()};
+ const more=el.querySelector('[data-more]');if(more)more.onclick=()=>{removeMenu();menu=document.createElement('div');menu.className='sheetmenu';const r=more.getBoundingClientRect();menu.style.top=r.bottom+'px';menu.style.left=Math.max(4,Math.min(r.left,innerWidth-155))+'px';menu.innerHTML=docs[s.type].pages[s.page].split(' ').slice(3).map(x=>'<div>'+x+'</div>').join('');document.body.append(menu)};
+ });focusGroup(active);
+}
+function fileButtons(types){return types.map(t=>'<button class="item '+(panes[active].type===t?'chosen':'')+'" data-doc="'+t+'"><span class="ext">'+docs[t].icon+'</span>'+docs[t].name+'</button>').join('')}
+function bindFiles(parent){parent.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{if($('finder').open)$('finder').close();openDoc(b.dataset.doc)})}
+function sidePanel(){
+ $('sideTabs').innerHTML=['文件','大纲','搜索'].map(t=>'<button aria-pressed="'+(t===side)+'">'+t+'</button>').join('');
+ $('sideTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{side=b.textContent;sidePanel()});
+ const box=$('sideContent');if(side==='文件'){box.innerHTML='<div class="root">⌄　远川项目</div><div class="folder">⌄　采购资料</div>'+fileButtons(['word','sheet','pdf'])+'<div class="folder">⌄　交付材料</div>'+fileButtons(['md','ppt']);bindFiles(box)}
+ else if(side==='大纲')box.innerHTML='<div class="root">'+docs[panes[active].type].name+'</div>'+docs[panes[active].type].outline.map(x=>'<div class="item">'+x+'</div>').join('');
+ else{box.innerHTML='<input class="searchfield" placeholder="查找示例文件" aria-label="查找示例文件"><div></div>';const input=box.firstChild;const filter=()=>{box.lastChild.innerHTML=fileButtons(Object.keys(docs).filter(t=>docs[t].name.includes(input.value)));bindFiles(box.lastChild)};input.oninput=filter;filter()}
+}
+function openExport(i){
+ const s=panes[i];focusGroup(i);$('source').textContent=docs[s.type].name+' → PDF';$('settings').innerHTML='<h3>导出设置</h3><label>范围<select><option>'+(s.type==='sheet'?'当前工作表 · 报价明细':'当前文档')+'</option></select></label><label>纸张方向<select id="orientation"><option>纵向</option><option>横向</option></select></label>'+(s.type==='sheet'?'<label>缩放<select id="scale"><option>适合一页宽</option><option>实际大小</option></select></label>':'')+'<label>输出位置<input readonly value="远川项目 / 交付件"></label>';
+ const page=$('outputPage');page.innerHTML=s.type==='word'?contract:s.type==='md'?prose:s.type==='ppt'?slides:quote+grid(false);
+ const update=()=>{const landscape=$('orientation').selectedIndex===1;page.style.maxWidth=landscape?'680px':'460px';page.style.minHeight=landscape?'310px':'510px';if($('scale'))page.style.fontSize=$('scale').selectedIndex?'17px':'14px';else page.style.fontSize=''};
+ $('settings').onchange=update;update();$('exportBox').classList.remove('showSettings');$('exportBox').showModal();
+}
+$('splitBtn').onclick=()=>{if(panes.length===2){panes=[panes[active]];active=0}else{panes.push(session(panes[0].type==='sheet'?'word':'sheet'));active=1}draw()};
+$('switchBtn').onclick=()=>{if(panes.length===2)focusGroup(1-active)};
+$('sideBtn').onclick=()=>{const narrow=innerWidth<=720||(panes.length===2&&innerWidth<=960);document.body.classList.toggle(narrow?'forceSide':'hideSide')};
+function find(){const q=$('query');q.value='';const filter=()=>{$('results').innerHTML=fileButtons(Object.keys(docs).filter(t=>docs[t].name.includes(q.value)));bindFiles($('results'))};q.oninput=filter;filter();$('finder').showModal();q.focus()}
+$('findBtn').onclick=find;$('returnBtn').onclick=()=>$('exportBox').close();$('optionsBtn').onclick=()=>$('exportBox').classList.toggle('showSettings');$('confirmBtn').onclick=()=>{$('exportBox').close();$('status').textContent='导出流程演示完成'};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-more],.sheetmenu'))removeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')removeMenu();if((e.metaKey||e.ctrlKey)&&e.key==='p'&&!document.querySelector('dialog[open]')){e.preventDefault();find()}});
+draw();
+</script></html>

@@ -1,0 +1,492 @@
+{
+  "version": "0.1.81",
+  "host": "macOS Apple Silicon",
+  "package": {
+    "name": "DocOne-0.1.81-aarch64-apple-darwin.pkg",
+    "sha256": "21f6ff791895630d4f2d619ae6b2473eef64a76012a68f7f90943474370aab99",
+    "bytes": 12614278
+  },
+  "source_generator_args": [
+    "--paragraphs",
+    "14400",
+    "--images",
+    "96",
+    "--wide-photo",
+    "--page-totals"
+  ],
+  "core_benchmark": {
+    "previous": {
+      "runs": [
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3571,
+          "longest_poll_gap_ms": null,
+          "open_ms": 94,
+          "pages": 993,
+          "pdf_bytes": 76933620,
+          "version": "0.1.80",
+          "rss": 192905216,
+          "layout_sha256": "b736526afbd0271d3e689234258d50929163bf2acb8793a9c401e2143952b36a",
+          "source_characters": 590736,
+          "source_images": 99,
+          "pdf_sha256": "fd98eb9d47464720b5cc3f3d49c01f37e3324fa2c874923b631d8f169f510638"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3333,
+          "longest_poll_gap_ms": null,
+          "open_ms": 138,
+          "pages": 993,
+          "pdf_bytes": 76933620,
+          "version": "0.1.80",
+          "rss": 198606848,
+          "layout_sha256": "b736526afbd0271d3e689234258d50929163bf2acb8793a9c401e2143952b36a",
+          "source_characters": 590736,
+          "source_images": 99,
+          "pdf_sha256": "23458b439127e32f5fdfac4daeca75d854d387de3c38145cefe1c8e84f727f23"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3490,
+          "longest_poll_gap_ms": null,
+          "open_ms": 109,
+          "pages": 993,
+          "pdf_bytes": 76933620,
+          "version": "0.1.80",
+          "rss": 198115328,
+          "layout_sha256": "b736526afbd0271d3e689234258d50929163bf2acb8793a9c401e2143952b36a",
+          "source_characters": 590736,
+          "source_images": 99,
+          "pdf_sha256": "104c5d064f5c23d2476b8090729102a835722d01cc2d2971f7ac3597a682e206"
+        }
+      ],
+      "median_peak_mib": 188.9,
+      "median_export_ms": 3490
+    },
+    "streaming_with_image_decode": {
+      "runs": [
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3576,
+          "longest_poll_gap_ms": null,
+          "open_ms": 102,
+          "pages": 993,
+          "pdf_bytes": 76933620,
+          "version": "0.1.81",
+          "rss": 152715264,
+          "layout_sha256": "b736526afbd0271d3e689234258d50929163bf2acb8793a9c401e2143952b36a",
+          "source_characters": 590736,
+          "source_images": 99,
+          "pdf_sha256": "949d6331eb7674358152c12d6e9fe580c6d503eaae99b2d7fd9a2fdd691a0f6d"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3351,
+          "longest_poll_gap_ms": null,
+          "open_ms": 73,
+          "pages": 993,
+          "pdf_bytes": 76933620,
+          "version": "0.1.81",
+          "rss": 153075712,
+          "layout_sha256": "b736526afbd0271d3e689234258d50929163bf2acb8793a9c401e2143952b36a",
+          "source_characters": 590736,
+          "source_images": 99,
+          "pdf_sha256": "b3224d87bc374850383ade146b4ba4c7b3f929f46b57aba250561cc6ba2fc952"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3304,
+          "longest_poll_gap_ms": null,
+          "open_ms": 81,
+          "pages": 993,
+          "pdf_bytes": 76933620,
+          "version": "0.1.81",
+          "rss": 152666112,
+          "layout_sha256": "b736526afbd0271d3e689234258d50929163bf2acb8793a9c401e2143952b36a",
+          "source_characters": 590736,
+          "source_images": 99,
+          "pdf_sha256": "c1ce79ae2c24d3e4d731601dd9cad81c698ddbbf0668f65f076fad63cccd6ce6"
+        }
+      ],
+      "median_peak_mib": 145.6,
+      "median_export_ms": 3351
+    },
+    "candidate": {
+      "runs": [
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3487,
+          "longest_poll_gap_ms": null,
+          "open_ms": 95,
+          "pages": 993,
+          "pdf_bytes": 76933620,
+          "version": "0.1.81",
+          "rss": 140394496,
+          "layout_sha256": "b736526afbd0271d3e689234258d50929163bf2acb8793a9c401e2143952b36a",
+          "source_characters": 590736,
+          "source_images": 99,
+          "pdf_sha256": "4cb95069419391f1fb1008c73b9c70278f6c49108c7944b01106fe58c1de0a09"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3593,
+          "longest_poll_gap_ms": null,
+          "open_ms": 87,
+          "pages": 993,
+          "pdf_bytes": 76933620,
+          "version": "0.1.81",
+          "rss": 122011648,
+          "layout_sha256": "b736526afbd0271d3e689234258d50929163bf2acb8793a9c401e2143952b36a",
+          "source_characters": 590736,
+          "source_images": 99,
+          "pdf_sha256": "6b55ef8d55116bb4bddb7e6575b771c0907c0323aaf411a14ac10ed207b4acae"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3437,
+          "longest_poll_gap_ms": null,
+          "open_ms": 218,
+          "pages": 993,
+          "pdf_bytes": 76933620,
+          "version": "0.1.81",
+          "rss": 152518656,
+          "layout_sha256": "b736526afbd0271d3e689234258d50929163bf2acb8793a9c401e2143952b36a",
+          "source_characters": 590736,
+          "source_images": 99,
+          "pdf_sha256": "cac4cc7885b5a3eb730f819712984a7daafdff9679050a95f083bf598da885b6"
+        }
+      ],
+      "median_peak_mib": 133.9,
+      "median_export_ms": 3487
+    }
+  },
+  "desktop": {
+    "0.1.80": {
+      "pages": 995,
+      "signature_page": 994,
+      "image_references": 99,
+      "markdown_assets": 97,
+      "max_pdf_pixel_delta": 1,
+      "signature_frames_pt": [
+        [
+          108,
+          183,
+          18,
+          9
+        ],
+        [
+          162,
+          183,
+          18,
+          9
+        ]
+      ],
+      "first_frame_pt": [
+        72,
+        106,
+        468,
+        234
+      ],
+      "max_channel_mean_error": [
+        6.02,
+        6.02
+      ],
+      "source_sha256": "52b6020b73579360e71997c37407c18c5d82f1243c577d0e751e691be49656cc",
+      "pdf_sha256": "efc437440538f6e29f5fc69b64955d50acf4b9268cf5d5715abc8105ff7bbcb9",
+      "markdown_sha256": "53492e88f5520ced6483121ebcea57d7680cce9f312ab97180710ea8a50a0e0b",
+      "verified_footer_positions": 995,
+      "verified_source_characters": 590736,
+      "interrupted_and_reopened_preview": true
+    },
+    "0.1.81": {
+      "pages": 995,
+      "signature_page": 994,
+      "image_references": 99,
+      "markdown_assets": 97,
+      "max_pdf_pixel_delta": 1,
+      "signature_frames_pt": [
+        [
+          108,
+          183,
+          18,
+          9
+        ],
+        [
+          162,
+          183,
+          18,
+          9
+        ]
+      ],
+      "first_frame_pt": [
+        72,
+        106,
+        468,
+        234
+      ],
+      "max_channel_mean_error": [
+        6.02,
+        6.02
+      ],
+      "source_sha256": "52b6020b73579360e71997c37407c18c5d82f1243c577d0e751e691be49656cc",
+      "pdf_sha256": "089ea771500d283b925dbed771a8505d628828f2da7986eda3daf3aca7cb60fd",
+      "markdown_sha256": "53492e88f5520ced6483121ebcea57d7680cce9f312ab97180710ea8a50a0e0b",
+      "verified_footer_positions": 995,
+      "verified_source_characters": 590736,
+      "interrupted_and_reopened_preview": true
+    }
+  },
+  "rendered_comparison_120dpi_and_poppler_layout": {
+    "app-totals": {
+      "layout": "9ca94d24edb9ebafea1d1780f03829e0b752365ce1953df2269af51b84be3d87",
+      "1": "d10a0da83b3652be71b681cbe58e16900a699c2fad2cc0a4c9f156a3ae27593c",
+      "498": "a1d91a1ebd6ebe7a6dc445a6d2c6884583d94d4ac6b48a780be15e0b4b88f7ab",
+      "994": "9bbc44c1841904b6471c3e03872d6ed69b4bdad08138debca3ff4ba511ee683a",
+      "995": "448b4a2b970186ac7df04e3433ffb64dd8483b347b5144a644a00936ba48c5c6"
+    },
+    "app-old": {
+      "layout": "9ca94d24edb9ebafea1d1780f03829e0b752365ce1953df2269af51b84be3d87",
+      "1": "d10a0da83b3652be71b681cbe58e16900a699c2fad2cc0a4c9f156a3ae27593c",
+      "498": "a1d91a1ebd6ebe7a6dc445a6d2c6884583d94d4ac6b48a780be15e0b4b88f7ab",
+      "994": "9bbc44c1841904b6471c3e03872d6ed69b4bdad08138debca3ff4ba511ee683a",
+      "995": "448b4a2b970186ac7df04e3433ffb64dd8483b347b5144a644a00936ba48c5c6"
+    }
+  },
+  "narrow_fixture": {
+    "0.1.80/fields": 60,
+    "0.1.80/constant": 40,
+    "0.1.81/fields": 60,
+    "0.1.81/constant": 40,
+    "clause_count": 120,
+    "checked_range": "last two pages"
+  },
+  "cancel_then_retry": [
+    {
+      "cancel_after_ms": 150,
+      "cancel_lag_ms": 5,
+      "export_ms": 3566,
+      "longest_poll_gap_ms": 16,
+      "open_ms": 157,
+      "pages": 993,
+      "pdf_bytes": 76933620
+    },
+    {
+      "cancel_after_ms": 2150,
+      "cancel_lag_ms": 26,
+      "export_ms": 3632,
+      "longest_poll_gap_ms": 46,
+      "open_ms": 215,
+      "pages": 993,
+      "pdf_bytes": 76933620
+    }
+  ],
+  "damaged_media": {
+    "member": "word/media/equipment-95.png",
+    "result": "InvalidData",
+    "output_files_after_failure": 0
+  },
+  "suites": {
+    "workspace": {
+      "passed": 293,
+      "failed": 0
+    },
+    "cairo": {
+      "passed": 174,
+      "failed": 0
+    },
+    "reader-quartz": {
+      "passed": 14,
+      "failed": 1
+    },
+    "reader-cairo": {
+      "passed": 14,
+      "failed": 1
+    }
+  },
+  "pdfium_failures": {
+    "reader-quartz": "extended_bidi_flags_keep_their_sequence_in_pdfium: regional indicators reversed",
+    "reader-cairo": "extended_bidi_flags_keep_their_sequence_in_pdfium: joined rainbow flag split"
+  },
+  "packaging_tests": {
+    "passed": 21,
+    "skipped_windows_only": 1
+  },
+  "checks": [
+    "cargo fmt --all --check",
+    "macOS core clippy --all-targets -D warnings",
+    "Windows x64 core cross-target clippy",
+    "unpack, codesign --verify --strict, arm64 executable, bundled notices"
+  ],
+  "macos_notices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.81",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "windows_pdfium_static": {
+    "wheel": "pypdfium2-5.13.0-py3-none-win_amd64.whl",
+    "wheel_sha256": "47dcca2a8d507b5fd24f94c3c9d48fb379430f097bc20f01beff6c963ffbcedb",
+    "dll_sha256": "fb898a1f5ace57805834f390407500bdb6ef93eff326a252ad334a8aae809d8e",
+    "machine": "coff-x86-64",
+    "required_exports": [
+      "FPDFAction_GetDest",
+      "FPDFAction_GetType",
+      "FPDFAction_GetURIPath",
+      "FPDFAnnot_AppendAttachmentPoints",
+      "FPDFAnnot_GetFlags",
+      "FPDFAnnot_GetLink",
+      "FPDFAnnot_GetLinkedAnnot",
+      "FPDFAnnot_GetStringValue",
+      "FPDFAnnot_GetSubtype",
+      "FPDFAnnot_HasKey",
+      "FPDFAnnot_SetColor",
+      "FPDFAnnot_SetFlags",
+      "FPDFAnnot_SetRect",
+      "FPDFAnnot_SetStringValue",
+      "FPDFBitmap_CreateEx",
+      "FPDFBitmap_Destroy",
+      "FPDFBookmark_GetAction",
+      "FPDFBookmark_GetColor",
+      "FPDFBookmark_GetCount",
+      "FPDFBookmark_GetDest",
+      "FPDFBookmark_GetFirstChild",
+      "FPDFBookmark_GetNextSibling",
+      "FPDFBookmark_GetTitle",
+      "FPDFDest_GetDestPageIndex",
+      "FPDFDest_GetLocationInPage",
+      "FPDFDest_GetView",
+      "FPDFLink_GetAction",
+      "FPDFLink_GetDest",
+      "FPDFPage_CloseAnnot",
+      "FPDFPage_CreateAnnot",
+      "FPDFPage_GetAnnot",
+      "FPDFPage_GetAnnotCount",
+      "FPDFPage_GetAnnotIndex",
+      "FPDFPage_GetRotation",
+      "FPDFPage_RemoveAnnot",
+      "FPDFPage_SetRotation",
+      "FPDFText_ClosePage",
+      "FPDFText_CountChars",
+      "FPDFText_CountRects",
+      "FPDFText_FindClose",
+      "FPDFText_FindNext",
+      "FPDFText_FindStart",
+      "FPDFText_GetBoundedText",
+      "FPDFText_GetCharBox",
+      "FPDFText_GetCharIndexAtPos",
+      "FPDFText_GetCharOrigin",
+      "FPDFText_GetRect",
+      "FPDFText_GetSchCount",
+      "FPDFText_GetSchResultIndex",
+      "FPDFText_GetTextObject",
+      "FPDFText_GetUnicode",
+      "FPDFText_LoadPage",
+      "FPDF_CloseDocument",
+      "FPDF_ClosePage",
+      "FPDF_CreateNewDocument",
+      "FPDF_DeviceToPage",
+      "FPDF_GetDocUserPermissions",
+      "FPDF_GetFormType",
+      "FPDF_GetPageBoundingBox",
+      "FPDF_GetPageCount",
+      "FPDF_GetPageHeightF",
+      "FPDF_GetPageWidthF",
+      "FPDF_GetSecurityHandlerRevision",
+      "FPDF_GetSignatureCount",
+      "FPDF_ImportPagesByIndex",
+      "FPDF_InitLibrary",
+      "FPDF_LoadCustomDocument",
+      "FPDF_LoadPage",
+      "FPDF_MovePages",
+      "FPDF_PageToDevice",
+      "FPDF_RenderPageBitmap",
+      "FPDF_SaveAsCopy"
+    ],
+    "resolved_exports": 72,
+    "staged_notices": 19
+  },
+  "pending": [
+    "Windows native install, upgrade, rendering, Word and Excel reopening",
+    "macOS clean installation and OS-level upgrade",
+    "interactive macOS upgrade recovery in an unlocked session",
+    "mixed bidirectional flag text in PDFium",
+    "final license, distribution signatures and authorized channel"
+  ],
+  "marked_content_experiment": {
+    "scope": "Quartz output edited for comparison only; not part of the shipped exporter",
+    "source_line": "LTR 👍👍 / אב👍🏽גד🇨🇳הו🏳️‍🌈זח",
+    "comparison": {
+      "control": {
+        "pdfium_bounded": "LTR 👍 👍 / גד�🟽�אב�🇨�זח��‍️��הו",
+        "poppler_raw": "LTR 👍 👍 / ‫הו🏳️‍🌈זח🇳🇨אב👍🏽גד‬",
+        "raster_sha256": "835db719780994ee34ecc04d57fe448a79264ee4cc7225046acbcf30628424a3",
+        "pdfkit_search": {
+          "👍🏽": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n👍🏽 155.55 700.92 16.00 16.80",
+          "🇨🇳": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n🇨🇳 186.04 700.92 16.00 16.80",
+          "🏳️‍🌈": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n🏳️‍🌈 214.67 700.92 16.00 16.80"
+        }
+      },
+      "actual-grapheme": {
+        "pdfium_bounded": "LTR 👍 👍 / גד אב זח️‍ הו",
+        "poppler_raw": "LTR 👍 👍 / ‫הו🌈‍️🏳זח🇳🇨אב🏽👍גד‬",
+        "raster_sha256": "835db719780994ee34ecc04d57fe448a79264ee4cc7225046acbcf30628424a3",
+        "pdfkit_search": {
+          "👍🏽": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n👍🏽 155.55 700.92 16.00 16.80",
+          "🇨🇳": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n🇨🇳 186.04 700.92 16.00 16.80",
+          "🏳️‍🌈": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n🏳️‍🌈 214.67 700.92 16.00 16.80"
+        }
+      },
+      "actual-line": {
+        "pdfium_bounded": "LTR / אבגדהו️‍זח",
+        "poppler_raw": "LTR 👍👍 / ‫חז🌈‍️🏳וה🇳🇨דג🏽👍בא‬",
+        "raster_sha256": "835db719780994ee34ecc04d57fe448a79264ee4cc7225046acbcf30628424a3",
+        "pdfkit_search": {
+          "👍🏽": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n👍🏽 155.55 700.92 16.00 16.80",
+          "🇨🇳": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n🇨🇳 186.04 700.92 16.00 16.80",
+          "🏳️‍🌈": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n🏳️‍🌈 214.67 700.92 16.00 16.80"
+        }
+      },
+      "reversedchars": {
+        "pdfium_bounded": "LTR 👍 👍 / גד�🟽�אב�🇨�זח��‍️��הו",
+        "poppler_raw": "LTR 👍 👍 / ‫הו🏳️‍🌈זח🇳🇨אב👍🏽גד‬",
+        "raster_sha256": "835db719780994ee34ecc04d57fe448a79264ee4cc7225046acbcf30628424a3",
+        "pdfkit_search": {
+          "👍🏽": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n👍🏽 155.55 700.92 16.00 16.80",
+          "🇨🇳": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n🇨🇳 186.04 700.92 16.00 16.80",
+          "🏳️‍🌈": "הו🏳️‍🌈זח🇨🇳אב👍🏽גד / 👍 👍 LTR\nhits=1\n🏳️‍🌈 214.67 700.92 16.00 16.80"
+        }
+      }
+    },
+    "fixture": "0.1.81-带替代文字的双向行.pdf",
+    "fixture_sha256": "0080f1b8ec69a6e5460a23af2bb3107bcd1c1f9fa797fb27134f67466d6eacd0",
+    "FPDFPageObjMark_GetParamBlobValue_decoded": [
+      "👍🏽",
+      "👍🏽",
+      "🇨🇳",
+      "🇨🇳",
+      "🏳️‍🌈",
+      "🏳️‍🌈",
+      "🏳️‍🌈",
+      "🏳️‍🌈"
+    ]
+  }
+}

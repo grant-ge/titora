@@ -1,0 +1,338 @@
+use super::*;
+use docone_core::DiskWatch;
+use std::sync::Mutex;
+pub(super) type Watcher = Arc<Mutex<DiskWatch>>;
+
+impl Workspace {
+    pub(super) fn monitor_files(c: &mut Context<Self>) {
+        let executor = c.background_executor().clone();
+        c.spawn(async move |view, c| {
+            loop {
+                let Ok(watches) = view.update(c, |s, c| {
+                    if let (Some(index), Some(tree)) = (&s.index, &mut s.tree) {
+                        let revision = index.revision();
+                        if revision != s.tree_revision {
+                            s.tree_revision = revision;
+                            let expanded = tree.expanded_paths();
+                            if index.sync_tree(tree) {
+                                if expanded != tree.expanded_paths() {
+                                    s.save_session(c);
+                                }
+                                c.notify();
+                            }
+                        }
+                    }
+                    s.tabs.iter().map(|t| t.watch.clone()).collect::<Vec<_>>()
+                }) else {
+                    break;
+                };
+                let reports = executor
+                    .spawn(async move {
+                        watches
+                            .into_iter()
+                            .map(|w| {
+                                let report = w.lock().unwrap().poll();
+                                (w, report)
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .await;
+                if view
+                    .update(c, |s, c| {
+                        for (watch, report) in reports {
+                            if let Some(i) =
+                                s.tabs.iter().position(|t| Arc::ptr_eq(&t.watch, &watch))
+                            {
+                                s.observe_disk(i, report, c);
+                            }
+                        }
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+                executor.timer(Duration::from_millis(750)).await;
+            }
+        })
+        .detach();
+    }
+    pub(super) fn clear_disk_preview(&mut self, i: usize) {
+        if self
+            .disk_preview
+            .as_ref()
+            .is_some_and(|(w, _)| Arc::ptr_eq(w, &self.tabs[i].watch))
+        {
+            self.disk_preview = None;
+        }
+    }
+    fn observe_disk(&mut self, i: usize, report: DiskReport, c: &mut Context<Self>) {
+        let path = self.tabs[i].doc.path();
+        let destination = &report.location;
+        let local_move = path.parent() == destination.parent()
+            || self
+                .tree
+                .as_ref()
+                .is_some_and(|t| path.starts_with(&t.root) && destination.starts_with(&t.root));
+        if report.moved() && local_move && !self.tabs.iter().any(|t| t.doc.path() == destination) {
+            if self
+                .adopt_tab_move(i, c, |doc| doc.follow_move(&report))
+                .is_ok()
+            {
+                self.tabs[i].external = (report.content != DiskContent::Current).then_some(report);
+                return;
+            }
+        }
+        let notice = (report.moved() || report.content != DiskContent::Current).then_some(report);
+        if self.tabs[i].external != notice {
+            if notice.is_none() {
+                self.clear_disk_preview(i);
+            }
+            self.tabs[i].external = notice;
+            c.notify();
+        }
+    }
+    fn adopt_tab_move(
+        &mut self,
+        i: usize,
+        c: &mut Context<Self>,
+        apply: impl FnOnce(&mut WorkspaceFile) -> io::Result<()>,
+    ) -> io::Result<()> {
+        let tab = &mut self.tabs[i];
+        #[cfg(any(windows, target_os = "macos"))]
+        if let (WorkspaceFile::Pdf(doc), Some(pdf)) = (&mut tab.doc, &tab.pdf) {
+            *doc = pdf.view.read(c).document.clone();
+        }
+        let old = tab.doc.path().to_owned();
+        apply(&mut tab.doc)?;
+        #[cfg(any(windows, target_os = "macos"))]
+        if let WorkspaceFile::Pdf(doc) = &tab.doc {
+            for pdf in tab.pdf.iter().chain(tab.pdf_peer.iter()) {
+                pdf.view.update(c, |v, c| {
+                    v.document = doc.clone();
+                    c.notify();
+                });
+            }
+        }
+        tab.watch = Arc::new(Mutex::new(tab.doc.watch_disk()));
+        tab.external = None;
+        let new = tab.doc.path().to_owned();
+        self.recent_moved(&old, &new, c);
+        self.clear_disk_preview(i);
+        self.status = format!("文档已移至 {}", self.tabs[i].doc.path().display());
+        if let Err(e) = self.checkpoint(i, c) {
+            self.status = format!("已跟随移动，草稿更新失败：{e}");
+        }
+        self.save_session(c);
+        c.notify();
+        Ok(())
+    }
+    pub(super) fn follow_tree_move(&mut self, old: &Path, new: &Path, c: &mut Context<Self>) {
+        if old == new {
+            return;
+        }
+        self.recent_moved(old, new, c);
+        for i in 0..self.tabs.len() {
+            let Ok(relative) = self.tabs[i].doc.path().strip_prefix(old) else {
+                continue;
+            };
+            let dest = if relative.as_os_str().is_empty() {
+                new.to_owned()
+            } else {
+                new.join(relative)
+            };
+            let watch = self.tabs[i].watch.clone();
+            if let Err(e) = self.adopt_tab_move(i, c, |doc| {
+                doc.follow_workspace_move(&watch.lock().unwrap(), &dest)
+            }) {
+                self.status = format!("条目已移动，标签仍保留原路径：{e}");
+            }
+        }
+    }
+    pub(super) fn external_panel(&self, i: usize, c: &Context<Self>) -> Option<Div> {
+        let t = &self.tabs[i];
+        let report = t.external.as_ref()?;
+        let message = if report.moved() {
+            format!("文件已移至 {}", report.location.display())
+        } else {
+            match &report.content {
+                DiskContent::Current => return None,
+                DiskContent::Modified => {
+                    if t.dirty {
+                        "磁盘文件已更新 · 本地修改已保留".into()
+                    } else {
+                        "磁盘文件已更新".into()
+                    }
+                }
+                DiskContent::Missing => "原文件已移除 · 当前标签仍可另存".into(),
+                DiskContent::Unavailable(e) => format!("无法读取磁盘版本 · {e}"),
+            }
+        };
+        let mut panel = div()
+            .px_3()
+            .py_1()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_2()
+            .border_b_1()
+            .border_color(c.theme().border)
+            .child(message);
+        if matches!(report.content, DiskContent::Current | DiskContent::Modified) {
+            let comparing = self
+                .disk_preview
+                .as_ref()
+                .is_some_and(|(w, _)| Arc::ptr_eq(w, &t.watch));
+            panel = panel.child(self.button(
+                "external-compare",
+                if comparing {
+                    "关闭磁盘对照"
+                } else {
+                    "查看磁盘版本"
+                },
+                c,
+                move |s, w, c| {
+                    if comparing {
+                        s.clear_disk_preview(i);
+                        c.notify();
+                    } else {
+                        s.load_disk(i, false, w, c);
+                    }
+                },
+            ));
+            if t.doc.path() == report.location {
+                panel = panel.child(self.button(
+                    "external-reload",
+                    "重新载入",
+                    c,
+                    move |s, w, c| s.load_disk(i, true, w, c),
+                ));
+            }
+        }
+        Some(panel.child(
+            self.button("external-save-copy", "另存本地副本", c, |s, _, c| {
+                s.save(true, c)
+            }),
+        ))
+    }
+    fn load_disk(&mut self, i: usize, replace: bool, w: &mut Window, c: &mut Context<Self>) {
+        let tab = &mut self.tabs[i];
+        if replace && let Err(err) = tab.check_formula_entry(c) {
+            self.status = err.to_string();
+            c.notify();
+            return;
+        }
+        tab.disk_request += 1;
+        let request = tab.disk_request;
+        let edits = tab.local_edits;
+        let owner = tab.watch.clone();
+        let path = tab
+            .external
+            .as_ref()
+            .map(|r| r.location.clone())
+            .unwrap_or_else(|| tab.doc.path().into());
+        if replace
+            && tab.dirty
+            && MessageDialog::new()
+                .set_title("重新载入磁盘版本")
+                .set_description(format!("将用磁盘版本替换 {} 的未保存修改。", name(&path)))
+                .set_buttons(MessageButtons::OkCancel)
+                .show()
+                != MessageDialogResult::Ok
+        {
+            return;
+        }
+        self.status = format!("正在读取磁盘版本 · {}", name(&path));
+        c.notify();
+        let task = c
+            .background_executor()
+            .spawn(async move { WorkspaceFile::open(&path) });
+        c.spawn_in(w, async move |view, c| {
+            let result = task.await;
+            let _ = view.update_in(c, |s, w, c| {
+                let Some(i) = s
+                    .tabs
+                    .iter()
+                    .position(|t| Arc::ptr_eq(&owner, &t.watch) && t.disk_request == request)
+                else {
+                    return;
+                };
+                if replace
+                    && (s.tabs[i].check_formula_entry(c).is_err()
+                        || s.tabs[i].local_edits != edits
+                        || s.tabs[i]
+                            .editor
+                            .update(c, |input, c| input.marked_text_range(w, c).is_some()))
+                {
+                    s.status = "读取期间已有新的编辑，已保留本地版本".into();
+                    c.notify();
+                    return;
+                }
+                let (doc, text) = match result {
+                    Ok(pair) => pair,
+                    Err(e) => {
+                        s.status = format!("磁盘版本读取失败：{e}");
+                        c.notify();
+                        return;
+                    }
+                };
+                let old = &s.tabs[i];
+                let grid = old.grid.as_ref().and_then(|g| g.bookmark(&old.doc));
+                let mut fresh = Self::make_tab(doc, text, None, grid, w, c);
+                #[cfg(any(windows, target_os = "macos"))]
+                if let (Some(previous), Some(next)) = (&old.pdf, &mut fresh.pdf) {
+                    next.page = next.view.update(c, |v, c| {
+                        v.page = previous.page.min(v.document.page_count());
+                        c.notify();
+                        v.page
+                    });
+                }
+                if replace {
+                    if let Some(p) = old.paragraph
+                        && let WorkspaceFile::Word(doc) = &fresh.doc
+                        && doc.read_only_reason().is_none()
+                        && (doc.paragraphs().get(p).is_some_and(|p| p.editable())
+                            || doc.can_style(p))
+                    {
+                        (fresh.editor, fresh._changes) = Self::paragraph_editor(doc, p, w, c);
+                        fresh.paragraph = Some(p);
+                    }
+                    if let Some(draft) = &old.draft
+                        && let Err(e) = DraftStore::remove(draft)
+                    {
+                        s.status = format!("草稿无法清理，已保留本地版本：{e}");
+                        c.notify();
+                        return;
+                    }
+                    let shared = old.has_peer();
+                    #[cfg(any(windows, target_os = "macos"))]
+                    let pdf_views = old.pdf_views(c);
+                    let peer_mark = old
+                        .source_peer
+                        .as_ref()
+                        .and_then(|p| Tab::source_bookmark(p.editor.read(c), p.paragraph));
+                    let peer_grid = old
+                        .source_peer
+                        .as_ref()
+                        .and_then(|p| p.grid.as_ref())
+                        .and_then(|g| g.bookmark(&old.doc));
+                    s.clear_disk_preview(i);
+                    s.tabs[i] = fresh;
+                    if shared {
+                        s.attach_source_peer(i, peer_mark, peer_grid, w, c);
+                        #[cfg(any(windows, target_os = "macos"))]
+                        if let Some(marks) = pdf_views {
+                            s.tabs[i].restore_pdf_views(marks, c);
+                        }
+                    }
+                    s.save_session(c);
+                    s.status = "已重新载入磁盘版本".into();
+                } else {
+                    s.disk_preview = Some((owner, fresh));
+                    s.status = "已打开只读磁盘快照".into();
+                }
+                c.notify();
+            });
+        })
+        .detach();
+    }
+}

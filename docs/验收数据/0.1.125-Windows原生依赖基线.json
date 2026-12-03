@@ -1,0 +1,73 @@
+{
+  "version": "0.1.125",
+  "sha256": {
+    "DocOne-0.1.125-source.zip": "a6b70b243852cbe71557c7e20c125ff5ce3b952c15dc216228b4acd1c284fa4b",
+    "DocOne-0.1.125-aarch64-apple-darwin.pkg": "ddc4c0b8969206db8270e9773b520de3dadee34b43b7d74cc7a8ec0b1dda500e"
+  },
+  "nativeInputs": {
+    "commit": "9eec002df1cd109f8f104cd966a763daf9751489",
+    "tool": {
+      "url": "https://github.com/microsoft/vcpkg-tool/releases/download/2026-09-26/vcpkg.exe",
+      "sha256": "2a4ae1467b9e797964c60c919d057b9e5dc1ec03f4b9632c1150026db25201f2"
+    },
+    "requested": [
+      "pango:x64-windows",
+      "libjpeg-turbo:x64-windows",
+      "cmark-gfm:x64-windows-static-md"
+    ],
+    "portedVersions": {
+      "pango": {
+        "baseline": "1.58.0",
+        "port-version": 0
+      },
+      "libjpeg-turbo": {
+        "baseline": "3.2.0",
+        "port-version": 1
+      },
+      "cmark-gfm": {
+        "baseline": "0.29.0.13",
+        "port-version": 0
+      }
+    },
+    "turbojpegEnabledByDefault": true,
+    "appleSiliconVcpkgDryRun": {
+      "messages": [
+        "Computing installation plan...",
+        "A suitable version of cmake was not found (required v4.4.3).",
+        "Downloading https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3-macos-universal.tar.gz -> cmake-4.4.3-macos-universal.tar.gz",
+        "error: curl operation failed with error code 6 (Couldn't resolve host name).",
+        "error: Not a transient network error, won't retry download from https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3-macos-universal.tar.gz"
+      ],
+      "errors": [
+        "error: curl operation failed with error code 6 (Couldn't resolve host name).",
+        "error: Not a transient network error, won't retry download from https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3-macos-universal.tar.gz"
+      ]
+    },
+    "windowsNativeInstallation": "pending"
+  },
+  "checks": {
+    "msvcX64CoreTestBuild": "passed",
+    "macOS": "macOS 26.2 (25C56), Apple Silicon",
+    "macEngineeringPackageNativeWindow": "passed",
+    "macUpgrade": {
+      "from": "0.1.124",
+      "status": "passed",
+      "originalFiles": 10,
+      "oldProfileFiles": 113
+    },
+    "macRustWorkspace": 358,
+    "pythonTestsFromExtractedSource": {
+      "passed": 44,
+      "skipped": [
+        "Windows SDK 原生打包"
+      ]
+    },
+    "sourceZipEntryCount": 648,
+    "repackedArchiveHashMatches": true
+  },
+  "pending": [
+    "Windows x64 原生准备、MSIX 打包签名、干净系统安装及 Microsoft Office 往返",
+    "双端干净系统的断网验收",
+    "许可定稿、公开签名、公证及渠道授权"
+  ]
+}

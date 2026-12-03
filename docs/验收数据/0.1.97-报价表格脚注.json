@@ -1,0 +1,95 @@
+{
+  "version": "0.1.97",
+  "platform": "macOS Apple Silicon",
+  "package": {
+    "DocOne-0.1.97-aarch64-apple-darwin.pkg": "56be5e8c1e2b6011b4094987393464bf8d47625764c1264269c47f70aeca4110",
+    "DocOne-0.1.97-source.zip": "45bdccfbdc3d909c726329cbd71bf88e98e82419d530ac3df375c13f334cdb6e"
+  },
+  "fixture": {
+    "path": "code/crates/core/tests/fixtures/table-footnotes.docx",
+    "sha256": "d7065cde05d6ba74e81268ddcbfbf1ea9e533fa63e9c376c93a92dc85f3683c6"
+  },
+  "sample": {
+    "path": "docs/验收数据/0.1.97-报价表格脚注.pdf",
+    "sha256": "a3d08c0a06b404e5cb3240bb346faf46316ea812253d9b2bf3614dac034835c4",
+    "pages": 4,
+    "reference_pages": {
+      "¹ 单价": 1,
+      "² 交付期": 1,
+      "³ 查验项目 17": 3,
+      "⁴ 交接项目 08": 2
+    },
+    "signatures_page": 4,
+    "geometry_pt": [
+      {
+        "page": 1,
+        "table_bottom_from_bottom_pt": 64.0,
+        "footnote_top_from_top_pt": [
+          186,
+          203
+        ],
+        "separator_from_bottom_pt": 59.5
+      },
+      {
+        "page": 2,
+        "table_bottom_from_bottom_pt": 59.0,
+        "footnote_top_from_top_pt": [
+          203
+        ],
+        "separator_from_bottom_pt": 42.5
+      },
+      {
+        "page": 3,
+        "table_bottom_from_bottom_pt": 49.0,
+        "footnote_top_from_top_pt": [
+          203
+        ],
+        "separator_from_bottom_pt": 42.5
+      },
+      {
+        "page": 4,
+        "table_bottom_from_bottom_pt": 185.0,
+        "footnote_top_from_top_pt": []
+      }
+    ]
+  },
+  "comparison": {
+    "without_footnotes_pages": 3,
+    "same_source_pre_post_index_fix_render": "4/4 pages identical at 700 px via the core exporter",
+    "independent_pandoc_docx_pages": 1
+  },
+  "verification": {
+    "rust_workspace_with_ignored": 316,
+    "cairo_table_tests": 2,
+    "packaging_python": "28 passed, 1 skipped",
+    "core_clippy": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ],
+    "native_window": "preview next page and export; preview PDF and delivery byte-identical; unchanged DOCX",
+    "pdf_reader": "pypdf 6.21.4 strict read and content-stream traversal, no warnings",
+    "tagged_emoji_table": "4 pages, both xref sections retain the same nonzero free-list head",
+    "source_zip": "CRC and all members checked against workspace",
+    "embedded_dependency_audit": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.97",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "干净 Mac 安装与升级",
+    "Windows x64 原生运行与桌面 Office 往返",
+    "正式许可、签名及发布渠道"
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "version": "0.1.90",
+  "mac_package": {
+    "name": "DocOne-0.1.90-aarch64-apple-darwin.pkg",
+    "sha256": "5033c93ae1142b5b7e3815f81a0f958c1c2a4c1776a93870d0c9dfc731f89d21",
+    "verified": "Apple Silicon，解包后签名完整性与原生 GPUI 进程已验证"
+  },
+  "source_bundle": {
+    "name": "DocOne-0.1.90-source.zip",
+    "files": 599,
+    "bytes": 2345017,
+    "sha256": "a019d769bbc41246bbc8bed1a87c234ef08b8c4a630ab9d8ec96459decfa6f7a",
+    "scope": "工程源码、锁文件、两份本地修改依赖、打包及测试脚本、Demo、构建说明和 PDF 编译样本。未含工具链或依赖缓存。",
+    "rebuild": "在独立解压目录使用本机缓存离线运行工作区测试，并重新生成一致的 ZIP"
+  },
+  "input": {
+    "file": "0.1.89-无缓存回传.xlsx",
+    "before_and_after_sha256": "c079eb09505435727e56b99ddeaeb8172ba6dded4e802da498f2b59a2f67e67b",
+    "cells": {
+      "H2": "=AVERAGEIFS(D2:D6,C2:C6,\"East\",I2:I6,\"Open\")",
+      "H4": "=AVERAGEIF(C2:C6,\"East\",D2)",
+      "H6": "=AVERAGEIFS(D2:D6,C2:C6,\"North\",I2:I6,\"Open\")"
+    },
+    "saved_results": [
+      null,
+      null,
+      null
+    ],
+    "independent_expected": [
+      31.0,
+      31.0,
+      107.0
+    ]
+  },
+  "native": {
+    "selection": [
+      "31",
+      "31",
+      "107"
+    ],
+    "csv_sha256": "cf48d4c86340f3a368ff7f7463f7ed0a5c0c17a18ca151d4c11dce937a2b7349",
+    "pdf_sha256": "c1132f9a9293cd4579a330e0c6b259e9b8919105668d02d5eba5a888668f387a",
+    "pdf_rows": [
+      "Item     Region   Amount         Open amount    Open count       Mean price",
+      "Valve    North             107             93                3                 31",
+      "Bolt     East               3                                                  31",
+      "Sensor   East               9                                                 107",
+      "                                                                              291"
+    ]
+  },
+  "release_measurement": {
+    "open_ms": 8,
+    "first_value_ms_after_open": 54,
+    "same_cell_1000_ms": 0,
+    "csv_ms": 117,
+    "last_result": "40000",
+    "xlsx_bytes": 392007,
+    "verified_rows": 20000,
+    "conditions": "单次 Apple Silicon release 样本；20,000 行逐行相乘，校验全部 CSV 行。1000 次重复读取低于 1 ms 时记 0。"
+  },
+  "tests": {
+    "transferred_mac_workspace": 300,
+    "mac_workbook": 99,
+    "python_packaging": "25 passed, 1 Windows-only skipped",
+    "core_clippy": [
+      "macOS native",
+      "Windows x64 cross"
+    ],
+    "windows_source_inputs": {
+      "target": "x86_64-pc-windows-msvc",
+      "version": "0.1.90",
+      "packages": 430,
+      "registry_archives": 428,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "hexf-parse",
+        "mac",
+        "workspace-hack"
+      ]
+    }
+  },
+  "limits": [
+    "含组合公式的工作表暂不补算缺失缓存；缺少受支持的结果时 CSV 指出地址并停止。",
+    "本机复查未发现可用于干净安装验收的系统镜像或已配置的 Windows Office 桌面。源码验收包尚未在 Windows 原生构建。",
+    "干净 macOS 安装与升级、Windows x64 实机安装及 Office 回传、最终许可、签名及公开发布均待完成。"
+  ]
+}

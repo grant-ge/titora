@@ -1,0 +1,91 @@
+{
+  "version": "0.1.92",
+  "platform": "macOS Apple Silicon",
+  "package": {
+    "sha256": "47ef7e58554a799e762cff655ca0b5a4bcbc1cd826a8edf92f3ac695b8285977",
+    "verification": "PKG 解包，arm64 可执行文件及应用签名完整性检查；LaunchServices 启动包内 GPUI 窗口，原生公式栏录入后保存，独立核对 XLSX、CSV、PDF。"
+  },
+  "sourceZipSha256": "7caf8a7e88b7c3aca2b7528f7aadc4d21fb1b073f4e1d189d7fff20ad0ae3721",
+  "window": {
+    "cells": [
+      "E2",
+      "F2"
+    ],
+    "formulas": [
+      "COUNT(A2:C3)",
+      "COUNTA(A2:C3)"
+    ],
+    "values": [
+      4,
+      6
+    ]
+  },
+  "external": {
+    "range": "报价明细!A1:A1048576",
+    "source": "openpyxl 写入；首行隐藏，最后一行有数值，中间为空的行按稀疏区域读取。",
+    "inputs": "零、文本编号、逻辑值、日期、错误、空白、空串公式、除零公式和数字公式",
+    "beforeAllAndVisible": [
+      [
+        4,
+        9
+      ],
+      [
+        3,
+        8
+      ]
+    ],
+    "afterFillingA6": [
+      [
+        5,
+        10
+      ],
+      [
+        4,
+        9
+      ]
+    ],
+    "undo": [
+      [
+        4,
+        9
+      ],
+      [
+        3,
+        8
+      ]
+    ],
+    "reopen": [
+      [
+        5,
+        10
+      ],
+      [
+        4,
+        9
+      ]
+    ],
+    "originalSha256Unchanged": true,
+    "checks": "按独立单元格类型计算预期值，使用 openpyxl、Python csv 与 Poppler 读回交付件。此样本不代表 1 GB 容量验收。"
+  },
+  "files": {
+    "0.1.92-外部报价.xlsx": "135a298d3a8fad774025ba625ff94de06222ffbc750a22591a149a21f29049a0",
+    "0.1.92-交付统计.xlsx": "690d1194e7b70a84bb15d9166814b2062fc20725aac27e7dd512febf9bf7c3b6",
+    "0.1.92-交付统计.csv": "2744201acf09b279cabd46c855f333929f51780dba2e97ab65fe5cecd13a44e9",
+    "0.1.92-交付统计.pdf": "0e19ed8f0d313bf8c10c1354c3e8e9ef7b8ea1cdac0189fd86c4020a80bc9d08",
+    "0.1.92-报价填写统计.xlsx": "b4eff288eab736627eb555621b5439869b78f8eaa4009a593f8c6cc18343a2e5"
+  },
+  "checks": {
+    "workspaceMac": 302,
+    "workbookMac": 101,
+    "macAndWindowsCoreClippy": "passed",
+    "packagingPython": {
+      "passed": 28,
+      "skipped": 1
+    }
+  },
+  "outstanding": [
+    "干净 Mac 系统安装及升级",
+    "Windows x64 原生构建、安装及 Word/Excel 互操作",
+    "发行许可、签名、公证及渠道授权"
+  ]
+}

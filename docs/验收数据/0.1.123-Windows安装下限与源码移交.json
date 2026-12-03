@@ -1,0 +1,50 @@
+{
+  "version": "0.1.123",
+  "artifactsSha256": {
+    "DocOne-0.1.123-aarch64-apple-darwin.pkg": "5abbc31cc7585f9d773d3b2a2f06586c4b74a63dc8400b0c38083454dc1d04c2",
+    "DocOne-0.1.123-source.zip": "da8949c6c6817cbcbfec7af76fa7d023d8299ff14d62e0fad7fc28b3275f5351"
+  },
+  "macOS": {
+    "environment": "macOS 26.2 (25C56), Apple Silicon",
+    "expandedEngineeringPackageNativeWindow": "passed",
+    "upgradeFromExpandedEngineeringPackage": "0.1.122",
+    "formats": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "upgradeReplay": "passed",
+    "originalFilesChecked": 10,
+    "oldProfileFilesChecked": 113,
+    "rustTestsPassed": 358
+  },
+  "portableSource": {
+    "files": 644,
+    "repackedFromExtractionSha256Matches": true,
+    "pythonPassed": 40,
+    "skipped": [
+      "Windows SDK 原生打包往返"
+    ]
+  },
+  "windows": {
+    "manifestFixture": {
+      "minimumWindowsVersion": "10.0.22631.0",
+      "maxWindowsVersionTested": "10.0.26100.0",
+      "scope": "测试样本，实际支持下限由 Windows 实机验收确定"
+    },
+    "distributionVerification": "脚本测试覆盖清单下限与预期不符、签名前检查及报告字段",
+    "msvcX64CoreClippy": "passed",
+    "msvcX64DesktopCrossCheck": {
+      "status": "stopped at C build",
+      "dependency": "ring 0.17.14",
+      "error": "Windows CRT header assert.h missing on Apple Silicon host"
+    }
+  },
+  "pending": [
+    "Windows x64 原生 MSIX 构建、签名和最低系统实机验证",
+    "Windows Microsoft Office 原生往返与系统安装升级",
+    "双端干净系统的断网和安装验收",
+    "公开发行许可定稿、正式签名、公证与渠道授权"
+  ]
+}

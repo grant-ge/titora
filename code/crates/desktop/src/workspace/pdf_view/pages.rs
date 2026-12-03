@@ -1,0 +1,139 @@
+use super::*;
+
+impl PdfViewer {
+    fn export_assembly(&mut self, c: &mut Context<Self>) {
+        if self.editing.assembly_cancel.is_some() {
+            return;
+        }
+        let range = match self.page_range(c) {
+            Ok(range) => range,
+            Err(err) => {
+                self.message = err.to_string();
+                c.notify();
+                return;
+            }
+        };
+        let stem = self
+            .document
+            .path()
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy();
+        let filename = if self.editing.attachments.is_empty() {
+            format!("{stem}-第{}至{}页.pdf", range.start(), range.end())
+        } else {
+            format!("{stem}-合订本.pdf")
+        };
+        let Some(path) = FileDialog::new()
+            .add_filter("PDF", &["pdf"])
+            .set_directory(self.document.path().parent().unwrap_or(Path::new(".")))
+            .set_file_name(filename)
+            .save_file()
+        else {
+            return;
+        };
+        let doc = self.document.clone();
+        let attachments = self.editing.attachments.clone();
+        let token = Arc::new(AtomicBool::new(false));
+        self.editing.assembly_cancel = Some(token.clone());
+        self.message = "正在生成 PDF…".into();
+        c.notify();
+        let task = c.background_executor().spawn(async move {
+            (
+                doc.export_pages_cancellable(range, &attachments, &path, || {
+                    token.load(Ordering::Relaxed)
+                }),
+                path,
+            )
+        });
+        c.spawn(async move |view, c| {
+            let (result, path) = task.await;
+            let _ = view.update(c, |v, c| {
+                v.editing.assembly_cancel = None;
+                v.message = match result {
+                    Ok(count) => {
+                        c.emit(PdfExported(path.clone()));
+                        format!("已导出 {count} 页到 {}", path.display())
+                    }
+                    Err(err) if err.kind() == io::ErrorKind::Interrupted => err.to_string(),
+                    Err(err) => format!("PDF 导出失败：{err}"),
+                };
+                c.notify();
+            });
+        })
+        .detach();
+    }
+    pub(super) fn assembly_controls(&self, c: &Context<Self>) -> AnyElement {
+        let mut panel = div().flex().flex_col().gap_1();
+        let mut export = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_1()
+            .child("导出当前文件页码")
+            .child(div().w(px(95.)).child(Input::new(&self.text.export_range)))
+            .child(self.action("attach-pdf", "追加 PDF…", c, |v, c| {
+                if let Some(files) = FileDialog::new().add_filter("PDF", &["pdf"]).pick_files() {
+                    v.editing.attachments.extend(files);
+                    c.notify();
+                }
+            }));
+        if let Some(token) = self.editing.assembly_cancel.clone() {
+            export =
+                export.child(self.action("cancel-assembly", "取消导出", c, move |v, c| {
+                    token.store(true, Ordering::Relaxed);
+                    v.message = "正在取消导出…".into();
+                    c.notify();
+                }));
+        } else {
+            export =
+                export.child(self.action("save-assembly", "导出 PDF…", c, Self::export_assembly));
+        }
+        panel = panel.child(export);
+        let mut list = div()
+            .id("pdf-attachments")
+            .max_h(px(110.))
+            .overflow_y_scroll();
+        for (i, path) in self.editing.attachments.iter().enumerate() {
+            let mut row =
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(format!("{}. {}", i + 1, path.display()));
+            for (id, label, to) in [
+                ("attach-up", "上移", i.checked_sub(1)),
+                (
+                    "attach-down",
+                    "下移",
+                    (i + 1 < self.editing.attachments.len()).then_some(i + 1),
+                ),
+            ] {
+                if let Some(to) = to {
+                    row = row.child(div().id((id, i)).cursor_pointer().child(label).on_click(
+                        c.listener(move |v, _, _, c| {
+                            if i < v.editing.attachments.len() && to < v.editing.attachments.len() {
+                                v.editing.attachments.swap(i, to);
+                                c.notify();
+                            }
+                        }),
+                    ));
+                }
+            }
+            row = row.child(
+                div()
+                    .id(("detach-pdf", i))
+                    .cursor_pointer()
+                    .child("移除")
+                    .on_click(c.listener(move |v, _, _, c| {
+                        if i < v.editing.attachments.len() {
+                            v.editing.attachments.remove(i);
+                            c.notify();
+                        }
+                    })),
+            );
+            list = list.child(row);
+        }
+        panel.child(list).into_any_element()
+    }
+}

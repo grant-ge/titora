@@ -1,0 +1,158 @@
+{
+  "version": "0.1.109",
+  "platform": "macOS Apple Silicon，在从 pkg 展开的原生应用窗口执行。",
+  "tableSort": {
+    "descending": [
+      [
+        "Pipe",
+        "9",
+        "135"
+      ],
+      [
+        "Cable",
+        "6",
+        "90"
+      ]
+    ],
+    "ascending": [
+      [
+        "Cable",
+        "6",
+        "90"
+      ],
+      [
+        "Pipe",
+        "9",
+        "135"
+      ]
+    ],
+    "hidden": [
+      2,
+      4,
+      6,
+      10
+    ],
+    "subtotal": 225,
+    "styledAmount": true,
+    "pdfTextChecked": true
+  },
+  "ordinaryFormulaSortWindow": true,
+  "largeFilteredQuote": {
+    "rows": 16000,
+    "visible": 8000,
+    "moved": 7999,
+    "sortMs": [
+      492,
+      551,
+      581
+    ],
+    "originalSha256": "bc0f7eff257b1fddc05fa0641105b4b2414ff524bee81d2705b6679e4233a7b5",
+    "checkedAllRecords": true,
+    "marked": 2286
+  },
+  "externalRoundtrip": {
+    "reader": "3.1.5",
+    "pdfColorSamples": {
+      "西区数量升序": {
+        "135.00": {
+          "x": 203,
+          "y": 116,
+          "pixel": [
+            255,
+            242,
+            204
+          ]
+        },
+        "90": {
+          "x": 227,
+          "y": 97,
+          "pixel": [
+            255,
+            255,
+            255
+          ]
+        }
+      },
+      "西区数量降序": {
+        "135.00": {
+          "x": 203,
+          "y": 97,
+          "pixel": [
+            255,
+            242,
+            204
+          ]
+        },
+        "90": {
+          "x": 227,
+          "y": 116,
+          "pixel": [
+            255,
+            255,
+            255
+          ]
+        }
+      }
+    },
+    "externalEdit": {
+      "cell": "D3",
+      "value": 150.25,
+      "ascendingPosition": "D5",
+      "subtotal": 240.25,
+      "unchangedInputSha256": "55668e2929577721233b6f32bd0f7748be89a77c923b2cbe20311f14139e2092"
+    }
+  },
+  "checks": {
+    "macWorkspace": 343,
+    "additionalLegacyDraftRegression": 1,
+    "macCairoWorkbook": 117,
+    "windowsX64CoreClippy": true,
+    "pythonPassed": 29,
+    "pythonWindowsOnlySkipped": 1
+  },
+  "upgrade": {
+    "from": "0.1.108",
+    "to": "0.1.109",
+    "drafts": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "originalsVerified": 10,
+    "scope": "展开的两版应用共用验收配置。系统安装升级待验收。"
+  },
+  "package": {
+    "DocOne-0.1.109-aarch64-apple-darwin.pkg": "e2d5fff6ecacc379039a97c6e8f52c135692eb4311f60a2ce49bf06c820d9de4",
+    "DocOne-0.1.109-source.zip": "82f1a7afb468a82588d27ea8137d3827202756499d82e8dcd7ecf99c7f8fe2bf",
+    "sourceFilesCompared": 624,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.109",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "files": {
+    "0.1.109-西区数量降序.xlsx": "4842f2803fc04fbdce2813e4307a5a50613f34d0fdf4eec7623956bc5918ba43",
+    "0.1.109-西区数量降序.pdf": "37cfff9fd066189c05a8a4c3782347c6594ef9c01fa1edae216827953f001792",
+    "0.1.109-回传报价.xlsx": "c1ee1602c206c288204e651b63dc69e062a7c27b9de141bddd8adcbde111b0c1"
+  },
+  "undoSubtotal": "外部样本没有保存 H8 公式缓存。完整撤销后另存保留原件的空缓存；排序态写入重算小计 225。",
+  "nextCase": "网格能显示 135.00；网格绘制仍只读取文字、数值、选区和提示，需接入工作簿明确指定的底色和字色，并保留选区辨识。",
+  "pending": [
+    "干净 Mac 和 Windows x64 安装升级",
+    "Windows 桌面 Excel 和 Word 往返",
+    "许可定稿、签名和渠道授权"
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "version": "0.1.79",
+  "host": "macOS Apple Silicon",
+  "package": {
+    "file": "DocOne-0.1.79-aarch64-apple-darwin.pkg",
+    "bytes": 12601787,
+    "sha256": "f058c707eae3d898443380a12a298d36f374c783426c39c5c80b20e0807f004d",
+    "signature": "ad hoc application; engineering package"
+  },
+  "workspace_tests": 291,
+  "cairo_selected_tests": 172,
+  "pdfium_selected_tests": {
+    "quartz": 12,
+    "cairo": 12
+  },
+  "packaging_tests": {
+    "passed": 21,
+    "windows_only_skipped": 1
+  },
+  "mac_notices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.79",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "quartz_packaged": {
+    "mixed": {
+      "pages": 2,
+      "pdf_sha256": "fbd4bc711879aabfeed299a863343be54bd1beb1f25ce042c884566bb8d92cc6",
+      "source_sha256": "44b4e5554aa2de3b41570493fc3323ee959a269d0898a81c47ce18509b7f4f35",
+      "verified_text": "采购合同1.交付设备2.核对数量前📦📦后🏳️‍🌈✅👍🏽甲🇨🇳乙❤️终已核验收方签收签署人:甲方签章",
+      "markdown_assets": 2,
+      "pdfkit_boxes_page1_pt": {
+        "📦": [
+          [
+            84.0,
+            628.32,
+            12.0,
+            16.8
+          ],
+          [
+            100.0,
+            628.32,
+            12.0,
+            16.8
+          ]
+        ],
+        "🏳️‍🌈": [
+          [
+            128.0,
+            628.32,
+            16.0,
+            16.8
+          ]
+        ],
+        "👍🏽": [
+          [
+            160.0,
+            628.32,
+            16.0,
+            16.8
+          ]
+        ],
+        "🇨🇳": [
+          [
+            188.0,
+            628.32,
+            16.0,
+            16.8
+          ]
+        ],
+        "❤️": [
+          [
+            216.0,
+            628.32,
+            16.0,
+            16.8
+          ]
+        ]
+      }
+    },
+    "variants": {
+      "pages": 2,
+      "pdf_sha256": "5226c311a03798bd062233e592f56d77be3b04938a86790cd4f82064de8a03d6",
+      "source_sha256": "ab9cc81d7579c2c602e654d1963720c56a3fdfbc42678b9039ec2b511cd747cf",
+      "verified_text": "采购合同1.交付设备2.核对数量甲❤❤️乙☀☀️丙1️⃣✅终已核验收方签收签署人:甲方签章",
+      "markdown_assets": 2,
+      "pdfkit_boxes_page1_pt": {
+        "1️⃣": [
+          [
+            162.92,
+            628.32,
+            16.0,
+            16.8
+          ]
+        ],
+        "❤️": [
+          [
+            94.92,
+            628.32,
+            16.0,
+            16.8
+          ]
+        ],
+        "☀️": [
+          [
+            134.92,
+            628.32,
+            16.0,
+            16.8
+          ]
+        ]
+      }
+    },
+    "raster": {
+      "dpi": 180,
+      "reference": "0.1.78 packaged app",
+      "size_px": [
+        1530,
+        1980
+      ],
+      "changed_bounds_px": [
+        320,
+        368,
+        578,
+        408
+      ]
+    }
+  },
+  "wide_contract": {
+    "pages": 334,
+    "signature_page": 333,
+    "image_references": 35,
+    "markdown_assets": 34,
+    "max_pdf_pixel_delta": 1,
+    "signature_frames_pt": [
+      [
+        124,
+        230,
+        18,
+        9
+      ],
+      [
+        202,
+        230,
+        18,
+        9
+      ]
+    ],
+    "first_frame_pt": [
+      72,
+      106,
+      468,
+      234
+    ],
+    "max_channel_mean_error": [
+      14.45,
+      5.33
+    ],
+    "source_sha256": "10704e33daa1a84cdec4ce71dcd8c8fcf23b1c193800d4c438592e2bc808c40f",
+    "pdf_sha256": "d359142e4b227109eaf9ebabfc37dfb748efd71638eeb2de7de491980e40da51",
+    "markdown_sha256": "f2bca27316f8809a4248e1c810692d908996ae618c6ddd332a7ad9f43ff756ae"
+  },
+  "wide_reopened_during_print": true,
+  "cairo_variant": {
+    "diff_bounds": null,
+    "diff_pixels": 0,
+    "size": [
+      1530,
+      1980
+    ],
+    "readback_modes": [
+      "-layout",
+      "-raw"
+    ]
+  },
+  "bidi_diagnostic": {
+    "Quartz": {
+      "PDFium_bounded_final_line": "A👩‍💻B 已核验收方 签收 גד🟽אב",
+      "PDFKit_match": "1\n👍🏽 256.74 628.32 16.00 16.80",
+      "Poppler_layout": "A👩‍💻B     已核验收方   签收 ‫אב👍🏽גד‬"
+    },
+    "Cairo": {
+      "PDFium_bounded_final_line": "A👩‍💻B 已核验收方 签收 דג 🁍 בא",
+      "PDFKit_match": "0",
+      "Poppler_layout": "A👩‍💻B   已核验收方   签收 ‫אב🏽👍גד‬"
+    }
+  },
+  "scale_single_run": [
+    {
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 1502,
+      "longest_poll_gap_ms": null,
+      "open_ms": 35,
+      "pages": 993,
+      "pdf_bytes": 7616748,
+      "source_bytes": 6361592,
+      "source_sha256": "cae68205cb74ac12bde59bd3765157b4634cc74cea02ba4355c24c72424aa1ce",
+      "pdf_sha256": "0c8229cd9c9674489c776096d7dd59f3b4785eba9753b8ad5d29a21b59f2b2aa",
+      "verified_characters": 590736,
+      "peak_resident_bytes": 123781120,
+      "image_references": 11
+    },
+    {
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 3214,
+      "longest_poll_gap_ms": null,
+      "open_ms": 214,
+      "pages": 993,
+      "pdf_bytes": 76875143,
+      "source_bytes": 75670725,
+      "source_sha256": "197acd56f759f8a46e468282d719a9ae52e35b28d5fe5f7d9e68f7e063e744df",
+      "pdf_sha256": "5356d3c0d993074655e587590aaaaecef5a76fac909d082a6e5fb14a9e4319f8",
+      "verified_characters": 590736,
+      "peak_resident_bytes": 195411968,
+      "image_references": 99
+    }
+  ],
+  "windows_verification": "x64 core and test targets cross-checked; no Windows native execution"
+}

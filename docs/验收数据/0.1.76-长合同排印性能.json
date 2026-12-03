@@ -1,0 +1,55 @@
+{
+  "version": "0.1.76",
+  "target": "aarch64-apple-darwin",
+  "source_bytes": 25232481,
+  "source_sha256": "10704e33daa1a84cdec4ce71dcd8c8fcf23b1c193800d4c438592e2bc808c40f",
+  "scope": "Apple Silicon release 核心排印进程，逐个启动，含打开文档；取消后在同一冻结版本上重试。每组单次观测。",
+  "measurement": "macOS wait4 子进程 ru_maxrss（字节）；按打印作业开始后的单调时钟发出取消。排印时间不含打开文件。",
+  "content_check": "四份 PDF 的页数与去除空白后的 Poppler 正文均与 0.1.76 工程包的长合同输出一致。",
+  "runs": [
+    {
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 1097,
+      "longest_poll_gap_ms": null,
+      "open_ms": 33,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "mode": "full",
+      "peak_resident_bytes": 115965952
+    },
+    {
+      "cancel_after_ms": 20,
+      "cancel_lag_ms": 1,
+      "export_ms": 1104,
+      "longest_poll_gap_ms": 20,
+      "open_ms": 76,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "mode": "early",
+      "peak_resident_bytes": 117768192
+    },
+    {
+      "cancel_after_ms": 120,
+      "cancel_lag_ms": 1027,
+      "export_ms": 1053,
+      "longest_poll_gap_ms": 1072,
+      "open_ms": 107,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "mode": "middle",
+      "peak_resident_bytes": 127303680
+    },
+    {
+      "cancel_after_ms": 600,
+      "cancel_lag_ms": 503,
+      "export_ms": 1032,
+      "longest_poll_gap_ms": 1025,
+      "open_ms": 69,
+      "pages": 334,
+      "pdf_bytes": 25676197,
+      "mode": "late",
+      "peak_resident_bytes": 133824512
+    }
+  ]
+}

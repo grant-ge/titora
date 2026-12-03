@@ -1,0 +1,91 @@
+{
+  "block 0.1.6": {
+    "checksum": "0d8c1fef690941d3e7788d328517591fecc684c084084702d6ff1641e993699a",
+    "tree": "https://github.com/SSheldon/rust-block/tree/47178790cfc9d4a8b092051d8b413b78bd31254a",
+    "git_blobs": {
+      "Cargo.toml": "f414e7ef2458b35fd72cebc3014ab4a977808aa3",
+      "src/lib.rs": "b9c5d1d77479727e0c5fa3ddbe018e060684f8f9",
+      "src/test_utils.rs": "940a3d22720618ca42752f890a00fd2b9ce8d2ee"
+    },
+    "context": "0.1.6 标签的 Cargo 清单和全部 Rust 源文件与发布归档一致。"
+  },
+  "hexf-parse 0.2.1": {
+    "checksum": "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df",
+    "tree": "https://github.com/lifthrasiir/hexf/tree/4225763d744183d720f575ae96d04161b4d08ea0/parse",
+    "git_blobs": {
+      "Cargo.toml.orig": "2833f557b25322ab20cc78254e057f132c6e6a0e",
+      "src/lib.rs": "60439bb5beadd6823330d0293cc3d74e2790171f"
+    },
+    "context": "发布归档记录了该提交，parse 子目录的清单和解析器源码逐字节匹配。该子包声明 CC0-1.0。"
+  },
+  "leak 0.1.2": {
+    "checksum": "bd100e01f1154f2908dfa7d02219aeab25d0b9c7fa955164192e3245255a0c73",
+    "tree": "https://github.com/jmesmon/leak/tree/024bd1ccfa33aea1eff0026b0d8b676874b5e3d2",
+    "git_blobs": {
+      "Cargo.toml": "c43b69f42fd45c3f355367213b536cb8449bb1e0",
+      "src/lib.rs": "c424d425e79a65f278cd1f88c6eafcf016d999c8"
+    },
+    "context": "上游清单及发布归档内的 Rust 源文件一致；清单列有作者及 Apache-2.0 OR MIT 声明。"
+  },
+  "leaky-cow 0.1.1": {
+    "checksum": "40a8225d44241fd324a8af2806ba635fc7c8a7e9a7de4d5cf3ef54e71f5926fc",
+    "tree": "https://github.com/notriddle/rust-leaky-cow/tree/88f4a8cd01ffc634d9f7642b97eb764a8dcd3760",
+    "git_blobs": {
+      "Cargo.toml": "8d8a989720eab486fd36b9f71ceaa675191d1cae",
+      "src/lib.rs": "24618d074763c148d0936d28d93f309d4bfa0763"
+    },
+    "context": "上游 0.1.1 清单和库源码与发布归档一致。"
+  },
+  "mac 0.1.1": {
+    "checksum": "c41e0c4fef86961ac6d6f8a82609f55f31b05e4fce149ac5710e439df7619ba4",
+    "tree": "https://github.com/reem/rust-mac/tree/66afc663b68a65633ea165c742b5a9c6734581c2",
+    "git_blobs": {
+      "Cargo.toml": "ff284cd96553dc6b4d1ec7f4e0e5a7066ce930ba",
+      "README.md": "8669166f6ef2b0c7029cb2d5ba042ac885e20081",
+      "src/cfg.rs": "3dbb8fbe0d7ad4906a94e724201f42e2700bb928",
+      "src/format.rs": "8d4c8bb09f1021a60f31899ad862887272ff36fd",
+      "src/inspect.rs": "4fd8ce2ce02e3eef2eeadfc5bdf8231acbc060a5",
+      "src/lib.rs": "9287f32bb6296c35a5e5ed960598b9c1b7d4d3ce",
+      "src/matches.rs": "a788fe478c810d6b6558789cf2a98fda9802e8ee",
+      "src/mem.rs": "49cf5f1b13eb3066086fe7bc7da1b45b92163fad",
+      "src/syntax_ext.rs": "ab7e82bb2ca0a75178e21005472c20e5d14ae2eb",
+      "src/test.rs": "1e9858c27c379da38a4bd6a85e21386545696833"
+    },
+    "context": "0.1.1 发布提交的清单、作者 README 和全部 Rust 源文件与归档一致。README 和清单均列有 MIT/Apache-2.0。"
+  },
+  "malloc_buf 0.0.6": {
+    "checksum": "62bb907fe88d54d8d9ce32a3cceab4218ed2f6b7d35617cafe9adf84e43919cb",
+    "tree": "https://github.com/SSheldon/malloc_buf/tree/230861bf873ec72a644ae5a1b39fdf0b3a1ce654",
+    "git_blobs": {
+      "Cargo.toml": "cfb0c082d87488dc110624a324636deeac8e2677",
+      "src/lib.rs": "24066b69d418d50a507fb91c0db3d4f607590680"
+    },
+    "context": "0.0.6 清单及源码与发布归档一致。该版本声明 MIT；独立 LICENSE 于后续 1.0.0 源码变更后加入。"
+  },
+  "pathfinder_geometry 0.5.1": {
+    "checksum": "0b7b7e7b4ea703700ce73ebf128e1450eb69c3a8329199ffbfb9b2a0418e5ad3",
+    "tree": "https://github.com/servo/pathfinder/tree/1cd5966d3d7c3d395b6886d1ed63eb7b306f9be3/geometry",
+    "git_blobs": {
+      "Cargo.toml.orig": "1ed81d50a19eb75e0d2ff9e89fa2fd9e523bb730",
+      "src/angle.rs": "1fa9e09eea9efc913a39b590ecce7dc5cb54ecfb",
+      "src/lib.rs": "59d04061f456c98cd3958bc8a911092d6aea5e38",
+      "src/line_segment.rs": "2cc06be3070e0ab0e1077348bc23f47de5480db5",
+      "src/rect.rs": "858c27123f6ddafdb807ddb917fbccd36e206346",
+      "src/transform2d.rs": "8b1398523ed667e703895755d1f117ba2babb54b",
+      "src/transform3d.rs": "94d36485784e32f401df80e107829d031d205242",
+      "src/unit_vector.rs": "5a36d1d1f3159ac31e7e51407145103ef564e252",
+      "src/util.rs": "1add973be9438bc211d93e26cfd9f221dbfcd29f",
+      "src/vector.rs": "cd2c28cf08332a93fcde8841e2a6be6160941d28"
+    },
+    "context": "发布当天的上游快照含相同的原始 Cargo 清单和全部九个 Rust 文件，并附两份许可原文。"
+  },
+  "workspace-hack 0.1.0": {
+    "checksum": "beffa227304dbaea3ad6a06ac674f9bc83a3dec3b7f63eeb442de37e7cb6bb01",
+    "tree": "https://github.com/guppy-rs/guppy/tree/fcbf90fc68cdcf84fdc6edaf2dc2adc2ff7f2b7b/workspace-hack",
+    "git_blobs": {
+      "README.md": "cb3b7c35ee1a0d8212aa751b2a345ff6a81d2f3c",
+      "src/lib.rs": "22489f632bdc1d52c2de57686c95b5081fce706b"
+    },
+    "context": "发布当天的提交与归档中的 README、占位库源码一致。发布清单声明 CC0-1.0 且无依赖；开发工作区清单另含依赖。"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "version": "0.1.90",
+  "host": {
+    "macOS": "26.2",
+    "arch": "arm64"
+  },
+  "pkgSha256": "5033c93ae1142b5b7e3815f81a0f958c1c2a4c1776a93870d0c9dfc731f89d21",
+  "packageComparison": {
+    "method": "pkgbuild 产物的 Bom 文件清单、签名后的构建目录与 pkgutil --expand-full 的载荷逐文件核对",
+    "regularFiles": 327,
+    "executableSha256": "12011c44185cb7d6a461a0ad72c0679c9a0d32abf4a363243be9553f1be00140"
+  },
+  "toolingZip": {
+    "path": "code/target/candidates/mac-install-review/DocOne-0.1.90-source.zip",
+    "sha256": "6e6fab85443f0c141b5ef399ff3d5d37cf3fbdbaf9e46ec8c8355e7a844739ed",
+    "entries": 599
+  },
+  "tests": {
+    "workspace": {
+      "passed": 28,
+      "skipped": 1
+    },
+    "extractedToolingZip": {
+      "passed": 27,
+      "skipped": 2
+    }
+  },
+  "installedMac": {
+    "status": "failed",
+    "package": "code/target/candidates/DocOne-0.1.90-aarch64-apple-darwin.pkg",
+    "sha256": "5033c93ae1142b5b7e3815f81a0f958c1c2a4c1776a93870d0c9dfc731f89d21",
+    "macOS": "26.2",
+    "architecture": "arm64",
+    "installedApp": "/Applications/DocOne.app",
+    "stage": "system receipt",
+    "version": "0.1.90",
+    "error": "Command '('/usr/sbin/pkgutil', '--volume', '/', '--pkg-info-plist', 'local.docone.desktop.pkg')' returned non-zero exit status 1."
+  },
+  "installationEvidence": "本机系统卷无 DocOne 安装收据。对展开的候选包单独尝试图形启动时本会话 LaunchServices 返回 -10827。本轮未执行真实安装、图形交付或旧版到新版升级。"
+}

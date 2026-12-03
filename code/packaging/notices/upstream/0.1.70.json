@@ -1,0 +1,14 @@
+[
+  {
+    "repository": "servo/pathfinder",
+    "revision": "1cd5966d3d7c3d395b6886d1ed63eb7b306f9be3",
+    "context": "同日上游快照中的 geometry/Cargo.toml 和 src/ 全部文件与 0.5.1 归档匹配，两份许可文件均按该快照核对。",
+    "packages": {
+      "pathfinder_geometry 0.5.1": "0b7b7e7b4ea703700ce73ebf128e1450eb69c3a8329199ffbfb9b2a0418e5ad3"
+    },
+    "files": {
+      "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "LICENSE-MIT": "0621878e61f0d0fda054bcbe02df75192c28bde1ecc8289cbd86aeba2dd72720"
+    }
+  }
+]

@@ -1,0 +1,290 @@
+{
+  "version": "0.1.74",
+  "platform": "macOS 26.2 arm64",
+  "window": "1140 × 760",
+  "display_session": "locked; GPUI draw",
+  "package_sha256": "31dae846f47cae10bb2f21cec899295f915afb5cc16e28462e784e814acaa606",
+  "runs": [
+    {
+      "sample": "wide.docx",
+      "source_sha256": "dabf75e57a2c847e62f2e334111560de9df644e5009acfc438dfb8488a05b417",
+      "file_bytes": 25231222,
+      "edit": {
+        "paragraph": 4839,
+        "steps": [
+          {
+            "stage": "open",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 612.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 132530176
+          },
+          {
+            "stage": "replace",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 620.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 133677056
+          },
+          {
+            "stage": "undo",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 612.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 134299648
+          },
+          {
+            "stage": "redo",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 620.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 134348800
+          },
+          {
+            "stage": "save",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 620.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 135397376
+          }
+        ],
+        "first_photo": {
+          "original_width_px": 1200.0,
+          "drawn_width_px": 385.5,
+          "drawn_height_px": 193.0,
+          "viewport_width_px": 385.5,
+          "live_bitmaps": 1
+        },
+        "after_scroll_live_bitmaps": 0,
+        "after_close_live_bitmaps": 0
+      },
+      "reopen": {
+        "paragraph": 4839,
+        "steps": [
+          {
+            "stage": "open",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 612.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 134545408
+          }
+        ],
+        "first_photo": {
+          "original_width_px": 1200.0,
+          "drawn_width_px": 385.5,
+          "drawn_height_px": 193.0,
+          "viewport_width_px": 385.5,
+          "live_bitmaps": 1
+        },
+        "after_scroll_live_bitmaps": 0,
+        "after_close_live_bitmaps": 0
+      }
+    },
+    {
+      "sample": "wide.docx",
+      "source_sha256": "dabf75e57a2c847e62f2e334111560de9df644e5009acfc438dfb8488a05b417",
+      "file_bytes": 25231222,
+      "edit": {
+        "paragraph": 4839,
+        "steps": [
+          {
+            "stage": "open",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 612.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 132497408
+          },
+          {
+            "stage": "replace",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 620.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 133677056
+          },
+          {
+            "stage": "undo",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 612.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 134299648
+          },
+          {
+            "stage": "redo",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 620.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 134348800
+          },
+          {
+            "stage": "save",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 620.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 135282688
+          }
+        ],
+        "first_photo": {
+          "original_width_px": 1200.0,
+          "drawn_width_px": 385.5,
+          "drawn_height_px": 193.0,
+          "viewport_width_px": 385.5,
+          "live_bitmaps": 1
+        },
+        "after_scroll_live_bitmaps": 0,
+        "after_close_live_bitmaps": 0
+      },
+      "reopen": {
+        "paragraph": 4839,
+        "steps": [
+          {
+            "stage": "open",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 612.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 133857280
+          }
+        ],
+        "first_photo": {
+          "original_width_px": 1200.0,
+          "drawn_width_px": 385.5,
+          "drawn_height_px": 193.0,
+          "viewport_width_px": 385.5,
+          "live_bitmaps": 1
+        },
+        "after_scroll_live_bitmaps": 0,
+        "after_close_live_bitmaps": 0
+      }
+    },
+    {
+      "sample": "shared-pictures.docx",
+      "source_sha256": "6d07fef7630fae6de693a4a34a5087af933a6c26b676d1275912b1c58bada799",
+      "file_bytes": 10689,
+      "edit": {
+        "paragraph": 3,
+        "steps": [
+          {
+            "stage": "open",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 118325248
+          },
+          {
+            "stage": "replace",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 318.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 119439360
+          },
+          {
+            "stage": "undo",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 119668736
+          },
+          {
+            "stage": "redo",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 318.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 119783424
+          },
+          {
+            "stage": "save",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 318.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 119947264
+          }
+        ],
+        "after_close_live_bitmaps": 0
+      },
+      "reopen": {
+        "paragraph": 3,
+        "steps": [
+          {
+            "stage": "open",
+            "shared_bitmap": false,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 118931456
+          }
+        ],
+        "after_close_live_bitmaps": 0
+      }
+    }
+  ]
+}

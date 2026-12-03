@@ -1,0 +1,590 @@
+{
+  "version": "0.1.115",
+  "scope": "Apple Silicon，原生验证从展开的工程包启动。",
+  "repeatSearch": {
+    "method": "同一机器，两版优化构建，各三轮，交替先后。每轮从新的工作区内存缓存开始，连续三次查询，文件名扫描就绪后计时。文件系统缓存未清空。",
+    "layout": {
+      "shared": "沿用 0.1.114 的 4,108 路径样本，4,096 份归档共享同一硬链接内容。",
+      "independent": "4,096 份独立中文库存记录（各有不同编号和 128 行库存明细）及 12 份在审合同。完整读取为 33,135,772 字节。"
+    },
+    "runs": {
+      "shared": [
+        {
+          "run": 1,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 322671
+        },
+        {
+          "run": 1,
+          "version": "0.1.114",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 310350
+        },
+        {
+          "run": 1,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 308362
+        },
+        {
+          "run": 1,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 184342,
+          "filtered": 4095,
+          "bodyBytes": 33002,
+          "cachedVersions": 13,
+          "estimatedBytes": 3024
+        },
+        {
+          "run": 1,
+          "version": "0.1.115",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 184281,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 13,
+          "estimatedBytes": 3024
+        },
+        {
+          "run": 1,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 184741,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 13,
+          "estimatedBytes": 3024
+        },
+        {
+          "run": 2,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 184842,
+          "filtered": 4095,
+          "bodyBytes": 33002,
+          "cachedVersions": 13,
+          "estimatedBytes": 3024
+        },
+        {
+          "run": 2,
+          "version": "0.1.115",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 184399,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 13,
+          "estimatedBytes": 3024
+        },
+        {
+          "run": 2,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 186209,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 13,
+          "estimatedBytes": 3024
+        },
+        {
+          "run": 2,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 309083
+        },
+        {
+          "run": 2,
+          "version": "0.1.114",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 307325
+        },
+        {
+          "run": 2,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 308730
+        },
+        {
+          "run": 3,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 314015
+        },
+        {
+          "run": 3,
+          "version": "0.1.114",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 309221
+        },
+        {
+          "run": 3,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 309849
+        },
+        {
+          "run": 3,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 184500,
+          "filtered": 4095,
+          "bodyBytes": 33002,
+          "cachedVersions": 13,
+          "estimatedBytes": 3024
+        },
+        {
+          "run": 3,
+          "version": "0.1.115",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 184844,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 13,
+          "estimatedBytes": 3024
+        },
+        {
+          "run": 3,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 183652,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 13,
+          "estimatedBytes": 3024
+        }
+      ],
+      "independent": [
+        {
+          "run": 1,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 714728
+        },
+        {
+          "run": 1,
+          "version": "0.1.114",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 192007
+        },
+        {
+          "run": 1,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 212385
+        },
+        {
+          "run": 1,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 265904,
+          "filtered": 0,
+          "bodyBytes": 33135772,
+          "cachedVersions": 4108,
+          "estimatedBytes": 1551312
+        },
+        {
+          "run": 1,
+          "version": "0.1.115",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 103243,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 4108,
+          "estimatedBytes": 1551312
+        },
+        {
+          "run": 1,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 103371,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 4108,
+          "estimatedBytes": 1551312
+        },
+        {
+          "run": 2,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 269422,
+          "filtered": 0,
+          "bodyBytes": 33135772,
+          "cachedVersions": 4108,
+          "estimatedBytes": 1551312
+        },
+        {
+          "run": 2,
+          "version": "0.1.115",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 102439,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 4108,
+          "estimatedBytes": 1551312
+        },
+        {
+          "run": 2,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 103543,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 4108,
+          "estimatedBytes": 1551312
+        },
+        {
+          "run": 2,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 212499
+        },
+        {
+          "run": 2,
+          "version": "0.1.114",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 193736
+        },
+        {
+          "run": 2,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 211317
+        },
+        {
+          "run": 3,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 211675
+        },
+        {
+          "run": 3,
+          "version": "0.1.114",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 192690
+        },
+        {
+          "run": 3,
+          "version": "0.1.114",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 214195
+        },
+        {
+          "run": 3,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 1,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 262260,
+          "filtered": 0,
+          "bodyBytes": 33135772,
+          "cachedVersions": 4108,
+          "estimatedBytes": 1551312
+        },
+        {
+          "run": 3,
+          "version": "0.1.115",
+          "query": "合同编号",
+          "phase": 2,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 102447,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 4108,
+          "estimatedBytes": 1551312
+        },
+        {
+          "run": 3,
+          "version": "0.1.115",
+          "query": "在审合同编号",
+          "phase": 3,
+          "paths": 4108,
+          "hits": 12,
+          "microseconds": 103256,
+          "filtered": 4096,
+          "bodyBytes": 242,
+          "cachedVersions": 4108,
+          "estimatedBytes": 1551312
+        }
+      ]
+    }
+  },
+  "settingsPanel": [
+    {
+      "step": 1,
+      "files": 4108,
+      "directories": 3,
+      "candidates": 4108,
+      "catalogBytes": 1085204,
+      "snapshotBytes": 0,
+      "markdownVersions": 0,
+      "markdownCacheEstimatedBytes": 0
+    },
+    {
+      "step": 3,
+      "files": 4108,
+      "directories": 3,
+      "candidates": 12,
+      "catalogBytes": 1085204,
+      "snapshotBytes": 0,
+      "markdownVersions": 0,
+      "markdownCacheEstimatedBytes": 0
+    },
+    {
+      "step": 5,
+      "files": 4110,
+      "directories": 4,
+      "candidates": 13,
+      "catalogBytes": 1085985,
+      "snapshotBytes": 0,
+      "markdownVersions": 0,
+      "markdownCacheEstimatedBytes": 0
+    },
+    {
+      "step": 7,
+      "files": 4108,
+      "directories": 3,
+      "candidates": 12,
+      "catalogBytes": 1085204,
+      "snapshotBytes": 0,
+      "markdownVersions": 0,
+      "markdownCacheEstimatedBytes": 0
+    },
+    {
+      "step": 13,
+      "files": 4108,
+      "directories": 3,
+      "candidates": 12,
+      "catalogBytes": 1085204,
+      "snapshotBytes": 74934,
+      "markdownVersions": 11,
+      "markdownCacheEstimatedBytes": 3024
+    },
+    {
+      "step": 17,
+      "files": 4108,
+      "directories": 3,
+      "candidates": 12,
+      "catalogBytes": 1085204,
+      "snapshotBytes": 0,
+      "markdownVersions": 11,
+      "markdownCacheEstimatedBytes": 3024
+    },
+    {
+      "step": 19,
+      "files": 4108,
+      "directories": 3,
+      "candidates": 12,
+      "catalogBytes": 1085204,
+      "snapshotBytes": 0,
+      "markdownVersions": 0,
+      "markdownCacheEstimatedBytes": 0
+    },
+    {
+      "step": 21,
+      "files": 2,
+      "directories": 1,
+      "candidates": 1,
+      "catalogBytes": 684,
+      "snapshotBytes": 0,
+      "markdownVersions": 0,
+      "markdownCacheEstimatedBytes": 0
+    }
+  ],
+  "correctness": {
+    "disk": "逐项比对改写、等长且恢复修改时间、替换、无效 UTF-8、BOM/CRLF 和多字节坐标。",
+    "workingCopy": "未保存的 Markdown 优先于已缓存正文。在原生窗口搜索并跳转到四种格式，保留未保存的选择与原件内容。",
+    "clear": "清除前已取得的旧搜索控制器无法回填缓存。另在原生窗口用键盘清除 11 个版本，排除归档的候选数仍为 12。",
+    "bounded": {
+      "distinctFiles": 8205,
+      "firstRetained": 4109,
+      "secondRetained": 4122,
+      "limit": 8192,
+      "largeFileBytes": 8388616,
+      "largeFileCachedVersions": 0
+    },
+    "differential": {
+      "files": 65,
+      "queries": 88,
+      "comparisons": 176,
+      "filtered": 6209,
+      "scope": "固定种子的中文、拉丁、西里尔及希腊字母、emoji、组合及补充平面字符；BOM、LF、CRLF 与损坏文件。每个查询以 1 与 1,024 两档结果上限对比完整扫描的路径、匹配坐标、摘录、跳过数及截断状态。"
+    }
+  },
+  "upgrade": {
+    "previous": "0.1.114",
+    "drafts": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "unchangedOriginals": 10,
+    "searchScope": [
+      "归档"
+    ],
+    "reopenedPauseActions": [
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 267,
+        "action": "resume"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 266,
+        "action": "replace"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 260,
+        "action": "close"
+      },
+      {
+        "current": "01-流水.md",
+        "completed": 1,
+        "total": 3,
+        "heldMs": 260,
+        "action": "switch"
+      }
+    ]
+  },
+  "checks": {
+    "macWorkspace": 355,
+    "windowsCoreStrictClippy": true,
+    "pythonPassed": 29,
+    "pythonSkipped": 1
+  },
+  "package": {
+    "DocOne-0.1.115-source.zip": "4ceb1b477240230641063114324e35c5197cd49862f22e5305b6c458521c3638",
+    "DocOne-0.1.115-aarch64-apple-darwin.pkg": "e4af9018d9fe1e386d81f92ea4b18f289ccdbb860f1f8bb8454acb64e4ab04e7",
+    "sourceFilesCompared": 633,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.115",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "最近打开文档的菜单、持久化与清理",
+    "干净双端安装升级、Windows 实机与桌面 Office 往返",
+    "正式许可、签名和发布渠道"
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "version": "0.1.120",
+  "scope": "Apple Silicon 展开工程 PKG 后启动的原生 GPUI 窗口。每组检查均使用独立会话。",
+  "package": {
+    "DocOne-0.1.120-aarch64-apple-darwin.pkg": "cf8052ce06bdea78b6edcecb74688d2928426baef92d1a6c793bb9af5abc8853",
+    "DocOne-0.1.120-source.zip": "91f8713655d073b7acfe9ded897a99aaeacacd0a2c2eab578112ef795dd19fd1"
+  },
+  "workspaceRestore": {
+    "ordinary": {
+      "loadingFrameUs": 28816,
+      "restoredFrameUs": 187169,
+      "restoredDocuments": 4,
+      "queuedOpen": false,
+      "protectedSavedSession": true,
+      "savedPdfPage": 3
+    },
+    "incoming": {
+      "loadingFrameUs": 29131,
+      "restoredFrameUs": 194249,
+      "restoredDocuments": 4,
+      "queuedOpen": true,
+      "protectedSavedSession": true,
+      "savedPdfPage": 3
+    },
+    "originalSha256": {
+      "合同.docx": "bbfa9963754b21b24ad1ada7ed2ae548d182bc76b20be32ef538bed7c73a5b7b",
+      "sparse.xlsx": "3b4e6f4edd1797cd4d765ea92f3430d9152c7626a3d25105712bda784ba4e298",
+      "0.1.82-四页混排.pdf": "dc31268d0b7ca11eb6acf9de65222a18512aa8d26ea83aa8f4e859a93196bf60"
+    },
+    "inputs": [
+      "2400 段、32 张图的 Word 合同",
+      "4.5 万行稀疏报价",
+      "四页 PDF",
+      "包含未保存草稿和外部改动的 Markdown"
+    ],
+    "verified": [
+      "加载帧先于旧标签恢复",
+      "关闭过程中保留原会话文件",
+      "旧标签、固定标签及临时标签保序",
+      "缺失文件提示",
+      "Excel P24 与 PDF 第三页",
+      "Markdown 草稿、选区和焦点",
+      "恢复期间收到的文档最后打开并获得焦点"
+    ],
+    "timing": "从构造 Workspace 后开始，记录首次加载帧与验收检查到文档已恢复的帧，未包括进程启动。"
+  },
+  "upgrade": {
+    "from": "0.1.119",
+    "passed": true,
+    "formats": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "unchangedOriginals": 10
+  },
+  "macGates": {
+    "package": {
+      "passed": true
+    },
+    "upgrade": {
+      "passed": true
+    },
+    "launch": "验收脚本的 open 调用转交给独立的原生 open 进程，以绕过 Python 子进程的 LaunchServices -10827。"
+  },
+  "syntheticOfficeFixture": {
+    "xlsxCellC2": 105,
+    "wordParagraph": "验收 50 台",
+    "sourceTools": [
+      "openpyxl",
+      "Pandoc"
+    ],
+    "scope": "Apple Silicon 保存副本并独立读回"
+  },
+  "checks": {
+    "rustWorkspacePassed": 358,
+    "desktopFinalPassed": 10,
+    "windowsCoreStrictClippy": true,
+    "macDesktopStrictClippyDiagnostics": 16,
+    "pythonRun": 30,
+    "pythonSkipped": 1
+  },
+  "rustNotices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.120",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "pending": [
+    "双端干净系统安装和升级",
+    "Windows 原生界面与 Microsoft Office 实际往返",
+    "公开分发许可文本、签名、公证及发布渠道"
+  ]
+}

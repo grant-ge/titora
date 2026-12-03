@@ -1,0 +1,4 @@
+# These upstream bytes are hashed by the release notice and embedded SVG checks.
+packaging/notices/** -text
+vendor/gpui-component-0.5.1/** -text
+vendor/gpui-component-assets-0.5.1/** -text

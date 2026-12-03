@@ -1,0 +1,173 @@
+{
+  "version": "0.1.106",
+  "host": "Apple Silicon macOS，通过 LaunchServices 从展开的工程包启动",
+  "originalSha256": "84831a765a90750b2dfdd3942025f4303d88e415d92222fdf562aac11c664f4d",
+  "packageWindow": {
+    "stages": {
+      "隐藏备注": [
+        [
+          3,
+          5,
+          10
+        ],
+        270
+      ],
+      "隐藏明细": [
+        [
+          2,
+          3,
+          5,
+          10
+        ],
+        165
+      ],
+      "撤销明细": [
+        [
+          3,
+          5,
+          10
+        ],
+        270
+      ],
+      "重做明细": [
+        [
+          2,
+          3,
+          5,
+          10
+        ],
+        165
+      ],
+      "恢复明细": [
+        [
+          3,
+          5
+        ],
+        270
+      ]
+    },
+    "pdfTextChecked": true
+  },
+  "independentWorkbookReader": "3.1.5",
+  "ordinaryWorksheetWindow": "passed",
+  "crossVersion": {
+    "fromVersion": "0.1.105",
+    "toVersion": "0.1.106",
+    "sourceFilesUnchanged": true,
+    "oldMarkdownAndPDF": "旧包窗口写入，新包窗口恢复及另存，原件改为 99 后恢复的 Markdown 保留 43。",
+    "oldDOCXAndXLSX": "旧版窗口在排印验收第 55 步结束时留下的草稿，经新版核心恢复并另存。独立读回 Word 所有段落与 Excel 各表所有值、公式及缓存，与新版窗口的同一操作结果一致。",
+    "candidateWindowRecovery": "新版工程包另行完成排印、关闭和重开、选区及草稿另存验收。",
+    "systemInstallTested": false
+  },
+  "preview": {
+    "oldPreviewStage55": "第 55 步 Page(\"选区原大左页\", 1, 2, 1) · 预览页或范围不符：第 1 页，共 1 页，范围 1..=1",
+    "candidatePreview": "OK",
+    "actualSizePages": 2,
+    "fitWidthPages": 1,
+    "pdfContentAndRasterMarginsVerified": true
+  },
+  "largeSelections": {
+    "4000": {
+      "samplesMs": {
+        "before": [
+          36,
+          23,
+          21
+        ],
+        "after": [
+          13,
+          14,
+          13
+        ]
+      },
+      "medianMs": {
+        "before": 23,
+        "after": 13
+      },
+      "sha256": "2cf26efc2bd1cb29e9c178cba2423e2505edf7c501113be9a23e69eda8355e7f"
+    },
+    "8000": {
+      "samplesMs": {
+        "before": [
+          64,
+          61,
+          61
+        ],
+        "after": [
+          28,
+          28,
+          27
+        ]
+      },
+      "medianMs": {
+        "before": 61,
+        "after": 28
+      },
+      "sha256": "8e3130e4e23000b6c5ffd3820ef7593ef2a00357ffbc7d3d5432a1c38f104408"
+    },
+    "16000": {
+      "samplesMs": {
+        "before": [
+          198,
+          196,
+          199
+        ],
+        "after": [
+          57,
+          55,
+          59
+        ]
+      },
+      "medianMs": {
+        "before": 198,
+        "after": 57
+      },
+      "sha256": "3781874365b21b40513b82c547546f8c5dd195a3fe93f3d12b70beeba24b53e0"
+    }
+  },
+  "largeSelectionMethod": "同一发布配置，优化前后各起独立进程，按三个行数交替运行三次。计时包含该工作簿第一次在核心打开活动表并显示选定行。样本的所有明细均隐藏，地区在 East 和 West 之间逐行交替。单位为毫秒。",
+  "nextTableFilters": [
+    "sheet filter area: None",
+    "inspect table region: 含结构化表的工作表暂时保留文件中的筛选视图",
+    "switch to West: 含结构化表的工作表暂时保留文件中的筛选视图"
+  ],
+  "checks": {
+    "macWorkspace": 335,
+    "cairoWorkbookOnMac": 109,
+    "windowsX64CoreClippy": true,
+    "python": {
+      "passed": 29,
+      "skipped": 1
+    }
+  },
+  "package": {
+    "DocOne-0.1.106-aarch64-apple-darwin.pkg": "78b108bdee68aece18119b066ac6119554b27b3214c83be081c946588c3cc027",
+    "DocOne-0.1.106-source.zip": "2f63b757e456ea8cd1b94a2b3a0309320d5a4c1a49ee10766faf34305b45ab4b",
+    "sourceFilesVerified": 621,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.106",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "samples": {
+    "0.1.106-结构化表隐藏明细.xlsx": "ff4641f827fb5709bd1181713240f53ec4323450913730046b22de5b09c4a815",
+    "0.1.106-结构化表恢复明细.xlsx": "24eaeab7ae221c751a72ba7ef024d61f4eab37ad0416f97fe96fc76fdbadbd6b"
+  },
+  "pending": [
+    "干净 Mac 安装升级",
+    "Windows x64 和桌面 Word、Excel 往返",
+    "正式许可、签名和公开发布授权"
+  ]
+}

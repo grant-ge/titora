@@ -1,0 +1,1490 @@
+{
+  "version": "0.1.111",
+  "scope": "在 Apple Silicon Mac 上启动展开的工程包。蓝色报价取自包内窗口；绿色报价使用外部 openpyxl 修改后，使用同一版发布构建的 DocOne 核心重开、排序、另存并导出 PDF。字形及填充颜色在金额与富文本的 PDF 范围内按 180 dpi 独立栅格化核对。",
+  "grid": {
+    "stages": {
+      "浅色选中": {
+        "B3": {
+          "fill": "#95b3d7",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "B5": {
+          "fill": "#fff2cc",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C3": {
+          "fill": "#ffffff",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C5": {
+          "fill": "#ffffff",
+          "text": "#242424",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D3": {
+          "fill": "#95b3d7",
+          "text": "#762a12",
+          "border": "#171717",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D5": {
+          "fill": "#ffffff",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-3": {
+          "fill": "#f5f5f5",
+          "text": "#171717",
+          "border": "#e5e5e5",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            249.0,
+            267.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-5": {
+          "fill": "#ffffff",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            295.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-C": {
+          "fill": "#ffffff",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-D": {
+          "fill": "#f5f5f5",
+          "text": "#171717",
+          "border": "#e5e5e5",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        }
+      },
+      "深色选中": {
+        "B3": {
+          "fill": "#95b3d7",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "B5": {
+          "fill": "#fff2cc",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C5": {
+          "fill": "#ffffff",
+          "text": "#242424",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D3": {
+          "fill": "#95b3d7",
+          "text": "#762a12",
+          "border": "#000000",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-3": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            249.0,
+            267.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            295.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-C": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-D": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        }
+      },
+      "深色移开": {
+        "B3": {
+          "fill": "#95b3d7",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "B5": {
+          "fill": "#fff2cc",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C5": {
+          "fill": "#ffffff",
+          "text": "#242424",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D3": {
+          "fill": "#95b3d7",
+          "text": "#762a12",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#fafafa",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            267.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-5": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            249.0,
+            295.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-C": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-D": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        }
+      },
+      "升序后": {
+        "B3": {
+          "fill": "#fff2cc",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "B5": {
+          "fill": "#95b3d7",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C3": {
+          "fill": "#ffffff",
+          "text": "#242424",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D5": {
+          "fill": "#95b3d7",
+          "text": "#762a12",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            267.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            295.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-C": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-D": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        }
+      },
+      "撤销排序": {
+        "B3": {
+          "fill": "#95b3d7",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "B5": {
+          "fill": "#fff2cc",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C5": {
+          "fill": "#ffffff",
+          "text": "#242424",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D3": {
+          "fill": "#95b3d7",
+          "text": "#762a12",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            267.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            295.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-C": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-D": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        }
+      }
+    },
+    "pdfTextChecked": true
+  },
+  "regressionRgb": {
+    "stages": {
+      "浅色选中": {
+        "B3": {
+          "fill": "#123653",
+          "text": "#ffffff",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "B5": {
+          "fill": "#fff2cc",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C3": {
+          "fill": "#ffffff",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C5": {
+          "fill": "#ffffff",
+          "text": "#242424",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D3": {
+          "fill": "#fff2cc",
+          "text": "#762a12",
+          "border": "#171717",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D5": {
+          "fill": "#ffffff",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-3": {
+          "fill": "#f5f5f5",
+          "text": "#171717",
+          "border": "#e5e5e5",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            249.0,
+            267.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-5": {
+          "fill": "#ffffff",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            295.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-C": {
+          "fill": "#ffffff",
+          "text": "#0a0a0a",
+          "border": "#e5e5e5",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-D": {
+          "fill": "#f5f5f5",
+          "text": "#171717",
+          "border": "#e5e5e5",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        }
+      },
+      "深色选中": {
+        "B3": {
+          "fill": "#123653",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "B5": {
+          "fill": "#fff2cc",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C5": {
+          "fill": "#ffffff",
+          "text": "#242424",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D3": {
+          "fill": "#fff2cc",
+          "text": "#762a12",
+          "border": "#000000",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-3": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            249.0,
+            267.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            295.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-C": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-D": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        }
+      },
+      "深色移开": {
+        "B3": {
+          "fill": "#123653",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "B5": {
+          "fill": "#fff2cc",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C5": {
+          "fill": "#ffffff",
+          "text": "#242424",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D3": {
+          "fill": "#fff2cc",
+          "text": "#762a12",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#fafafa",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            267.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-5": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            249.0,
+            295.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-C": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-D": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        }
+      },
+      "升序后": {
+        "B3": {
+          "fill": "#fff2cc",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "B5": {
+          "fill": "#123653",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C3": {
+          "fill": "#ffffff",
+          "text": "#242424",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D5": {
+          "fill": "#fff2cc",
+          "text": "#762a12",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            267.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            295.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-C": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-D": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        }
+      },
+      "撤销排序": {
+        "B3": {
+          "fill": "#123653",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "B5": {
+          "fill": "#fff2cc",
+          "text": "#000000",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            413.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "C5": {
+          "fill": "#ffffff",
+          "text": "#242424",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D3": {
+          "fill": "#fff2cc",
+          "text": "#762a12",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            267.0,
+            94.0,
+            20.0
+          ]
+        },
+        "D5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            637.0,
+            295.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-3": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            267.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-5": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            249.0,
+            295.0,
+            34.0,
+            20.0
+          ]
+        },
+        "header-C": {
+          "fill": "#0a0a0a",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": false,
+          "applied": true,
+          "bounds": [
+            525.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        },
+        "header-D": {
+          "fill": "#171717",
+          "text": "#fafafa",
+          "border": "#262626",
+          "active": true,
+          "applied": true,
+          "bounds": [
+            637.0,
+            211.0,
+            94.0,
+            20.0
+          ]
+        }
+      }
+    },
+    "pdfTextChecked": true
+  },
+  "regressionSort": {
+    "descending": [
+      [
+        "Pipe",
+        "9",
+        "135"
+      ],
+      [
+        "Cable",
+        "6",
+        "90"
+      ]
+    ],
+    "ascending": [
+      [
+        "Cable",
+        "6",
+        "90"
+      ],
+      [
+        "Pipe",
+        "9",
+        "135"
+      ]
+    ],
+    "hidden": [
+      2,
+      4,
+      6,
+      10
+    ],
+    "subtotal": 225,
+    "styledAmount": true,
+    "pdfTextChecked": true
+  },
+  "roundTrip": {
+    "blue": {
+      "135.00": {
+        "ink": [
+          118,
+          42,
+          18
+        ],
+        "fill": [
+          149,
+          179,
+          215
+        ],
+        "inkPixels": 219,
+        "fillPixels": 1945
+      }
+    },
+    "green": {
+      "150.25": {
+        "ink": [
+          118,
+          42,
+          18
+        ],
+        "fill": [
+          119,
+          182,
+          134
+        ],
+        "inkPixels": 221,
+        "fillPixels": 1950
+      },
+      "ThemeInk": {
+        "ink": [
+          42,
+          78,
+          51
+        ],
+        "fill": [
+          255,
+          255,
+          255
+        ],
+        "inkPixels": 300,
+        "fillPixels": 2695
+      },
+      "IndexInk": {
+        "ink": [
+          67,
+          40,
+          98
+        ],
+        "fill": [
+          255,
+          255,
+          255
+        ],
+        "inkPixels": 258,
+        "fillPixels": 2245
+      }
+    },
+    "blueSubtotal": 225,
+    "greenSubtotal": 240.25,
+    "originalSha256": "74906c974872e1feffb3ebb9c1f42f1971937946a8f7fad964b05bcfd37c8321",
+    "unchangedIncoming": "1a9d48bd52fb53f9fa0ec448f4784acc104ee70e13ce83abfa46ce6fe69dd645",
+    "folderSearchCurrentHits": [
+      "归档/报价.md",
+      "当前/报价.md"
+    ]
+  },
+  "checks": {
+    "macWorkspace": 348,
+    "macCairoWorkbook": 120,
+    "windowsCoreClippy": true,
+    "pythonPassed": 29,
+    "windowsOnlySkipped": 1
+  },
+  "upgrade": {
+    "from": "0.1.110",
+    "to": "0.1.111",
+    "drafts": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "originalsVerified": 10,
+    "scope": "前后两版工程包窗口共用隔离的草稿配置"
+  },
+  "package": {
+    "DocOne-0.1.111-aarch64-apple-darwin.pkg": "d6c1953f8ae56bfd8571c4dfededee6dc802b59e23c9824edced05c2332b5aae",
+    "DocOne-0.1.111-source.zip": "b97f3f8bae78eee0a7cded76e0f807c2807b59736ce85c727bfe976e8155d7cc",
+    "sourceFilesCompared": 628,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.111",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "files": {
+    "0.1.111-主题色报价.xlsx": "d2bf36f39704c39d8c34662f134fc1af2ac0027a17fe3975f1e14a1892f8d7a9",
+    "0.1.111-主题色报价.pdf": "03953102b9c442fce49c9b5ebffa83b080668a3e1f0ccce0198fa9d75327cb49",
+    "0.1.111-客户回传报价.xlsx": "b39d531bdacfc069ffb23a36eaa254b6cb429e9c1ad121ac598f41d4bd3e8022",
+    "0.1.111-客户回传报价.pdf": "1a7857cb569e1ce63ebd392f3338277048d9f4e9a208e602eacd43e10a50de73"
+  },
+  "pending": [
+    "按工作区排除正文搜索目录",
+    "干净 macOS 与 Windows x64 系统安装升级、桌面 Office 往返",
+    "正式许可、签名和发布渠道授权"
+  ]
+}

@@ -1,0 +1,160 @@
+use docone_core::{FileIndex, SearchResults};
+use gpui::{prelude::*, *};
+use gpui_component::{
+    ActiveTheme,
+    input::{Input, InputEvent, InputState},
+};
+use std::{path::PathBuf, sync::Arc, time::Duration};
+
+pub enum Pick {
+    File(PathBuf),
+    Cancel,
+}
+
+pub struct QuickOpen {
+    input: Entity<InputState>,
+    index: Arc<FileIndex>,
+    hits: SearchResults,
+    selected: usize,
+    _input_events: Subscription,
+    _progress: Task<()>,
+}
+
+impl EventEmitter<Pick> for QuickOpen {}
+
+impl QuickOpen {
+    pub fn new(index: Arc<FileIndex>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder("输入文件名或相对路径"));
+        input.focus_handle(cx).focus(window);
+        let events = cx.subscribe(&input, |picker, _, event: &InputEvent, cx| match event {
+            InputEvent::Change => {
+                picker.selected = 0;
+                picker.search(cx);
+            }
+            InputEvent::PressEnter { .. } => picker.choose(picker.selected, cx),
+            _ => {}
+        });
+        let progress = cx.spawn(async move |picker, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(120))
+                    .await;
+                let refreshed = picker.update(cx, |picker, cx| {
+                    if picker.index.revision() != picker.hits.revision {
+                        let selected = picker.hits.paths.get(picker.selected).cloned();
+                        picker.search(cx);
+                        if let Some(i) = selected
+                            .and_then(|path| picker.hits.paths.iter().position(|p| *p == path))
+                        {
+                            picker.selected = i;
+                        }
+                    }
+                });
+                if refreshed.is_err() {
+                    break;
+                }
+            }
+        });
+        let hits = index.search("", 12);
+        Self {
+            input,
+            index,
+            hits,
+            selected: 0,
+            _input_events: events,
+            _progress: progress,
+        }
+    }
+
+    fn search(&mut self, cx: &mut Context<Self>) {
+        let query = self.input.read(cx).value();
+        self.hits = self.index.search(query.as_ref(), 12);
+        self.selected = self.selected.min(self.hits.paths.len().saturating_sub(1));
+        cx.notify();
+    }
+
+    fn choose(&self, which: usize, cx: &mut Context<Self>) {
+        if let Some(relative) = self.hits.paths.get(which) {
+            cx.emit(Pick::File(self.index.root().join(relative)));
+        }
+    }
+}
+
+impl Render for QuickOpen {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let size = crate::settings::control_size(cx);
+        let mut panel = div()
+            .bg(cx.theme().background)
+            .border_1()
+            .border_color(cx.theme().border)
+            .rounded_md()
+            .shadow_lg()
+            .p_3()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(
+                div()
+                    .text_size(px(size + 2.))
+                    .line_height(px(size + 9.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child("快速打开"),
+            )
+            .child(Input::new(&self.input).text_size(px(size)))
+            .capture_key_down(cx.listener(|picker, event: &KeyDownEvent, window, cx| {
+                let key = event.keystroke.key.as_str();
+                if !matches!(key, "escape" | "up" | "down") {
+                    return;
+                }
+                if picker.input.update(cx, |input, cx| {
+                    input.marked_text_range(window, cx).is_some()
+                }) {
+                    return;
+                }
+                match key {
+                    "escape" => cx.emit(Pick::Cancel),
+                    "up" => picker.selected = picker.selected.saturating_sub(1),
+                    _ => {
+                        picker.selected =
+                            (picker.selected + 1).min(picker.hits.paths.len().saturating_sub(1))
+                    }
+                }
+                cx.stop_propagation();
+                window.prevent_default();
+                cx.notify();
+            }));
+        for (i, path) in self.hits.paths.iter().enumerate() {
+            panel = panel.child(
+                div()
+                    .id(("result", i))
+                    .h(px(28.))
+                    .px_2()
+                    .flex()
+                    .items_center()
+                    .cursor_pointer()
+                    .when(i == self.selected, |row| row.bg(cx.theme().accent))
+                    .child(path.display().to_string())
+                    .on_click(cx.listener(move |picker, _, _, cx| picker.choose(i, cx))),
+            );
+        }
+        let mut status = match (self.hits.finished, self.hits.total) {
+            (false, n) => format!("正在索引 · 已匹配 {n} 个文件"),
+            (true, 0) => "没有匹配的文件".into(),
+            (true, n) if n > self.hits.paths.len() => {
+                format!("显示前 {} 个，共 {n} 个匹配", self.hits.paths.len())
+            }
+            (true, n) => format!("{n} 个匹配"),
+        };
+        if self.hits.skipped > 0 {
+            status.push_str(&format!(" · {} 项无法读取", self.hits.skipped));
+        }
+        panel.child(
+            div()
+                .px_2()
+                .py_1()
+                .text_size(px(size - 1.))
+                .line_height(px(size + 5.))
+                .child(status),
+        )
+    }
+}

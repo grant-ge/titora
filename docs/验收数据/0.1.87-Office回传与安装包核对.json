@@ -1,0 +1,199 @@
+{
+  "version": "0.1.87",
+  "environment": "Apple Silicon macOS；外部修改及重写使用 python-docx 与 openpyxl，未运行桌面 Microsoft Office",
+  "package": {
+    "name": "DocOne-0.1.87-aarch64-apple-darwin.pkg",
+    "bytes": 12807195,
+    "sha256": "d2c418ee4b2bfa8c19e3647b04f2899ecb5f1ade3ea5e3bcb5da690cb14bdc14"
+  },
+  "checks": {
+    "workspace_passed": 296,
+    "packaging_python_passed": 22,
+    "skipped_windows_sdk": 1,
+    "windows_core_cross_clippy": "passed"
+  },
+  "workbook_stages": [
+    {
+      "price": 80.5,
+      "formula": [
+        "=B2*$C$2",
+        "=B3*$C$3",
+        "=SUM(D2:D3)"
+      ],
+      "cached": [
+        161,
+        180,
+        341
+      ],
+      "hidden": [
+        true,
+        false,
+        false
+      ],
+      "filter": "A1:D3"
+    },
+    {
+      "price": 100,
+      "formula": [
+        "=B2*$C$2",
+        "=B3*$C$3",
+        "=SUM(D2:D3)"
+      ],
+      "cached": [
+        null,
+        null,
+        null
+      ],
+      "hidden": [
+        false,
+        false,
+        false
+      ],
+      "filter": "A1:D3"
+    },
+    {
+      "price": 105,
+      "formula": [
+        "=B2*$C$2",
+        "=B3*$C$3",
+        "=SUM(D2:D3)"
+      ],
+      "cached": [
+        210,
+        180,
+        390
+      ],
+      "hidden": [
+        false,
+        false,
+        false
+      ],
+      "filter": "A1:D3"
+    }
+  ],
+  "word_stages": [
+    {
+      "paragraphs": [
+        "采购合同",
+        "交付设备",
+        "验收 42 台",
+        "核对数量",
+        "签署人：甲方",
+        "",
+        "签章"
+      ],
+      "pictures": [
+        "89adc3572c1221d3a2bf7c28392a388d3a883aeb9452d65b7b4ae06756b5f6a2"
+      ],
+      "frames_pt": [
+        [
+          18.0,
+          9.0
+        ]
+      ]
+    },
+    {
+      "paragraphs": [
+        "采购合同",
+        "交付设备",
+        "验收 48 台",
+        "核对数量",
+        "签署人：甲方",
+        "",
+        "签章"
+      ],
+      "pictures": [
+        "89adc3572c1221d3a2bf7c28392a388d3a883aeb9452d65b7b4ae06756b5f6a2"
+      ],
+      "frames_pt": [
+        [
+          18.0,
+          9.0
+        ]
+      ]
+    },
+    {
+      "paragraphs": [
+        "采购合同",
+        "交付设备",
+        "验收 50 台",
+        "核对数量",
+        "签署人：甲方",
+        "",
+        "签章"
+      ],
+      "pictures": [
+        "89adc3572c1221d3a2bf7c28392a388d3a883aeb9452d65b7b4ae06756b5f6a2"
+      ],
+      "frames_pt": [
+        [
+          18.0,
+          9.0
+        ]
+      ]
+    }
+  ],
+  "returned_pdf": {
+    "pages": 2,
+    "signature_page": 2,
+    "picture_px": [
+      32,
+      16
+    ],
+    "sha256": "3755db70073d5958f8e3e0ff1d430351cc1c508f6e625cbdb85c65d07e6e315b"
+  },
+  "input_output_sha256": {
+    "quote/金额达标.xlsx": "2e11c7b4eb33c450d8ebe375ed50dd6fa05f89e32b420c1afc47635d9859f2e7",
+    "clauses/新增.docx": "5468a83f62d7036131d043fd221ada46434975332a4a236619f391d32164a8dc",
+    "table/插行.docx": "710d8c2aa323794c90c438d71e18a5fb4c03f67ceee5692b785cca77fb0b985b",
+    "external.xlsx": "e0f40103f89d6ac33bba062cfefb3b29142042b56ed10c2d526ca00000277c8e",
+    "external.docx": "eac4a0b5d56c9a36a7813b6fbf7c1968b5a120351cba810a4458d7b552b88e31",
+    "returned/报价复核.xlsx": "029263756f4ad0cfd3ce5d9c29ffde19227fe5e560ff44a911d88723a1f14115",
+    "returned/合同复核.docx": "d9d19203295a1aca190976de807f4eab1641d4d496b2b06ca666cf6fd6b0d01e"
+  },
+  "block_map_probe": {
+    "fixture": "按块映射格式构造的对照 ZIP，含锁定的 Windows PDFium、原始声明、Windows Rust 声明及产品图标",
+    "checked": {
+      "mapSha256": "ad15500442dc041bff90fdd02724e8835725a3557d1265f00a2ae7e391ade677",
+      "algorithm": "sha256",
+      "fileCount": 349,
+      "blockCount": 464,
+      "bytes": 8716678
+    },
+    "detected": "MSIX 或安装文件的块内容不同 · Assets/StoreLogo.png"
+  },
+  "mac_notices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.87",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "windows_notices": {
+    "target": "x86_64-pc-windows-msvc",
+    "version": "0.1.87",
+    "packages": 430,
+    "registry_archives": 428,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "hexf-parse",
+      "mac",
+      "workspace-hack"
+    ]
+  },
+  "pending": [
+    "Windows x64 MakeAppx 真实安装及注册包启动",
+    "桌面 Excel、Word 的 COM 修改、另存、回传与最后一次重开",
+    "干净 Mac 安装覆盖升级",
+    "正式许可、发行签名、渠道与公开发布授权"
+  ]
+}

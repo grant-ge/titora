@@ -1,0 +1,320 @@
+{
+  "version": "0.1.119",
+  "scope": "Apple Silicon 原生窗口，直接从展开的候选 PKG 启动。每项验收使用独立的数据目录。",
+  "package": {
+    "DocOne-0.1.119-aarch64-apple-darwin.pkg": "2c7e8f64e1de44a77fbc7b73cc48b2dc6d424b29ee2ac49f059969add5fed9bc",
+    "DocOne-0.1.119-source.zip": "b5bf11acacd171ff24392254bcc47d426c05cb07c9dbca44884e2cd99174ec8a"
+  },
+  "rustNotices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.119",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "officeOpen": {
+    "queuedOpenUs": 120,
+    "pendingFrames": 15,
+    "cancelledAndRetried": true,
+    "keptEditingFocus": true,
+    "repairedPdfPages": 4,
+    "openedDocuments": 4,
+    "note": "交接a",
+    "xlsxA1ReadByOpenpyxl": 7250,
+    "pdfAfterRetryMatchesOriginal": true,
+    "originalSha256": {
+      "合同.docx": "bbfa9963754b21b24ad1ada7ed2ae548d182bc76b20be32ef538bed7c73a5b7b",
+      "sparse.xlsx": "3b4e6f4edd1797cd4d765ea92f3430d9152c7626a3d25105712bda784ba4e298",
+      "0.1.82-四页混排.pdf": "dc31268d0b7ca11eb6acf9de65222a18512aa8d26ea83aa8f4e859a93196bf60"
+    },
+    "finalRecent": [
+      "交接.md",
+      "附件.pdf",
+      "合同.docx",
+      "改价.xlsx",
+      "sparse.xlsx"
+    ]
+  },
+  "measurement": {
+    "method": "同机分别启动两个工程包，用相同样本交错测量三轮。open_call_ms 为 UI 线程提交普通打开请求至返回；另列 Word 首次绘制及 Excel 首次确认编辑的帧耗时。",
+    "wordBytes": 25223681,
+    "wordParagraphs": 2400,
+    "wordImages": 32,
+    "xlsxBytes": 629210,
+    "xlsxGeneratedRows": 45000,
+    "results": {
+      "word": {
+        "0.1.118": {
+          "open_call_ms": {
+            "runs": [
+              50.274291,
+              48.454958,
+              39.694624999999995
+            ],
+            "median": 48.455
+          },
+          "open_to_drawn_scene_ms": {
+            "runs": [
+              61.786916,
+              60.887791,
+              50.8925
+            ],
+            "median": 60.888
+          },
+          "first_edit_and_draw_ms": {
+            "runs": [
+              6.811167,
+              6.148416999999999,
+              5.920459
+            ],
+            "median": 6.148
+          }
+        },
+        "0.1.119": {
+          "open_call_ms": {
+            "runs": [
+              0.11141699999999999,
+              0.065291,
+              0.074958
+            ],
+            "median": 0.075
+          },
+          "open_to_drawn_scene_ms": {
+            "runs": [
+              84.925583,
+              120.200708,
+              82.243208
+            ],
+            "median": 84.926
+          },
+          "first_edit_and_draw_ms": {
+            "runs": [
+              6.857917,
+              6.296375,
+              6.006917
+            ],
+            "median": 6.296
+          }
+        }
+      },
+      "sheet": {
+        "0.1.118": {
+          "open_call_ms": {
+            "runs": [
+              80.187667,
+              82.895708,
+              80.149666
+            ],
+            "median": 80.188
+          },
+          "open_to_verified_edit_frame_ms": {
+            "runs": [
+              183.652708,
+              212.800208,
+              183.99450000000002
+            ],
+            "median": 183.995
+          },
+          "first_frame_ms": {
+            "runs": [
+              158.20925,
+              174.000083,
+              153.48475
+            ],
+            "median": 158.209
+          }
+        },
+        "0.1.119": {
+          "open_call_ms": {
+            "runs": [
+              0.031916,
+              0.039166,
+              0.027792
+            ],
+            "median": 0.032
+          },
+          "open_to_verified_edit_frame_ms": {
+            "runs": [
+              145.73470799999998,
+              159.076541,
+              148.418875
+            ],
+            "median": 148.419
+          },
+          "first_frame_ms": {
+            "runs": [
+              112.140708,
+              123.422541,
+              115.95750000000001
+            ],
+            "median": 115.958
+          }
+        }
+      }
+    }
+  },
+  "regression": {
+    "finder": "Finder 冷启动时从文件打开，继续投递三个格式和重复路径。独立检查标签、草稿和保存、导出产物。",
+    "folderSearch": [
+      "带未保存编辑的 Markdown 原文",
+      "Word 第二段",
+      "XLSX D42",
+      "PDF 第二页",
+      "重启后的搜索范围和暂停恢复"
+    ],
+    "startupPhases": [
+      "prepare",
+      "cancel",
+      "choose",
+      "explicit",
+      "interrupt",
+      "postpone",
+      "recover",
+      "after-recovery"
+    ],
+    "upgradeFrom": "0.1.118",
+    "draftFormats": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "upgradeOriginals": 10
+  },
+  "checks": {
+    "macWorkspaceTests": 358,
+    "ignored": 0,
+    "format": true,
+    "windowsX64CoreStrictClippy": true,
+    "packagingPythonTests": {
+      "run": 30,
+      "skipped": 1
+    },
+    "macDesktopStrictClippy": {
+      "passed": false,
+      "diagnostics": [
+        {
+          "file": "crates/desktop/src/workspace/batch.rs",
+          "line": 314,
+          "diagnostic": "this `if` statement can be collapsed"
+        },
+        {
+          "file": "crates/desktop/src/workspace/performance_check.rs",
+          "line": 116,
+          "diagnostic": "this boolean expression can be simplified"
+        },
+        {
+          "file": "crates/desktop/src/workspace/composition_check.rs",
+          "line": 521,
+          "diagnostic": "unneeded `return` statement"
+        },
+        {
+          "file": "crates/desktop/src/workspace/groups_check.rs",
+          "line": 65,
+          "diagnostic": "unneeded `return` statement"
+        },
+        {
+          "file": "crates/desktop/src/workspace/word_views_check.rs",
+          "line": 44,
+          "diagnostic": "unneeded `return` statement"
+        },
+        {
+          "file": "crates/desktop/src/workspace/workbook_views_check.rs",
+          "line": 45,
+          "diagnostic": "unneeded `return` statement"
+        },
+        {
+          "file": "crates/desktop/src/workspace/source_check.rs",
+          "line": 51,
+          "diagnostic": "unneeded `return` statement"
+        },
+        {
+          "file": "crates/desktop/src/workspace/external.rs",
+          "line": 76,
+          "diagnostic": "this `if` statement can be collapsed"
+        },
+        {
+          "file": "crates/desktop/src/workspace/folder_find.rs",
+          "line": 137,
+          "diagnostic": "this `if` can be collapsed into the outer `match`"
+        },
+        {
+          "file": "crates/desktop/src/workspace/folder_find.rs",
+          "line": 129,
+          "diagnostic": "this creates an owned instance just for comparison"
+        },
+        {
+          "file": "crates/desktop/src/workspace/grid.rs",
+          "line": 741,
+          "diagnostic": "this function has too many arguments (8/7)"
+        },
+        {
+          "file": "crates/desktop/src/workspace/word_preview_images.rs",
+          "line": 249,
+          "diagnostic": "this function has too many arguments (8/7)"
+        },
+        {
+          "file": "crates/desktop/src/workspace/preferences.rs",
+          "line": 151,
+          "diagnostic": "this function has too many arguments (8/7)"
+        },
+        {
+          "file": "crates/desktop/src/workspace/print_preview.rs",
+          "line": 489,
+          "diagnostic": "this `if` statement can be collapsed"
+        },
+        {
+          "file": "crates/desktop/src/workspace.rs",
+          "line": 1311,
+          "diagnostic": "this `if` statement can be collapsed"
+        },
+        {
+          "file": "crates/desktop/src/workspace.rs",
+          "line": 1729,
+          "diagnostic": "this `if` statement can be collapsed"
+        }
+      ]
+    },
+    "wholePackageCommand": {
+      "passed": false,
+      "issue": "一键 verify 首次从 Python 子进程调用 LaunchServices 时返回 -10827。本机另以 open 直接启动同一候选包，完成本记录列出的专项。整套打包脚本的后续步骤尚未全部重跑。"
+    }
+  },
+  "pending": [
+    "恢复含多份 Office 文件的上次工作区时，启动仍同步读取文档。",
+    "完整包验收命令、干净系统安装升级、Windows 原生窗口及桌面 Microsoft Office 往返",
+    "公开分发许可文本、签名、公证和渠道授权"
+  ],
+  "startupRestoreBaseline": {
+    "scope": "旧会话四个标签，调用 Session::load 和 restore_tabs，未计入 GPUI 首帧及工作表网格初始化。",
+    "samples": [
+      "插图合同",
+      "稀疏报价",
+      "四页 PDF",
+      "有未保存草稿和外部改动的 Markdown"
+    ],
+    "runsUs": [
+      63182,
+      33211,
+      28249,
+      31100,
+      30846
+    ],
+    "medianMs": 31.1,
+    "verified": [
+      "原标签顺序",
+      "活动和固定标签",
+      "草稿正文",
+      "磁盘外部修订"
+    ]
+  }
+}

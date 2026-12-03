@@ -1,0 +1,39 @@
+[package]
+name = "docone-core"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+markdown = "=1.0.0"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+sha2 = "0.11"
+tempfile = "3"
+quick-xml = "0.39"
+zip = { version = "2.4", default-features = false, features = ["deflate"] }
+similar = "2.7"
+url = "2"
+percent-encoding = "2"
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+flate2 = "1"
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+png = "0.17"
+
+[target.'cfg(windows)'.dependencies]
+png = "0.17"
+windows = { version = "0.61", features = ["Data_Pdf", "Graphics_Imaging", "Storage_Streams", "Win32_System_WinRT", "Win32_System_Com", "Win32_System_Registry", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+
+[build-dependencies]
+cc = "1"
+
+[target.'cfg(windows)'.build-dependencies]
+vcpkg = "0.2"
+
+[features]
+pdfium-validation = []
+cairo-print-validation = []

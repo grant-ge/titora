@@ -1,0 +1,968 @@
+{
+  "version": "0.1.84",
+  "package": {
+    "name": "DocOne-0.1.84-aarch64-apple-darwin.pkg",
+    "bytes": 12811793,
+    "sha256": "6dc8749ef3e96276d599aa00d14d2aaa0b33923725e4c2e488907d59d39163c7",
+    "distribution": "Apple Silicon 本地工程包"
+  },
+  "tests": {
+    "apple_workspace": {
+      "passed": 296,
+      "failed": 0
+    },
+    "quartz_with_pdfium": {
+      "passed": 20,
+      "failed": 0
+    },
+    "cairo_with_pdfium": {
+      "passed": 18,
+      "failed": 1
+    },
+    "cairo_conversions": {
+      "passed": 174,
+      "failed": 0
+    },
+    "python_packaging": {
+      "passed": 21,
+      "skipped_windows_only": 1
+    },
+    "fmt": "passed",
+    "clippy_core_all_targets": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "mac_type1": {
+    "source_erratum": "0.1.83 的命令行样本嵌入 /Subtype /Type1 与 FontFile。pdffonts 识别为 Type 1。此次另用 FontFile3 /Type1C 的样本验证紧凑字体。",
+    "samples": [
+      "四页 0.1.83 历史合同",
+      "仅使用自定义编码的 Type 1 文本",
+      "使用 Type 1C 的数字、英文和 fi 连字，按字体实际字宽生成"
+    ],
+    "verified_pages": 43,
+    "cases": [
+      {
+        "scenario": "contract",
+        "output": "split",
+        "sha256": "d92dfafd7a4d9609947cee98189f5635784e9ff118f30b317f55bb736cb385a1",
+        "pages": [
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 2,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+            "output_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽."
+          },
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 3,
+            "page": 2,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+            "output_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page"
+          }
+        ]
+      },
+      {
+        "scenario": "contract",
+        "output": "merge",
+        "sha256": "1bc310a69383eb08fed94545a56f4a26e8b17c211edf8b3dc796c155a6d84050",
+        "pages": [
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 3,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+            "output_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page"
+          },
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 1,
+            "page": 2,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 1 / אב🇨🇳גד and 🇳🇨.",
+            "output_text": "Page 1 / אב🇨🇳גד and 🇳🇨."
+          },
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 1,
+            "page": 3,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 1 / אב🇨🇳גד and 🇳🇨.",
+            "output_text": "Page 1 / אב🇨🇳גד and 🇳🇨."
+          },
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 2,
+            "page": 4,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+            "output_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽."
+          },
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 3,
+            "page": 5,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+            "output_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page"
+          },
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 4,
+            "page": 6,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Plain text 4102 / 客户验收",
+            "output_text": "Plain text 4102 / 客户验收"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 1,
+            "page": 7,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 1",
+            "output_text": "Page 1"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 2,
+            "page": 8,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 2 plus",
+            "output_text": "Page 2 plus"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 3,
+            "page": 9,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "客户验收 412",
+            "output_text": "客户验收 412"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 1,
+            "page": 10,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "ABC 4102",
+            "output_text": "ABC 4102"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 2,
+            "page": 11,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "fi 2014 CBA",
+            "output_text": "fi 2014 CBA"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 3,
+            "page": 12,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "4102 fi",
+            "output_text": "4102 fi"
+          }
+        ]
+      },
+      {
+        "scenario": "contract",
+        "output": "saved",
+        "sha256": "536c635acb3a7b982729cdf2da446816aacd9b5327520e2f70e147f5fea2bc0d",
+        "pages": [
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 2,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+            "output_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽."
+          },
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 3,
+            "page": 2,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+            "output_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page"
+          }
+        ]
+      },
+      {
+        "scenario": "contract",
+        "output": "resplit",
+        "sha256": "e94aebd922f993b788debdabe85d3103fef280bf6e6288d7662a61a491e4ac86",
+        "pages": [
+          {
+            "source": "0.1.83-命令行字体子集.pdf",
+            "source_page": 2,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+            "output_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽."
+          }
+        ]
+      },
+      {
+        "scenario": "compact",
+        "output": "split",
+        "sha256": "17a60e92974a27e64082ffc42b7759150715f1961d48fa05dc54222c43db9166",
+        "pages": [
+          {
+            "source": "type1c.pdf",
+            "source_page": 2,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "fi 2014 CBA",
+            "output_text": "fi 2014 CBA"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 3,
+            "page": 2,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "4102 fi",
+            "output_text": "4102 fi"
+          }
+        ]
+      },
+      {
+        "scenario": "compact",
+        "output": "merge",
+        "sha256": "1dac711c67560b06942399abfb34931527f411e63a35d5aa93794e623a50ff9f",
+        "pages": [
+          {
+            "source": "type1c.pdf",
+            "source_page": 3,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "4102 fi",
+            "output_text": "4102 fi"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 1,
+            "page": 2,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "ABC 4102",
+            "output_text": "ABC 4102"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 1,
+            "page": 3,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "ABC 4102",
+            "output_text": "ABC 4102"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 2,
+            "page": 4,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "fi 2014 CBA",
+            "output_text": "fi 2014 CBA"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 3,
+            "page": 5,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "4102 fi",
+            "output_text": "4102 fi"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 1,
+            "page": 6,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 1",
+            "output_text": "Page 1"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 2,
+            "page": 7,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 2 plus",
+            "output_text": "Page 2 plus"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 3,
+            "page": 8,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "客户验收 412",
+            "output_text": "客户验收 412"
+          }
+        ]
+      },
+      {
+        "scenario": "compact",
+        "output": "saved",
+        "sha256": "4ee46e090b79f4dd000b790acb0c3be2f3a7d152c36de3bded082aea7c4d35a2",
+        "pages": [
+          {
+            "source": "type1c.pdf",
+            "source_page": 2,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "fi 2014 CBA",
+            "output_text": "fi 2014 CBA"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 3,
+            "page": 2,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "4102 fi",
+            "output_text": "4102 fi"
+          }
+        ]
+      },
+      {
+        "scenario": "compact",
+        "output": "resplit",
+        "sha256": "1f8ddf40f1d214ee4c16e994db2b65353838505ac8ab2b466c1d30cab001a3a8",
+        "pages": [
+          {
+            "source": "type1c.pdf",
+            "source_page": 2,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "fi 2014 CBA",
+            "output_text": "fi 2014 CBA"
+          }
+        ]
+      },
+      {
+        "scenario": "plain",
+        "output": "split",
+        "sha256": "02706d15daaf10e933d50cba45e507dcd41b33c2ab9eb02ea3a23cc3e1f9c5fc",
+        "pages": [
+          {
+            "source": "type1.pdf",
+            "source_page": 2,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 2 plus",
+            "output_text": "Page 2 plus"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 3,
+            "page": 2,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "客户验收 412",
+            "output_text": "客户验收 412"
+          }
+        ]
+      },
+      {
+        "scenario": "plain",
+        "output": "merge",
+        "sha256": "cfd423b11dade5ff96d0c632659030ebdd394504c9c91f45a00f4f5fcaaa763d",
+        "pages": [
+          {
+            "source": "type1.pdf",
+            "source_page": 3,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "客户验收 412",
+            "output_text": "客户验收 412"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 1,
+            "page": 2,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 1",
+            "output_text": "Page 1"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 1,
+            "page": 3,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 1",
+            "output_text": "Page 1"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 2,
+            "page": 4,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 2 plus",
+            "output_text": "Page 2 plus"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 3,
+            "page": 5,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "客户验收 412",
+            "output_text": "客户验收 412"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 1,
+            "page": 6,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "ABC 4102",
+            "output_text": "ABC 4102"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 2,
+            "page": 7,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "fi 2014 CBA",
+            "output_text": "fi 2014 CBA"
+          },
+          {
+            "source": "type1c.pdf",
+            "source_page": 3,
+            "page": 8,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "4102 fi",
+            "output_text": "4102 fi"
+          }
+        ]
+      },
+      {
+        "scenario": "plain",
+        "output": "saved",
+        "sha256": "5916e4e54d1e0f5e4c7e8814f43a94a8c0b93c591d3c43eb6634ce676d46a1cb",
+        "pages": [
+          {
+            "source": "type1.pdf",
+            "source_page": 2,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 2 plus",
+            "output_text": "Page 2 plus"
+          },
+          {
+            "source": "type1.pdf",
+            "source_page": 3,
+            "page": 2,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "客户验收 412",
+            "output_text": "客户验收 412"
+          }
+        ]
+      },
+      {
+        "scenario": "plain",
+        "output": "resplit",
+        "sha256": "f0a694890eca0a52f02fc11deb1ad8c335e45a0b1a1961e790c686f4b0ca4e5d",
+        "pages": [
+          {
+            "source": "type1.pdf",
+            "source_page": 2,
+            "page": 1,
+            "match": {
+              "pdfkit": true,
+              "raw": true,
+              "layout": true,
+              "raster": true
+            },
+            "source_text": "Page 2 plus",
+            "output_text": "Page 2 plus"
+          }
+        ]
+      }
+    ],
+    "compared": [
+      "PDFKit 逐页全文",
+      "Poppler 原始与布局文字",
+      "隐藏批注外观后的 720 像素长边灰度图"
+    ]
+  },
+  "page_operations": {
+    "adapter": {
+      "merge": {
+        "pages": 13,
+        "source_order": [
+          [
+            "合同.pdf",
+            2
+          ],
+          [
+            "合同.pdf",
+            3
+          ],
+          [
+            "type1.pdf",
+            1
+          ],
+          [
+            "type1.pdf",
+            2
+          ],
+          [
+            "type1.pdf",
+            3
+          ],
+          [
+            "合同.pdf",
+            1
+          ],
+          [
+            "合同.pdf",
+            2
+          ],
+          [
+            "合同.pdf",
+            3
+          ],
+          [
+            "合同.pdf",
+            4
+          ],
+          [
+            "合同.pdf",
+            1
+          ],
+          [
+            "合同.pdf",
+            2
+          ],
+          [
+            "合同.pdf",
+            3
+          ],
+          [
+            "合同.pdf",
+            4
+          ]
+        ],
+        "pdfium_search_boxes_exact": 29,
+        "tagged_pages": 10,
+        "label_rows": [
+          [
+            "🇳🇨",
+            "🇨🇳",
+            "🏳️‍🌈",
+            "👍🏽"
+          ],
+          [
+            "🏳️‍🌈",
+            "🏳️‍🌈"
+          ],
+          [],
+          [],
+          [],
+          [
+            "🇨🇳",
+            "🇳🇨"
+          ],
+          [
+            "🇳🇨",
+            "🇨🇳",
+            "🏳️‍🌈",
+            "👍🏽"
+          ],
+          [
+            "🏳️‍🌈",
+            "🏳️‍🌈"
+          ],
+          [],
+          [
+            "🇨🇳",
+            "🇳🇨"
+          ],
+          [
+            "🇳🇨",
+            "🇨🇳",
+            "🏳️‍🌈",
+            "👍🏽"
+          ],
+          [
+            "🏳️‍🌈",
+            "🏳️‍🌈"
+          ],
+          []
+        ],
+        "all_rasters_match": true,
+        "pdfkit_page_text_matches": true,
+        "poppler_raw_and_layout_match": true,
+        "sha256": "b9578cd78ea4ddb5d6b3cc5bed38cb4e0034ae4982c01ec121268d0070cdf1b9"
+      },
+      "resplit": {
+        "pages": 4,
+        "source_order": [
+          [
+            "合同.pdf",
+            3
+          ],
+          [
+            "合同.pdf",
+            4
+          ],
+          [
+            "合同.pdf",
+            1
+          ],
+          [
+            "合同.pdf",
+            2
+          ]
+        ],
+        "pdfium_search_boxes_exact": 11,
+        "tagged_pages": 4,
+        "label_rows": [
+          [
+            "🏳️‍🌈",
+            "🏳️‍🌈"
+          ],
+          [],
+          [
+            "🇨🇳",
+            "🇳🇨"
+          ],
+          [
+            "🇳🇨",
+            "🇨🇳",
+            "🏳️‍🌈",
+            "👍🏽"
+          ]
+        ],
+        "all_rasters_match": true,
+        "pdfkit_page_text_matches": true,
+        "poppler_raw_and_layout_match": true,
+        "sha256": "18b50e516f5779f61cbb0191252ae6cecc5cdcc25f8b0b5a6bacc0debd87af46"
+      }
+    },
+    "gui": {
+      "first": {
+        "checked_regions": 12,
+        "pages": 4,
+        "raw_layout_and_raster_without_annotations_match": true,
+        "sha256": "4b0eba2ba4d8f5ce03c61891e07893198a492276ff7f6a6742483de5c7153401"
+      },
+      "retry": {
+        "checked_regions": 12,
+        "pages": 4,
+        "raw_layout_and_raster_without_annotations_match": true,
+        "sha256": "c5760f9e69afaa5550ca588d0e06e2f8fb484b8bf13f24ff6f07d84ad1f62104"
+      }
+    },
+    "gui_checks": {
+      "request_ms": 0.010958,
+      "first_copy_and_concurrent_edit_ms": 98.579292,
+      "concurrent_edit": true,
+      "conflict": true,
+      "retry": true,
+      "close": true
+    }
+  },
+  "word": {
+    "preview_pages": 4,
+    "markdown_review": "段前分页设置省略 · 正文第 2–4 段",
+    "reopened_during_print": false,
+    "pandoc_markdown_matches_source": true,
+    "sha256": "7cbf2f94ba7efb2a61afadff7812b774fdab0dda97e1bae315a439e1a4e5edc2"
+  },
+  "long_contract": {
+    "pages": 995,
+    "signature_page": 994,
+    "image_references": 99,
+    "markdown_assets": 97,
+    "max_pdf_pixel_delta": 1,
+    "signature_frames_pt": [
+      [
+        108,
+        183,
+        18,
+        9
+      ],
+      [
+        162,
+        183,
+        18,
+        9
+      ]
+    ],
+    "first_frame_pt": [
+      72,
+      106,
+      468,
+      234
+    ],
+    "max_channel_mean_error": [
+      6.02,
+      6.02
+    ],
+    "source_sha256": "52b6020b73579360e71997c37407c18c5d82f1243c577d0e751e691be49656cc",
+    "pdf_sha256": "3b53289d978ed8d0cd875c761d262876834297f6dc4fe4cfaba23ecbe7e51c91",
+    "markdown_sha256": "53492e88f5520ced6483121ebcea57d7680cce9f312ab97180710ea8a50a0e0b",
+    "reopened_during_print": true
+  },
+  "windows_library": {
+    "wheel": "pypdfium2-5.13.0-py3-none-win_amd64.whl",
+    "wheel_sha256": "47dcca2a8d507b5fd24f94c3c9d48fb379430f097bc20f01beff6c963ffbcedb",
+    "dll_sha256": "fb898a1f5ace57805834f390407500bdb6ef93eff326a252ad334a8aae809d8e",
+    "required": 96,
+    "resolved": 96,
+    "newly_verified": [
+      "FPDFFormObj_CountObjects",
+      "FPDFFormObj_GetObject",
+      "FPDF_StructElement_GetAltText",
+      "FPDF_StructElement_GetChildMarkedContentID",
+      "FPDF_StructElement_GetExpansion",
+      "FPDF_StructElement_GetLang",
+      "FPDF_StructElement_GetTitle",
+      "FPDF_StructElement_GetType"
+    ]
+  },
+  "package_notices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.84",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "pdfium_scope": "在 Apple Silicon 上运行 Windows 使用的页面导出实现。重建页内标记和阅读次序；未验收跨页表格属性、表单内部标记与其他辅助阅读语义。",
+  "cairo_experiment": {
+    "raster_sha256": "6fd702344dbedd9b9fc1b5505751b40e2468220e4372705f5b8b5bc48ceab012",
+    "added_bytes": 591,
+    "pdfkit": {
+      "🇨🇳": "1\n🇨🇳 175.80 703.10 15.00 16.50",
+      "👍🏽": "1\n👍🏽 149.31 703.10 12.00 16.50",
+      "🏳️‍🌈": "1\n🏳️‍🌈 200.43 703.10 12.00 16.50"
+    },
+    "original_xref": 39474,
+    "fixture_sha256": "8f5c0b4d9c86ee5855741ef2eb4a8ed976c8db30d154fad62ec3ba89f0f89fd3",
+    "adapter_search_and_txt": "三组表情各命中一次且有可见选区",
+    "change": "保留原有标记的绘制指令和文字字体，给结构节点补 ActualText，在目录声明 MarkInfo，以新的 xref 流连接上一版。普通文本的完整阅读结构尚待接入与复测。对照试件不属于 0.1.84 产品行为。"
+  },
+  "release_pending": [
+    "Cairo 排印器的混排彩虹旗仍有一项失败",
+    "Windows x64 实机安装、窗口交互、Microsoft Word/Excel 重开",
+    "干净 Mac 跨包升级与恢复",
+    "正式许可、发行签名与公开发布授权"
+  ]
+}

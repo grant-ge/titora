@@ -1,0 +1,133 @@
+{
+  "version": "0.1.76",
+  "target": "aarch64-apple-darwin",
+  "package_sha256": "438e94375b70b69742847be88e826ef7f7d439c3938b1783340312a37cebde70",
+  "rust_workspace_tests": 288,
+  "packaging_tests": {
+    "passed": 21,
+    "windows_only_skipped": 1
+  },
+  "baseline_wide": {
+    "error": "无法排印：当前行宽无法排下文字或行内图片"
+  },
+  "core_clippy": "passed",
+  "cairo_oversized_page_and_table": "passed on Apple Silicon with cairo-print-validation",
+  "windows_core_cross_check": "passed",
+  "windows_install_and_office": "未执行",
+  "samples": [
+    {
+      "sample": "双印章短合同",
+      "paragraphs": 7,
+      "pages": 2,
+      "signature_page": 1,
+      "image_references": 3,
+      "markdown_assets": 2,
+      "max_pdf_pixel_delta": 0,
+      "signature_frames_pt": [
+        [
+          124,
+          151,
+          18,
+          9
+        ],
+        [
+          202,
+          151,
+          18,
+          9
+        ]
+      ],
+      "first_frame_pt": [
+        124,
+        151,
+        18,
+        9
+      ],
+      "max_channel_mean_error": [
+        14.45,
+        5.33
+      ],
+      "source_sha256": "9bd2e6a6deaf4285d532f304ef0f61c2010e484ea2c772a6636d5530a52a05a8",
+      "pdf_sha256": "2f0680b401573017645c3a216c8a8c181a53b5d382844028e96842fc0eaf48d5",
+      "markdown_sha256": "36f46f2e9674a0b494d693ab5a2212d2b20da50cfcdee984d9c10a37b80a3cd5",
+      "preview_pages": 2,
+      "markdown_review": "Markdown 使用原图尺寸，Word 图框尺寸省略 · 正文第 4 段、正文第 6 段\n段前分页设置省略 · 正文第 5 段"
+    },
+    {
+      "sample": "图文长合同",
+      "paragraphs": 4843,
+      "pages": 334,
+      "signature_page": 333,
+      "image_references": 35,
+      "markdown_assets": 34,
+      "max_pdf_pixel_delta": 1,
+      "signature_frames_pt": [
+        [
+          124,
+          230,
+          18,
+          9
+        ],
+        [
+          202,
+          230,
+          18,
+          9
+        ]
+      ],
+      "first_frame_pt": [
+        72,
+        106,
+        468,
+        234
+      ],
+      "max_channel_mean_error": [
+        14.45,
+        5.33
+      ],
+      "source_sha256": "10704e33daa1a84cdec4ce71dcd8c8fcf23b1c193800d4c438592e2bc808c40f",
+      "pdf_sha256": "d9a7e1f1ed6f9ec0769229e9b04d32fb12329139b4276121a0adc5c79e2b556c",
+      "markdown_sha256": "f2bca27316f8809a4248e1c810692d908996ae618c6ddd332a7ad9f43ff756ae",
+      "preview_pages": 334,
+      "markdown_review": "Markdown 使用原图尺寸，Word 图框尺寸省略 · 正文第 1 段、正文第 151 段、正文第 301 段、正文第 451 段、正文第 601 段、正文第 751 段、正文第 901 段、正文第 1051 段、正文第 1201 段、正文第 1351 段、正文第 1501 段、正文第 1651 段、正文第 1801 段、正文第 1951 段、正文第 2101 段、正文第 2251 段、正文第 2437 段、正文第 2587 段、正文第 2737 段、正文第 2887 段、正文第 3037 段、正文第 3187 段、正文第 3337 段、正文第 3487 段、正文第 3637 段、正文第 3787 段、正文第 3937 段、正文第 4087 段、正文第 4237 段、正文第 4387 段、正文第 4537 段、正文第 4687 段、正文第 4840 段、正文第 4842 段\n段前分页设置省略 · 正文第 4841 段"
+    },
+    {
+      "sample": "两端对齐长合同",
+      "paragraphs": 4843,
+      "pages": 334,
+      "signature_page": 333,
+      "image_references": 35,
+      "markdown_assets": 34,
+      "max_pdf_pixel_delta": 1,
+      "signature_frames_pt": [
+        [
+          124,
+          230,
+          18,
+          9
+        ],
+        [
+          202,
+          230,
+          18,
+          9
+        ]
+      ],
+      "first_frame_pt": [
+        72,
+        106,
+        468,
+        234
+      ],
+      "max_channel_mean_error": [
+        14.45,
+        5.33
+      ],
+      "source_sha256": "be5f4c6a0b24470b979492bd3e9425ed8ecb664ff15c62520c40c576397b8b3a",
+      "pdf_sha256": "23bc01765a249558fdffef10a3e9f0c3e7d0851b62aebaa9e6d6c706b7c28c7d",
+      "markdown_sha256": "f2bca27316f8809a4248e1c810692d908996ae618c6ddd332a7ad9f43ff756ae",
+      "preview_pages": 334,
+      "markdown_review": "Markdown 使用原图尺寸，Word 图框尺寸省略 · 正文第 1 段、正文第 151 段、正文第 301 段、正文第 451 段、正文第 601 段、正文第 751 段、正文第 901 段、正文第 1051 段、正文第 1201 段、正文第 1351 段、正文第 1501 段、正文第 1651 段、正文第 1801 段、正文第 1951 段、正文第 2101 段、正文第 2251 段、正文第 2437 段、正文第 2587 段、正文第 2737 段、正文第 2887 段、正文第 3037 段、正文第 3187 段、正文第 3337 段、正文第 3487 段、正文第 3637 段、正文第 3787 段、正文第 3937 段、正文第 4087 段、正文第 4237 段、正文第 4387 段、正文第 4537 段、正文第 4687 段、正文第 4840 段、正文第 4842 段\n段前分页设置省略 · 正文第 4841 段"
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "version": "0.1.117",
+  "scope": "Apple Silicon，从展开的 PKG 启动 GPUI 原生窗口。",
+  "localData": {
+    "samples": [
+      {
+        "action": "进入设置",
+        "recentCount": 2,
+        "recentFileBytes": 179,
+        "cacheVersions": 1,
+        "draftBytes": {
+          "附件.pdf": 2604,
+          "说明.md": 273,
+          "在审报价.xlsx": 1798,
+          "合同.docx": 2281
+        }
+      },
+      {
+        "action": "取消删除",
+        "recentCount": 2,
+        "recentFileBytes": 179,
+        "cacheVersions": 1,
+        "draftBytes": {
+          "附件.pdf": 2604,
+          "说明.md": 273,
+          "在审报价.xlsx": 1798,
+          "合同.docx": 2281
+        }
+      },
+      {
+        "action": "清除最近记录",
+        "recentCount": 0,
+        "recentFileBytes": 2,
+        "cacheVersions": 1,
+        "draftBytes": {
+          "附件.pdf": 2604,
+          "说明.md": 273,
+          "在审报价.xlsx": 1798,
+          "合同.docx": 2281
+        }
+      },
+      {
+        "action": "清除搜索缓存",
+        "recentCount": 0,
+        "recentFileBytes": 2,
+        "cacheVersions": 0,
+        "draftBytes": {
+          "附件.pdf": 2604,
+          "说明.md": 273,
+          "在审报价.xlsx": 1798,
+          "合同.docx": 2281
+        }
+      },
+      {
+        "action": "刷新占用",
+        "recentCount": 0,
+        "recentFileBytes": 2,
+        "cacheVersions": 0,
+        "draftBytes": {
+          "附件.pdf": 2604,
+          "说明.md": 273,
+          "在审报价.xlsx": 1798,
+          "合同.docx": 2281
+        }
+      },
+      {
+        "action": "拒绝过时确认后重新选择并删除合同草稿",
+        "recentCount": 0,
+        "recentFileBytes": 2,
+        "cacheVersions": 0,
+        "draftBytes": {
+          "附件.pdf": 2604,
+          "说明.md": 273,
+          "在审报价.xlsx": 1798
+        }
+      },
+      {
+        "action": "重启",
+        "recentCount": 0,
+        "recentFileBytes": 2,
+        "cacheVersions": 0,
+        "draftBytes": {
+          "附件.pdf": 2604,
+          "说明.md": 273,
+          "在审报价.xlsx": 1798
+        }
+      }
+    ],
+    "originalFilesCompared": 5,
+    "remainingRecoveryFilesCompared": 5,
+    "draftConfirmation": "显示原件路径和影响范围。取消保留四份草稿。确认期间替换合同检查点，拒绝旧确认，重新选择后删除合同元数据及基础快照。",
+    "currentEdit": "删除后当前合同仍可读到待签条款 245.00，重启读到客户外部修订 319.00。查看在审报价返回已打开的编辑标签。",
+    "furtherEditing": "另取初始合同草稿，使用发布构建的 Rust 核心实际删除、继续编辑、写新草稿并重开，恢复条款 420.00，客户原件字节一致。"
+  },
+  "upgrade": {
+    "previous": "0.1.116",
+    "drafts": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "unchangedOriginals": 10
+  },
+  "recentFilesRegression": {
+    "successfulDocuments": 5,
+    "processLaunches": 3,
+    "unchangedSources": 6,
+    "recoveredDraft": true,
+    "remainingRecentPaths": 0
+  },
+  "checks": {
+    "macWorkspace": 357,
+    "macFmt": true,
+    "windowsCoreStrictClippy": true,
+    "pythonPassed": 29,
+    "pythonSkipped": 1,
+    "settings": "原生键盘修改外观及布局，重启确认持久化，在 510 × 370 窗口滚动至写作设置末行并返回编辑。",
+    "cacheRegression": {
+      "indexedFiles": 4108,
+      "cacheBeforeClear": 11,
+      "cacheAfterClear": 0
+    }
+  },
+  "package": {
+    "DocOne-0.1.117-aarch64-apple-darwin.pkg": "767cde53364efbb6218a40e25e40ec7bc8521131bef1e2b697e4dc7854a22491",
+    "DocOne-0.1.117-source.zip": "85019df3154cbabe35d4003ec724054f551028f693fe6f525b7b915abb064609",
+    "sourceFilesCompared": 639,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.117",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "启动偏好与可恢复草稿入口",
+    "干净双端系统安装升级、Windows 原生界面及桌面 Office 往返",
+    "许可、签名及公开发布渠道"
+  ]
+}

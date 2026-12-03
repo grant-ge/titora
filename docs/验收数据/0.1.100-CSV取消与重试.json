@@ -1,0 +1,214 @@
+{
+  "version": "0.1.100",
+  "platform": "macOS 26.2 arm64",
+  "artifacts_sha256": {
+    "DocOne-0.1.100-source.zip": "5c92733418f24134d7172055fec213c1cc21620f76d7382088ccffd47c4a06d1",
+    "DocOne-0.1.100-aarch64-apple-darwin.pkg": "f38f9b55f6aee7c09b47337634d2e26ad46a59786c1b3fa0f0cb8db9074002f6"
+  },
+  "source_members_compared": 615,
+  "package_check": {
+    "code_sign": "ad hoc, codesign --verify --strict",
+    "rust_components": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.100",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "native_csv_window": {
+    "sourceSha256": "acf393a2e14b1e8a9be1fc3f178ea0a9ee3864c4e2a98d0004f772b7936c2211",
+    "csvSha256": "ce398d1a3a2d6f74049f4b9a412c62820a72a297c3807e4783282f2a97026513",
+    "rows": 257,
+    "mode": "--verify-csv-cancel",
+    "fixture": "code/crates/core/tests/fixtures/lookup-cancel.xlsx",
+    "catalog_items": 8192,
+    "quote_formulas": 256,
+    "operations": [
+      "编辑未保存 A2 为 K00002",
+      "在实际后台导出任务运行期间取消，确认状态为 CSV 导出已取消，目标文件不存在",
+      "重试至同一路径，确认成功状态及文件",
+      "独立 CSV 读取器核对空首行、K00002 的价格 2 和其余 255 行待询价，输入 XLSX 字节未变"
+    ]
+  },
+  "csv_measurement": {
+    "method": "Apple Silicon release 核心，用相同源文件将价目表 B2 改为 30 后导出首表。自第二次查询取消状态起计时，超过指定毫秒时回调返回取消；记录从该计时起点到 Interrupted 的时间。每组五次，毫秒取整。每次均无目标 CSV。",
+    "median_ms": {
+      "before_10ms": 821,
+      "after_10ms": 10,
+      "after_100ms": 100,
+      "after_250ms": 252
+    },
+    "runs": {
+      "before_10ms": [
+        {
+          "polls": 3,
+          "from_second_poll_ms": 803,
+          "total_ms": 804
+        },
+        {
+          "polls": 3,
+          "from_second_poll_ms": 764,
+          "total_ms": 765
+        },
+        {
+          "polls": 3,
+          "from_second_poll_ms": 821,
+          "total_ms": 822
+        },
+        {
+          "polls": 3,
+          "from_second_poll_ms": 906,
+          "total_ms": 907
+        },
+        {
+          "polls": 3,
+          "from_second_poll_ms": 910,
+          "total_ms": 911
+        }
+      ],
+      "after_10ms": [
+        {
+          "polls": 299,
+          "from_second_poll_ms": 11,
+          "total_ms": 11
+        },
+        {
+          "polls": 296,
+          "from_second_poll_ms": 10,
+          "total_ms": 11
+        },
+        {
+          "polls": 298,
+          "from_second_poll_ms": 10,
+          "total_ms": 11
+        },
+        {
+          "polls": 296,
+          "from_second_poll_ms": 10,
+          "total_ms": 11
+        },
+        {
+          "polls": 299,
+          "from_second_poll_ms": 11,
+          "total_ms": 11
+        }
+      ],
+      "after_100ms": [
+        {
+          "polls": 1464,
+          "from_second_poll_ms": 100,
+          "total_ms": 100
+        },
+        {
+          "polls": 1334,
+          "from_second_poll_ms": 101,
+          "total_ms": 101
+        },
+        {
+          "polls": 1592,
+          "from_second_poll_ms": 100,
+          "total_ms": 100
+        },
+        {
+          "polls": 1785,
+          "from_second_poll_ms": 100,
+          "total_ms": 100
+        },
+        {
+          "polls": 1620,
+          "from_second_poll_ms": 105,
+          "total_ms": 106
+        }
+      ],
+      "after_250ms": [
+        {
+          "polls": 3900,
+          "from_second_poll_ms": 250,
+          "total_ms": 250
+        },
+        {
+          "polls": 3957,
+          "from_second_poll_ms": 253,
+          "total_ms": 253
+        },
+        {
+          "polls": 3920,
+          "from_second_poll_ms": 252,
+          "total_ms": 252
+        },
+        {
+          "polls": 3704,
+          "from_second_poll_ms": 250,
+          "total_ms": 251
+        },
+        {
+          "polls": 3712,
+          "from_second_poll_ms": 255,
+          "total_ms": 255
+        }
+      ]
+    }
+  },
+  "checks": {
+    "mac_rust_tests_including_ignored": 323,
+    "python_packaging_tests": {
+      "passed": 28,
+      "skipped": 1
+    },
+    "native_window_readback": [
+      "--verify-formulas 公式报价（XLSX、CSV、PDF）",
+      "--verify-batch 批量转换"
+    ],
+    "core_clippy_targets": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "pdf_followup": {
+    "method": "同一样本与价目修改，通过 SheetPrintRevision 的 UsedCells / FitWidth 排印作业，在第二次查询起 10 ms 后请求取消。每行依次为轮询数、从该计时起点到返回的毫秒数、从作业开始到返回的毫秒数。未留下目标 PDF。",
+    "runs": [
+      [
+        1283,
+        507,
+        508
+      ],
+      [
+        1283,
+        501,
+        502
+      ],
+      [
+        1283,
+        502,
+        503
+      ],
+      [
+        1283,
+        516,
+        517
+      ],
+      [
+        1283,
+        501,
+        502
+      ]
+    ],
+    "median_from_second_poll_ms": 502
+  },
+  "pending": [
+    "报价转 PDF 时的重算取消",
+    "干净 Apple Silicon 系统安装与升级",
+    "Windows x64 桌面运行，Word 和 Excel 往返",
+    "正式许可、第三方声明、签名与渠道授权"
+  ]
+}

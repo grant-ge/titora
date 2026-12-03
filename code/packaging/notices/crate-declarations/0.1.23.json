@@ -1,0 +1,73 @@
+{
+  "block 0.1.6": {
+    "checksum": "0d8c1fef690941d3e7788d328517591fecc684c084084702d6ff1641e993699a",
+    "excerpts": {
+      "Cargo.toml#L1-L19": "deb73502c4f376f7c61232c4da1c59c0787198b73c9bd20fd1e969cc96bdac3a"
+    }
+  },
+  "hexf-parse 0.2.1": {
+    "checksum": "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df",
+    "excerpts": {
+      "Cargo.toml.orig#L1-L11": "4a56dbdbc12054fd33b7a2634a45cbbe6fe12f5e6f4081002cbfa527f7220c70"
+    }
+  },
+  "leak 0.1.2": {
+    "checksum": "bd100e01f1154f2908dfa7d02219aeab25d0b9c7fa955164192e3245255a0c73",
+    "excerpts": {
+      "Cargo.toml#L1-L10": "8800b6172da0ce015fdc69cbe3fdc48c22f4223babe254e207255c681c83e8dd"
+    }
+  },
+  "leaky-cow 0.1.1": {
+    "checksum": "40a8225d44241fd324a8af2806ba635fc7c8a7e9a7de4d5cf3ef54e71f5926fc",
+    "excerpts": {
+      "Cargo.toml#L1-L9": "a1798df1f1f2c2d4777c1c18a2a11173039133e8f37dc4f53567d601781dcc75"
+    }
+  },
+  "mac 0.1.1": {
+    "checksum": "c41e0c4fef86961ac6d6f8a82609f55f31b05e4fce149ac5710e439df7619ba4",
+    "excerpts": {
+      "Cargo.toml#L1-L9": "f2c9d191282c0255b02d36f7c864f15edaa933820945244c269459460b9df4a8",
+      "README.md#L24-L26": "714696e6b7cbd8d977f92b3a2d429121c11e4f2601ce999b228d896b995df11d"
+    }
+  },
+  "malloc_buf 0.0.6": {
+    "checksum": "62bb907fe88d54d8d9ce32a3cceab4218ed2f6b7d35617cafe9adf84e43919cb",
+    "excerpts": {
+      "Cargo.toml#L1-L11": "02109d118fcecc70c576687e95430971f6c0ce10673c09c0ecf465b59cf16d70"
+    }
+  },
+  "pathfinder_geometry 0.5.1": {
+    "checksum": "0b7b7e7b4ea703700ce73ebf128e1450eb69c3a8329199ffbfb9b2a0418e5ad3",
+    "excerpts": {
+      "Cargo.toml.orig#L1-L9": "1281274658951c5697847e677a3043f1c94c44f0f767499e7026f5e013c52007",
+      "src/angle.rs#L3-L9": "8d6be8fff968760d6e4d8c08167233c40a1adce76ee8b436358041c1cec096c9",
+      "src/lib.rs#L3-L9": "2586e059f2b526baf03655ee675777bdc0e4d6d351891ff6dea9b4bdb14ccb8a",
+      "src/line_segment.rs#L3-L9": "2586e059f2b526baf03655ee675777bdc0e4d6d351891ff6dea9b4bdb14ccb8a",
+      "src/rect.rs#L3-L9": "2586e059f2b526baf03655ee675777bdc0e4d6d351891ff6dea9b4bdb14ccb8a",
+      "src/transform2d.rs#L3-L9": "2586e059f2b526baf03655ee675777bdc0e4d6d351891ff6dea9b4bdb14ccb8a",
+      "src/transform3d.rs#L3-L9": "2586e059f2b526baf03655ee675777bdc0e4d6d351891ff6dea9b4bdb14ccb8a",
+      "src/unit_vector.rs#L3-L9": "2586e059f2b526baf03655ee675777bdc0e4d6d351891ff6dea9b4bdb14ccb8a",
+      "src/util.rs#L3-L9": "2586e059f2b526baf03655ee675777bdc0e4d6d351891ff6dea9b4bdb14ccb8a",
+      "src/vector.rs#L3-L9": "2586e059f2b526baf03655ee675777bdc0e4d6d351891ff6dea9b4bdb14ccb8a"
+    }
+  },
+  "rust-i18n-support 3.1.5": {
+    "checksum": "940ed4f52bba4c0152056d771e563b7133ad9607d4384af016a134b58d758f19",
+    "excerpts": {
+      "Cargo.toml.orig#L1-L8": "77520ab68c2a7c8141d90852cc103e9e87db5809e81a6c6c4bcbbc4dd456f1a5",
+      "README.md#L453-L455": "daf005969aac8cb4283b3777361f0244f4cce898b9a983a60b7f0d9e96f559bf"
+    }
+  },
+  "seahash 4.1.0": {
+    "checksum": "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b",
+    "excerpts": {
+      "Cargo.toml.orig#L1-L10": "f6bd1603c797ff73f221f8f36e20f250e54a54ecb17211e963ac5248e472489d"
+    }
+  },
+  "workspace-hack 0.1.0": {
+    "checksum": "beffa227304dbaea3ad6a06ac674f9bc83a3dec3b7f63eeb442de37e7cb6bb01",
+    "excerpts": {
+      "Cargo.toml.orig#L5-L12": "9bc06a38328228d476d3faf117e9faeeabe3643346da494a27e638a86f04f3a6"
+    }
+  }
+}

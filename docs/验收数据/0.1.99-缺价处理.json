@@ -1,0 +1,99 @@
+{
+  "version": "0.1.99",
+  "platform": "macOS Apple Silicon",
+  "artifacts": {
+    "DocOne-0.1.99-aarch64-apple-darwin.pkg": "aa73f5eeba79676910eef7b01ab8f46a4224d7fd8c5f8a9862c46177457d48aa",
+    "DocOne-0.1.99-source.zip": "e90d0867401c331877d4a2b2ec26bc25d72d9fed4e2890b29cbb4cd0acc631fc"
+  },
+  "packaged_window": {
+    "command": "--verify-formulas",
+    "status": "OK",
+    "readers": [
+      "openpyxl data_only 和公式模式",
+      "Python CSV",
+      "Poppler pdftotext"
+    ],
+    "stages": [
+      {
+        "stage": "等待询价",
+        "H2": "待询价",
+        "I2": "#REF!",
+        "xlsx_sha256": "c6f48e33cd8288766af3392ed606ffe5d8a83dd0f9f18d1975a6f34456ca9601",
+        "csv_sha256": "2d496ceeeaf952ae159c6cea3596b5d3073089c05a281f5b5aa64bcef3b1650b",
+        "pdf_sha256": "b8a6bf171cbe0f63554f7acc3362dac6478bc34fe1290e2652eee1fc2a3cc5bc"
+      },
+      {
+        "stage": "补入价格",
+        "H2": 60,
+        "I2": "#REF!",
+        "xlsx_sha256": "2d6741858a6c655ea817ee3d599b2bb5579e3adb067022381084290e4755c2c2",
+        "csv_sha256": "6a57391044e882b72925bab355128ceb24c5a6a26bd08b5235dc75ab962bc731",
+        "pdf_sha256": "60c9999eb06facc9c53dfe16cab988bb267f40d9daeef10a3e4c200473069b2d"
+      },
+      {
+        "stage": "零元报价",
+        "H2": 0,
+        "I2": "#REF!",
+        "xlsx_sha256": "6915628d93c3b6ecd6b709a22bbdc3b719c5d043df8dc0300ecd1ea613391eb8",
+        "csv_sha256": "e32e09744a0c92d2bae0cfeb18d813d3fa584374d6450390fce27cc316fa1288",
+        "pdf_sha256": "cb9b60c9c40a528c0163d1036ac7a4f1127d6eb03ed1161c08b73ad0c596aacc"
+      }
+    ]
+  },
+  "regressions": {
+    "rust_workspace": 321,
+    "additional_unique_rust_tests": 1,
+    "unique_rust_tests": 322,
+    "format_and_core_clippy": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ],
+    "python": "28 passed, 1 skipped",
+    "source_archive": "CRC 与全部工作区成员逐字节一致",
+    "uncached_return": "首次打开按原错误类型显示缺价提示；改量后未知外部结果标记待重算，单元格地址已更新的备用分支也可保存并重开。",
+    "component_audit": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.99",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "next_issue": {
+    "operation": "改价后导出 CSV，取消请求在开始重算后 10 ms 生效",
+    "fixture": "8192 项价目，256 条找不到匹配的通配符 IFNA(VLOOKUP(...))，查找区域 A2:B1048576",
+    "samples": [
+      {
+        "polls": 3,
+        "from_second_poll_ms": 512,
+        "total_ms": 513
+      },
+      {
+        "polls": 3,
+        "from_second_poll_ms": 505,
+        "total_ms": 506
+      },
+      {
+        "polls": 3,
+        "from_second_poll_ms": 505,
+        "total_ms": 505
+      }
+    ],
+    "median_ms_from_second_poll": 505,
+    "output_after_cancel": "无文件"
+  },
+  "outstanding": [
+    "Windows x64 已安装应用和 Excel 重新计算、Word 往返",
+    "干净 Apple Silicon 机器系统安装升级",
+    "正式许可、签名及发布渠道"
+  ]
+}

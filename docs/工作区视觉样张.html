@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>titora · 工作区视觉样张</title>
+<link rel="stylesheet" href="../code/packaging/assets/titora-palette.css">
+<style>
+:root {
+  color-scheme:light; --surface:var(--titora-surface); --nav:var(--titora-sidebar); --ink:var(--titora-ink); --muted:var(--titora-muted);
+  --line:var(--titora-line); --accent:var(--titora-accent); --selected:var(--titora-selected); --desk:var(--titora-desk);
+  font:13px/1.54 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+
+* {box-sizing:border-box}
+body {margin:0;background:var(--surface);color:var(--ink)}
+header,footer,.tabbar,.tools,.treehead,.file {display:flex;align-items:center}
+header {height:40px;background:var(--nav);border-bottom:1px solid var(--line);gap:12px;padding:0 16px}
+.brand {font-size:15px;font-weight:700;letter-spacing:-.5px}
+header small {color:var(--muted);font-size:12px}
+.controls {margin-left:auto;display:flex;gap:6px;align-items:center}
+select {font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:3px 6px}
+:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+main {height:calc(100dvh - 64px);display:flex;min-height:320px}
+aside {width:240px;flex-shrink:0;background:var(--nav);border-right:1px solid var(--line);padding:0 8px}
+.treehead {height:36px;gap:16px;border-bottom:1px solid var(--line);color:var(--muted);margin-bottom:12px}
+.treehead b {height:100%;align-content:center;border-bottom:2px solid var(--accent);color:var(--ink)}
+.file {height:28px;gap:8px;padding:0 8px;white-space:nowrap}
+.child {padding-left:24px}.leaf {padding-left:40px}
+.ext {width:30px;color:var(--muted);font:10px/16px ui-monospace,monospace;letter-spacing:.15px;text-align:center;border:1px solid var(--line);border-radius:3px}
+body:not(.compare) .meeting,body.compare .quote {background:var(--selected);box-shadow:inset 2px 0 var(--accent);font-weight:600}
+.panes,.pane {min-width:0;flex:1;display:flex}
+.pane {flex-direction:column}
+.tabbar {height:36px;flex:none;background:var(--nav);border-bottom:1px solid var(--line);gap:0;color:var(--muted)}
+.tab {display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-right:1px solid var(--line)}
+.active {background:var(--surface);color:var(--ink);box-shadow:inset 0 2px var(--accent)}
+.preview {font-size:11px;color:var(--muted)}
+.scroll {overflow:auto;flex:1}
+article {max-width:728px;margin:clamp(24px,6vh,64px) auto;padding:0 24px;font-size:16px;line-height:28px}
+h1 {font-size:28px;line-height:38px;letter-spacing:-.6px;margin:0 0 16px}
+h2 {font-size:21px;line-height:30px;margin:32px 0 8px}
+p {margin:8px 0 16px}
+blockquote {margin:20px 0;padding:2px 16px;border-left:3px solid var(--accent);color:var(--muted)}
+ul {padding-left:24px}
+.comparepane {display:none}
+body.compare .comparepane {display:flex}
+body.compare .writing {display:none}
+.tools {height:36px;border-bottom:1px solid var(--line);padding:0 12px;gap:12px;color:var(--muted)}
+.contract {border-right:1px solid var(--line)}
+.desk {background:var(--desk);padding:24px}
+.paper {background:white;color:#242a27;min-height:530px;max-width:550px;margin:0 auto;padding:clamp(20px,4vw,58px);border:1px solid #c8cbc7;font:16px/1.9 "Songti SC",SimSun,serif}
+.paper h1 {font:600 25px/1.5 "Songti SC",SimSun,serif;border-bottom:1px solid #c8cbc7;padding-bottom:18px}
+.paper h2 {font-size:17px}
+.fx {font:italic 14px Georgia,serif}
+table {border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+td,th {border:1px solid var(--line);height:32px;padding:4px 8px;text-align:right;white-space:nowrap}
+th {background:var(--nav);font-weight:500;color:var(--muted);text-align:center}
+td:nth-child(2) {text-align:left}
+.mark {background:var(--selected);color:var(--ink)}
+.cell {outline:2px solid var(--accent);outline-offset:-2px}
+.total td {font-weight:650;border-top:2px solid var(--muted)}
+footer {height:24px;border-top:1px solid var(--line);background:var(--nav);justify-content:space-between;padding:0 12px;font-size:12px;color:var(--muted)}
+@media(max-width:1000px){body.compare aside{display:none}}
+@media(max-width:720px){aside,body.compare .contract,header small{display:none}header{padding:0 8px;gap:4px}.controls{gap:2px}}
+</style>
+</head>
+<body>
+<header><span class="brand">titora</span><small>/</small><span>远川项目</span>
+<div class="controls">
+<select id="view" aria-label="样张场景"><option value="writing">Markdown 写作</option><option value="compare">合同与报价对照</option></select>
+<select id="theme" aria-label="样张主题"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+</div></header>
+<main>
+<aside aria-label="文件树示意"><div class="treehead"><b>文件</b><span>大纲</span></div>
+<div class="file"><b>⌄　远川项目</b></div>
+<div class="file child">⌄　采购资料</div>
+<div class="file leaf"><span class="ext">W</span>采购合同.docx</div>
+<div class="file leaf quote"><span class="ext">X</span>项目报价.xlsx</div>
+<div class="file child">⌄　会议记录</div>
+<div class="file leaf meeting"><span class="ext">M↓</span>交付说明.md</div>
+<div class="file child">›　归档</div>
+</aside>
+<div class="panes">
+<section class="pane writing">
+<div class="tabbar"><span class="tab active">交付说明.md</span><span class="tab">采购合同.docx <i class="preview">预览</i></span></div>
+<div class="scroll"><article><h1>交付说明</h1>
+<p>本次交付包括采购合同、项目报价表和用于客户确认的 PDF。报价变动后，请先核对合同中的数量和结算方式。</p>
+<h2>核对采购条目</h2><p>显示器支架共 24 件，合同单价为 125 元。核对报价表中对应的单价后，再检查合计金额与交付日期。</p>
+<blockquote>客户确认以最终导出的报价 PDF 为准，工作簿保留为可编辑原稿。</blockquote>
+<h2>交付清单</h2><ul><li>复核采购合同的签字页。</li><li>检查报价表的打印区域和合计金额。</li><li>将确认后的 PDF 放入归档目录。</li></ul>
+</article></div></section>
+<section class="pane comparepane contract">
+<div class="tabbar"><span class="tab">采购合同.docx</span></div>
+<div class="scroll desk"><div class="paper"><h1>采购合同</h1><p>采购方：远川设计工作室<br>供货方：清原设备服务部</p><h2>第二条　采购明细</h2><p>本次采购显示器支架共二十四件，含税单价人民币壹佰贰拾伍元（¥125.00）。</p><h2>第三条　验收与结算</h2><p>设备验收完成后，双方按报价单所列明细确认结算金额。</p></div></div></section>
+<section class="pane comparepane"><div class="tabbar"><span class="tab active">项目报价.xlsx <small aria-label="未保存">●</small></span></div>
+<div class="tools"><b>D3</b><i class="fx">ƒx</i><span>125</span></div>
+<div class="scroll"><table aria-label="项目报价网格"><thead><tr><th></th><th>A</th><th>B</th><th>C</th><th class="mark">D</th><th>E</th></tr></thead>
+<tbody><tr><th>1</th><td>采购项目</td><td>单位</td><td>数量</td><td>单价 / 元</td><td>金额 / 元</td></tr>
+<tr><th>2</th><td>连接线</td><td>条</td><td>12</td><td>28.00</td><td>336.00</td></tr>
+<tr><th class="mark">3</th><td>显示器支架</td><td>件</td><td>24</td><td class="cell">125.00</td><td>3,000.00</td></tr>
+<tr class="total"><th>4</th><td>合计</td><td></td><td></td><td></td><td>3,336.00</td></tr></tbody></table></div></section>
+</div></main>
+<footer><span id="save">已保存</span><span id="position">Markdown　·　UTF-8</span></footer>
+<script>
+const view = document.querySelector('#view');
+const theme = document.querySelector('#theme');
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  document.documentElement.dataset.theme = theme.value === 'system'
+    ? (systemTheme.matches ? 'dark' : 'light') : theme.value;
+}
+function applyView() {
+  const compare = view.value === 'compare';
+  document.body.classList.toggle('compare', compare);
+  document.querySelector('#save').textContent = compare ? '●　有未保存的修改' : '已保存';
+  document.querySelector('#position').textContent = compare ? '报价明细　·　D3　·　100%' : 'Markdown　·　UTF-8';
+}
+theme.addEventListener('change', applyTheme);
+systemTheme.addEventListener('change', applyTheme);
+view.addEventListener('change', applyView);
+applyTheme();
+applyView();
+</script></body></html>

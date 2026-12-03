@@ -1,0 +1,28 @@
+{
+  "scope": "Apple Silicon 执行 Python 测试。Windows 安装、注册、账户身份和包激活使用测试替身。",
+  "replayReaderMinimum": "0.1.122",
+  "checks": {
+    "pythonPassed": 39,
+    "pythonSkipped": [
+      "需要 Windows x64 SDK 的原生打包用例"
+    ],
+    "checkpointBeforeDeploy": true,
+    "resumeAfterReaderInterruption": true,
+    "alreadyInstalledReaderVerifiedWithoutRedeployment": true,
+    "uninstalledPackageCannotBeClaimedAsUpgrade": true,
+    "differentAccountRejected": true,
+    "prepareOnly": true,
+    "oldReportUnchanged": true,
+    "sharedReplayNativeMac": "0.1.121 → 0.1.122 通过"
+  },
+  "referenceCandidates": {
+    "DocOne-0.1.121-source.zip": "bf49e97cc20cdcf2f7757369090e6ff0834283457f676abc5114598d0f7314a6",
+    "DocOne-0.1.121-aarch64-apple-darwin.pkg": "0dfbb5de794573cb09d6e13b3507c9257cf85c943c8e1b649e54ff2c9dd8a546",
+    "DocOne-0.1.122-aarch64-apple-darwin.pkg": "21eefb9d996383d07c5453775c95ecfcf4b454233949fa04602c0cc30e81f903",
+    "DocOne-0.1.122-source.zip": "6654d17a8c6a44b0fb841d90559838404c3ba5a39fd81efd0a5b593d2f2556b0"
+  },
+  "pending": [
+    "Windows x64 用已签名的真实 MSIX 核对旧版安装、升级、恢复中断和续跑",
+    "Windows 原生界面与 Microsoft Word、Excel 的往返"
+  ]
+}

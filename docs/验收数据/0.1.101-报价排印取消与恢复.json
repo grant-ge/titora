@@ -1,0 +1,198 @@
+{
+  "version": "0.1.101",
+  "platform": "macOS 26.2 arm64",
+  "artifacts_sha256": {
+    "DocOne-0.1.101-source.zip": "499b262834cbe5b9666fc1fba3de537c1671130cdd69efc21c6cd65e2593b45a",
+    "DocOne-0.1.101-aarch64-apple-darwin.pkg": "b924e811c201a2972246c2ebcb5e8624c1ca909c8f62d0c8ab358ee56bac3873"
+  },
+  "source_members_compared": 615,
+  "rust_notices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.101",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "signature": "ad hoc, codesign --verify --strict",
+  "fixture": "code/crates/core/tests/fixtures/lookup-cancel.xlsx",
+  "pdf_measurement": {
+    "method": "同一 release 核心作业。修改价目表 B2 为 30，以 UsedCells、FitWidth 排印首表。自第二次轮询起超过指定毫秒即请求取消，每轮确认 Interrupted 且无目标 PDF。每行依次为轮询数、自第二次轮询到返回的毫秒数、自作业开始到返回的毫秒数。各组交替运行五次。",
+    "catalog_items": 8192,
+    "lookup_formulas": 256,
+    "median_from_second_poll_ms": {
+      "old_10ms": 545,
+      "new_10ms": 10,
+      "new_100ms": 100,
+      "new_250ms": 254
+    },
+    "runs": {
+      "old_10ms": [
+        [
+          1283,
+          542,
+          544
+        ],
+        [
+          1283,
+          545,
+          546
+        ],
+        [
+          1283,
+          532,
+          533
+        ],
+        [
+          1283,
+          783,
+          784
+        ],
+        [
+          1283,
+          812,
+          814
+        ]
+      ],
+      "new_10ms": [
+        [
+          1322,
+          11,
+          11
+        ],
+        [
+          1323,
+          11,
+          11
+        ],
+        [
+          1322,
+          10,
+          10
+        ],
+        [
+          1316,
+          10,
+          11
+        ],
+        [
+          1322,
+          10,
+          10
+        ]
+      ],
+      "new_100ms": [
+        [
+          2694,
+          100,
+          100
+        ],
+        [
+          2897,
+          100,
+          100
+        ],
+        [
+          2794,
+          100,
+          101
+        ],
+        [
+          2696,
+          100,
+          100
+        ],
+        [
+          2049,
+          102,
+          102
+        ]
+      ],
+      "new_250ms": [
+        [
+          5190,
+          251,
+          251
+        ],
+        [
+          5509,
+          250,
+          250
+        ],
+        [
+          4514,
+          254,
+          254
+        ],
+        [
+          4961,
+          256,
+          256
+        ],
+        [
+          4709,
+          266,
+          266
+        ]
+      ]
+    }
+  },
+  "native_window": {
+    "previewPages": 14,
+    "pdfSha256": "a16c3542143111d7ec2874ec2f997339c6b164c707c5eeb9303587a93e24e4fe",
+    "sourceSha256": "acf393a2e14b1e8a9be1fc3f178ea0a9ee3864c4e2a98d0004f772b7936c2211",
+    "pdfTextChecked": true,
+    "mode": "--verify-quote-preview",
+    "source_sha_unchanged": true,
+    "stages": [
+      "A2 改为 K00002，打开排印预览，在得到完整页面前关闭",
+      "A2 改为 K00003，重开并等首屏位图完成，用预览保存 PDF",
+      "Poppler 逐页按列校验全部 256 行。首行金额 3，其余 255 行待询价。渲染复核首页和末页。"
+    ]
+  },
+  "checks": {
+    "rust_tests_aarch64_apple_darwin_including_ignored": 324,
+    "core_clippy_all_targets": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ],
+    "python_packaging_tests": {
+      "passed": 28,
+      "skipped": 1
+    },
+    "formula_grid": "原有查价、缺价、改价、零价与金额公式的 XLSX、CSV、PDF 读回通过",
+    "selection_regression": "只选 D2 可正常排印；扩选到 E2 引用的组合公式时停止，未产生目标 PDF。"
+  },
+  "unpacked_app_recovery": {
+    "from": "0.1.100",
+    "to": "0.1.101",
+    "phases": [
+      "office",
+      "files",
+      "selections",
+      "pdf"
+    ],
+    "originals_checked": 10,
+    "restored_sha256": {
+      "恢复说明.md": "e4553a9f8e14ccd8e7ad38f281d0865ed389b1748a03b1aff5757a2040e801da",
+      "恢复合同.docx": "922e80438608af40d26d920cb0e7d08b8bd0db1650d3e204e4b1d671d9669d59",
+      "恢复报价.xlsx": "db5402b8b326aab601b4f890141779ab36f7aaeff468ce4e66cafea2820ee3b9",
+      "恢复初稿.md": "a357515bf862069c1546a2835ad9b5604475fa1c03ad3b3a66d131ab17d8fd8d",
+      "恢复附件.pdf": "7fc5689026e7ac0db4f982561268bd062896fd93072d57aea6b23503320bf79b"
+    },
+    "scope": "两个 PKG 内的应用，由 LaunchServices 直接启动。外部修订为 99 时草稿恢复为 43，跨表合计 10711.5，原件摘要保持一致。"
+  },
+  "pending": [
+    "Windows x64 原生安装、升级与 Word/Excel 往返",
+    "干净 Apple Silicon 系统安装与升级收据",
+    "正式许可、第三方声明、签名和发布渠道"
+  ]
+}

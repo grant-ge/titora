@@ -1,0 +1,102 @@
+{
+  "version": "0.1.104",
+  "platform": "Apple Silicon macOS，展开 PKG 后通过 LaunchServices 运行包内应用。",
+  "checks": {
+    "workspace": 328,
+    "cairo": 214,
+    "packagingPythonPassed": 29,
+    "windowsSdkOnlyTestsSkipped": 1,
+    "windowsX64CoreClippy": true
+  },
+  "nativePreview": {
+    "pages": {
+      "off": 2,
+      "on": 9
+    },
+    "pdfTextChecked": true,
+    "overridePages": 9
+  },
+  "defaultScope": "工作表「明细」 · 可见数据区域 A1:C60。工作表有 60 个单元格的文字被裁切（A1:A60）。",
+  "overrideScope": "工作表「明细」 · 可见数据区域 A1:C60。",
+  "nativeBatchReview": "工作表「明细」 · 可见数据区域 A1:C60。工作表有 60 个单元格的文字被裁切（A1:A60）。共 2 页。",
+  "referenceComparison": {
+    "reference": "开启换行的外部工作簿",
+    "outputs": [
+      "原文件关闭换行后从预览按列宽换行",
+      "批量转换逐文件选择按列宽换行"
+    ],
+    "method": "逐页比对 Poppler 文字及边界框，逐页比对 144 DPI 灰度栅格",
+    "pageRasterSha256": [
+      "1de32a19a1eb1894e153cb3ffd7fb0dd0b43ee2af548c90b33b3c1e555ddaea4",
+      "204b0a4af92d3dc07b21592576d35d90c27dfc67d681931e1d33d1145b031a00",
+      "fc0bfd8d88b8f2b74d9a83db3c0151fbdd6195c340305a3bf52331c5d2e4e940",
+      "a705dac5c02b27f608c989c36ef68c2be4e1803ab8c321180dbce7fb11fd70ca",
+      "4221314b8b7742cc6e4be1bd188537173648388c32ef05f52fead49ac789aab5",
+      "2ebea4de89f6be1bfb874184478748303528e1661f4df7c29356e6fab54ba726",
+      "42a18e614412438c25114c4e8f22ab2755cd87ce6e2281e6e9e3daf384f3e659",
+      "cbc6e83b8f458f70f99c678f43ae81b92dc9ea1553664a6a3baf829f4f4157be",
+      "df7ede6f80707a7a3b93a7f836491d456e8ac88f0d6bbaf2a4f2f26ed436949d"
+    ]
+  },
+  "recovery": {
+    "writer": "0.1.103",
+    "reader": "0.1.104",
+    "phases": [
+      "office",
+      "files",
+      "selections",
+      "pdf"
+    ],
+    "verifiedOriginals": 10
+  },
+  "printMeasurement": {
+    "inputRows": 5000,
+    "inputBytes": 74934,
+    "backend": "Quartz, release build, warm filesystem, one run per case",
+    "firstPageRasterSha256": "f5910a071c748bbb8701f6dfa3426beb7fab4f4060406856229e90641ea15a5b",
+    "results": {
+      "page": {
+        "wallSeconds": 0.162,
+        "peakResidentBytes": 66568192,
+        "pages": 1,
+        "pdfBytes": 17690
+      },
+      "full": {
+        "wallSeconds": 1.069,
+        "peakResidentBytes": 69615616,
+        "pages": 834,
+        "pdfBytes": 676153
+      }
+    }
+  },
+  "package": {
+    "DocOne-0.1.104-aarch64-apple-darwin.pkg": "8b1d6f7b1d034ef6ea60ba79616ef3ef95946eff1b27175b7c263ff9d5a3d9a2",
+    "DocOne-0.1.104-source.zip": "8e8710c7d275ce5de259d0851c7f7b7d6f44af8a05c56ec37aae704649952ae6",
+    "sourceFilesVerified": 617,
+    "componentAudit": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.104",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "干净 Mac 系统安装升级",
+    "Windows x64 原生安装与桌面 Office 往返",
+    "许可定稿、签名和发布授权"
+  ],
+  "files": {
+    "0.1.104-临时换行.pdf": "f15cf2b881910fc26ceee954db0910a28fb738cd1ec025be0885cfaff8fbb7a4",
+    "0.1.104-五千行报价.xlsx": "4074d9989f49266582db197b6b060f9be3845973d3a548ec42c3dae9c0b4ef56"
+  }
+}

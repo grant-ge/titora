@@ -1,0 +1,118 @@
+{
+  "version": "0.1.112",
+  "platform": "Apple Silicon，从工程包展开的应用启动，两次独立的原生进程。",
+  "entry": "设置 → 文件与搜索 → 排除子目录…；查找使用 ⌘⇧F。",
+  "scenario": {
+    "needle": "合同编号 2026-111",
+    "projectA": [
+      "当前/报价.md"
+    ],
+    "projectB": [
+      "归档/报价.md",
+      "当前/报价.md"
+    ],
+    "reopenedProjectA": [
+      "当前/报价.md"
+    ],
+    "afterRemovingExclusion": [
+      "归档/报价.md",
+      "当前/报价.md"
+    ],
+    "quickOpenAndTreeIncludeArchive": true,
+    "originalsChecked": 4,
+    "scope": "新建规则调用原生选择器确认后的设置处理函数。重启后从查找面板打开设置，键盘激活移除按钮并按 Esc 返回，原查询自动刷新。另验 Markdown、Word、Excel、PDF 四种定位及未保存文本。"
+  },
+  "benchmark": {
+    "format": "本地 Markdown，4096 个归档路径以硬链接共享一个 32760 字节文件，另有 12 份在审报价；文件名索引完成后计时，3 次，单位微秒。未测冷磁盘或 1 GB 文档。",
+    "results": {
+      "all": {
+        "candidates": 4108,
+        "microseconds": [
+          360949,
+          359505,
+          359450
+        ]
+      },
+      "filtered": {
+        "candidates": 12,
+        "microseconds": [
+          629,
+          578,
+          555
+        ]
+      }
+    },
+    "matchingCurrentDocuments": 12
+  },
+  "checks": {
+    "macWorkspace": 349,
+    "finalDesktopTests": 10,
+    "windowsCoreClippy": true,
+    "pythonPassed": 29,
+    "pythonSkipped": 1,
+    "macDesktopStrictClippy": {
+      "passed": false,
+      "locationsMatchingPreviousSource": [
+        "crates/desktop/src/workspace/batch.rs:314",
+        "crates/desktop/src/workspace/performance_check.rs:116",
+        "crates/desktop/src/workspace/composition_check.rs:516",
+        "crates/desktop/src/workspace/groups_check.rs:65",
+        "crates/desktop/src/workspace/word_views_check.rs:44",
+        "crates/desktop/src/workspace/workbook_views_check.rs:45",
+        "crates/desktop/src/workspace/source_check.rs:51",
+        "crates/desktop/src/workspace/external.rs:76",
+        "crates/desktop/src/workspace/folder_find.rs:142",
+        "crates/desktop/src/workspace/folder_find.rs:134",
+        "crates/desktop/src/workspace/grid.rs:741",
+        "crates/desktop/src/workspace/word_preview_images.rs:249",
+        "crates/desktop/src/workspace/preferences.rs:140",
+        "crates/desktop/src/workspace/print_preview.rs:489",
+        "crates/desktop/src/workspace.rs:1404",
+        "crates/desktop/src/workspace.rs:1819"
+      ]
+    }
+  },
+  "upgrade": {
+    "from": "0.1.111",
+    "drafts": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "originalsVerified": 10,
+    "settingsVerified": [
+      "Dark",
+      "Serif",
+      "15 px",
+      "右侧 288 px 目录栏"
+    ],
+    "scope": "两版应用共用隔离的用户配置。尚待干净系统安装升级。"
+  },
+  "package": {
+    "DocOne-0.1.112-aarch64-apple-darwin.pkg": "41cac093e331689b642ef08889daa0ff6dc6ae68c5043fc6f8fdd40ef7255f8c",
+    "DocOne-0.1.112-source.zip": "e1481b432d8cd27f0740b3d19a3d428bf5619621661c0397e951ae74ba124b94",
+    "sourceFilesCompared": 628,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.112",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "正文搜索进度与暂停继续",
+    "干净双端安装升级、Windows x64 与桌面 Office 往返",
+    "正式许可、签名及渠道授权"
+  ]
+}

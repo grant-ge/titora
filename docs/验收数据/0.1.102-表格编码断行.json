@@ -1,0 +1,106 @@
+{
+  "version": "0.1.102",
+  "platform": "macOS 26.2 arm64",
+  "artifacts_sha256": {
+    "DocOne-0.1.102-source.zip": "6c7ca9a2dc474977697af5b8b31de562ead5ba4f2abb19e31a8911a90755267a",
+    "DocOne-0.1.102-aarch64-apple-darwin.pkg": "c1b253bf25df4447abbc38cb95a720c0cfa50770769bf51712d8a196ede71e6e"
+  },
+  "source_members_verified": 615,
+  "package_signature": "ad hoc, codesign --verify --strict",
+  "rust_notices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.102",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "worksheet_renderer": {
+    "backend": "Cairo/Pango（在 Apple Silicon 实际运行，与 Windows 共用代码）",
+    "regression": "旧实现将第一行的四个 W 排为 33.115234375 pt，单独排相同原文宽 26.4921875 pt。新实现通过相同行宽断言。",
+    "independent_readback": {
+      "before": [
+        10,
+        256
+      ],
+      "after": [
+        10,
+        256
+      ],
+      "glyph_probes": {
+        "WWWWWWWWWWWWW": {
+          "firstLine": "WWW",
+          "differingPixels": 0
+        },
+        "AB-CD123456789": {
+          "firstLine": "AB-",
+          "differingPixels": 0
+        }
+      }
+    },
+    "pixel_comparison": "用 Poppler 以 144 dpi 渲染窄列编码与单行对照，比较相同起点的整段首行像素，包括右侧额外字形可能占据的空白。",
+    "sample_pdf": "0.1.102-编码报价.pdf",
+    "pdf_sha256": "aa1a5eb58d770da9f4987a8730b2930bd36ac080d329663aee2b24c275610c4c",
+    "before_sha256": "b8930f91ca3532c3b30128902681ef64217bd408975fec06244c287bc2549b7f",
+    "source_sha256": "acf393a2e14b1e8a9be1fc3f178ea0a9ee3864c4e2a98d0004f772b7936c2211"
+  },
+  "native_quartz_window": {
+    "previewPages": 14,
+    "pdfSha256": "88b68e2fba56e49086ec483c2d138b765bd5628f9fe0d3abc787b56c073c3a43",
+    "sourceSha256": "acf393a2e14b1e8a9be1fc3f178ea0a9ee3864c4e2a98d0004f772b7936c2211",
+    "pdfTextChecked": true
+  },
+  "checks": {
+    "mac_workspace_including_ignored": 325,
+    "cairo_quote_contract_markdown_batch": 193,
+    "windows_core_clippy": "cross-check only",
+    "packaging_tests": {
+      "passed": 29,
+      "skipped": 1
+    }
+  },
+  "wrap_setting_followup": {
+    "inputs": [
+      "0.1.102-关闭换行.xlsx",
+      "0.1.102-开启换行.xlsx"
+    ],
+    "method": "60 条相同 SKU，A 列宽 8，B 列空白且宽 18，C 列有值。两份文件的 A 列水平左对齐，wrapText 分别显式设为 0 和 1。用 openpyxl 独立读回标志。",
+    "observed": {
+      "wrap-off": {
+        "pages": 6,
+        "firstColumnBeginning": [
+          "ASSE",
+          "MBLY-",
+          "01234",
+          "56789",
+          "-001",
+          "ASSE"
+        ]
+      },
+      "wrap-on": {
+        "pages": 6,
+        "firstColumnBeginning": [
+          "ASSE",
+          "MBLY-",
+          "01234",
+          "56789",
+          "-001",
+          "ASSE"
+        ]
+      }
+    }
+  },
+  "pending": [
+    "Windows x64 MSIX 系统安装及四类草稿升级、Word 和 Excel 原生往返",
+    "干净 Mac 系统安装与升级",
+    "公开分发许可、第三方声明、签名及渠道授权"
+  ]
+}

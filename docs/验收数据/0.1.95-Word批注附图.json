@@ -1,0 +1,135 @@
+{
+  "version": "0.1.95",
+  "macOS": "26.2",
+  "macPackageSha256": "8728c09f7f06fe5cf59d2f5700d445295f67c8e64d2cb5c2570da2185e1bdc97",
+  "sourceZipSha256": "346051fa2e8749739b93410d6b354a2927e54e95c990e3f6747f9cffba157c4d",
+  "sourceMembersCompared": 605,
+  "files": {
+    "0.1.95-仅正文.pdf": "21434c37c4cbe707b3ef2676ea9f7801bab9988f27a9d3fca4e8cf136c035d92",
+    "0.1.95-含凭证审阅版.pdf": "469e586480c1782d45c2870dcd2598b142e56f73d11019647bb57cae4f286ace",
+    "0.1.95-批注附图合同.docx": "0cb492cc9f2e267f42564fb91e6743aa36e6563a8f5472de1ad81df17ad48593"
+  },
+  "nativeWindow": "已解包、核对 ad-hoc 签名及 arm64 架构，由 LaunchServices 启动预览。合同两页，带批注三页。窗口预览与交付件字节相同，原件保持完整。",
+  "layout": "两个版本的正文按长边 900 像素渲染逐像素一致，已查看三页。Poppler 从审阅版提取三张图，与 DOCX 中解码后的对应 RGB 源图逐像素一致，并核对每张图前后文字与 PDF 坐标。",
+  "images": [
+    {
+      "page": 2,
+      "part": "word/media/contract.png",
+      "sourcePixels": [
+        114,
+        30
+      ],
+      "meanAbsolutePixelErrorRGB": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "before": "归档",
+      "after": "完成",
+      "pdfBounds": [
+        207,
+        130,
+        264,
+        145
+      ]
+    },
+    {
+      "page": 3,
+      "part": "word/media/delivery.jpeg",
+      "sourcePixels": [
+        126,
+        32
+      ],
+      "meanAbsolutePixelErrorRGB": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "before": "签收凭证",
+      "after": "已核验",
+      "pdfBounds": [
+        262,
+        240,
+        325,
+        256
+      ]
+    },
+    {
+      "page": 3,
+      "part": "word/media/invoice.png",
+      "sourcePixels": [
+        138,
+        32
+      ],
+      "meanAbsolutePixelErrorRGB": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "before": "发票凭证",
+      "after": "待复核",
+      "pdfBounds": [
+        229,
+        473,
+        298,
+        489
+      ]
+    }
+  ],
+  "coverage": [
+    "正文与批注都使用 rIdProof，分别引用不同图片。批注部件位于 word/review/notes.xml，图片相对路径跨目录。",
+    "未引用正文的批注含缺失图片，审阅版正常导出且排除该意见。已引用的图片关系缺失或带外链时提示错误，仍可仅导出正文。",
+    "批量执行逐份选择附图、仅正文和跳过，独立读回图片页码与尺寸。仅选第 3 页导出时只含两张凭证。"
+  ],
+  "independentWriter": {
+    "producer": "python-docx 1.2.0 的 add_comment、add_picture API",
+    "inputSha256": "5087eb036a1eedd6c0439f6a769043283dd522891c77b32713a8c0efe72bddd5",
+    "plainPages": 1,
+    "reviewPages": 2,
+    "result": "正文 114×30 PNG 与普通批注内的 126×32 JPEG 分别在第 1 和第 2 页出现，PDF 可提取作者 Warehouse、原文 warehouse delivery 及图两侧文字。"
+  },
+  "crossVersion": {
+    "from": "0.1.94",
+    "to": "0.1.95",
+    "environment": "本机解包应用，经 LaunchServices 分步启动。",
+    "phases": {
+      "office": "OK",
+      "files": "OK",
+      "selections": "OK",
+      "pdf": "OK"
+    },
+    "sourceChecksumsCompared": 10,
+    "result": "外部原件数量 99 保留，Markdown 草稿另存为数量 43；独立读回 Word 条款、Excel 跨表金额和 PDF 批注。"
+  },
+  "checks": {
+    "macWorkspaceIncludingIgnored": 309,
+    "cairoPictureTestOnMac": 1,
+    "pythonPackagingPassed": 28,
+    "pythonPackagingSkipped": 1,
+    "coreClippyTargets": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "licenseAudit": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.95",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "pending": [
+    "浮动、裁剪和特效图片未纳入支持范围",
+    "Windows 原生与桌面 Office、干净 Mac 安装升级",
+    "正式项目许可、签名与发布渠道"
+  ]
+}

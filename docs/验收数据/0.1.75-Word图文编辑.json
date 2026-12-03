@@ -1,0 +1,576 @@
+{
+  "version": "0.1.75",
+  "target": "aarch64-apple-darwin",
+  "package_sha256": "becdf87a1146ed1b064ec55ee44f60118ffefd64f4ba50a864ce78a7d581a1ab",
+  "samples": [
+    {
+      "sample": "双印章短合同",
+      "paragraphs": 7,
+      "pictures": 3,
+      "saved_docx_sha256": "9bd2e6a6deaf4285d532f304ef0f61c2010e484ea2c772a6636d5530a52a05a8",
+      "edit": {
+        "paragraph": 3,
+        "steps": [
+          {
+            "stage": "find",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "editor_width": 24.0,
+            "y": 285.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 114933760
+          },
+          {
+            "stage": "open",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "editor_width": 24.0,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 117309440
+          },
+          {
+            "stage": "before",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 865.5,
+            "editor_width": 24.0,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 118112256
+          },
+          {
+            "stage": "composition",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 865.5,
+            "editor_width": 24.0,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 118226944
+          },
+          {
+            "stage": "commit",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 118292480
+          },
+          {
+            "stage": "after",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 118358016
+          },
+          {
+            "stage": "replace",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 119504896
+          },
+          {
+            "stage": "undo",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 119668736
+          },
+          {
+            "stage": "redo",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 318.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 119783424
+          },
+          {
+            "stage": "save",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 318.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 119980032
+          }
+        ],
+        "shared_editors": 2,
+        "cross_pane_undo_redo": true,
+        "after_close_live_bitmaps": 0
+      },
+      "reopen": {
+        "paragraph": 3,
+        "steps": [
+          {
+            "stage": "find",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 285.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 117997568
+          },
+          {
+            "stage": "open",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 310.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 120373248
+          }
+        ],
+        "shared_editors": 2,
+        "after_close_live_bitmaps": 0
+      },
+      "external": [
+        "Pandoc independently verified all text, block order and image positions",
+        "7 paragraphs, 3 image references; text, drawings, relationships and media verified"
+      ]
+    },
+    {
+      "sample": "图文长合同",
+      "paragraphs": 4843,
+      "pictures": 35,
+      "saved_docx_sha256": "10704e33daa1a84cdec4ce71dcd8c8fcf23b1c193800d4c438592e2bc808c40f",
+      "edit": {
+        "paragraph": 4839,
+        "steps": [
+          {
+            "stage": "find",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "editor_width": 24.0,
+            "y": 612.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 134578176
+          },
+          {
+            "stage": "open",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 134791168
+          },
+          {
+            "stage": "before",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 865.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 135626752
+          },
+          {
+            "stage": "composition",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 865.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 135626752
+          },
+          {
+            "stage": "commit",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 136085504
+          },
+          {
+            "stage": "after",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 136085504
+          },
+          {
+            "stage": "replace",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 645.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 137216000
+          },
+          {
+            "stage": "undo",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 137379840
+          },
+          {
+            "stage": "redo",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 645.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 137396224
+          },
+          {
+            "stage": "save",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 645.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 137953280
+          }
+        ],
+        "first_photo": {
+          "original_width_px": 1200.0,
+          "drawn_width_px": 385.5,
+          "drawn_height_px": 193.0,
+          "viewport_width_px": 385.5,
+          "live_bitmaps": 2
+        },
+        "after_scroll_live_bitmaps": 0,
+        "shared_editors": 2,
+        "cross_pane_undo_redo": true,
+        "after_close_live_bitmaps": 0
+      },
+      "reopen": {
+        "paragraph": 4839,
+        "steps": [
+          {
+            "stage": "find",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 612.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 134332416
+          },
+          {
+            "stage": "open",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 134610944
+          }
+        ],
+        "first_photo": {
+          "original_width_px": 1200.0,
+          "drawn_width_px": 385.5,
+          "drawn_height_px": 193.0,
+          "viewport_width_px": 385.5,
+          "live_bitmaps": 3
+        },
+        "after_scroll_live_bitmaps": 0,
+        "shared_editors": 2,
+        "after_close_live_bitmaps": 0
+      },
+      "external": [
+        "Pandoc independently verified all text, block order and image positions",
+        "4843 paragraphs, 35 image references; text, drawings, relationships and media verified"
+      ]
+    },
+    {
+      "sample": "两端对齐长合同",
+      "paragraphs": 4843,
+      "pictures": 35,
+      "saved_docx_sha256": "be5f4c6a0b24470b979492bd3e9425ed8ecb664ff15c62520c40c576397b8b3a",
+      "edit": {
+        "paragraph": 4839,
+        "steps": [
+          {
+            "stage": "find",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "editor_width": 24.0,
+            "y": 612.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 133890048
+          },
+          {
+            "stage": "open",
+            "shared_bitmap": true,
+            "first_x": 770.5,
+            "second_x": 842.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 134152192
+          },
+          {
+            "stage": "before",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 865.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 134922240
+          },
+          {
+            "stage": "composition",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 865.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 134922240
+          },
+          {
+            "stage": "commit",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 135397376
+          },
+          {
+            "stage": "after",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 1,
+            "peak_rss_bytes": 135413760
+          },
+          {
+            "stage": "replace",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 645.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 136527872
+          },
+          {
+            "stage": "undo",
+            "shared_bitmap": true,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 136658944
+          },
+          {
+            "stage": "redo",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 645.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 136724480
+          },
+          {
+            "stage": "save",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 645.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 138067968
+          }
+        ],
+        "first_photo": {
+          "original_width_px": 1200.0,
+          "drawn_width_px": 385.5,
+          "drawn_height_px": 193.0,
+          "viewport_width_px": 385.5,
+          "live_bitmaps": 2
+        },
+        "after_scroll_live_bitmaps": 0,
+        "shared_editors": 2,
+        "wrapped_row_distance": 4.0,
+        "cross_pane_undo_redo": true,
+        "after_close_live_bitmaps": 0
+      },
+      "reopen": {
+        "paragraph": 4839,
+        "steps": [
+          {
+            "stage": "find",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 612.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 134578176
+          },
+          {
+            "stage": "open",
+            "shared_bitmap": false,
+            "first_x": 793.5,
+            "second_x": 897.5,
+            "editor_width": 24.0,
+            "y": 637.0,
+            "width": 24.0,
+            "height": 12.0,
+            "live_bitmaps": 2,
+            "peak_rss_bytes": 134889472
+          }
+        ],
+        "first_photo": {
+          "original_width_px": 1200.0,
+          "drawn_width_px": 385.5,
+          "drawn_height_px": 193.0,
+          "viewport_width_px": 385.5,
+          "live_bitmaps": 3
+        },
+        "after_scroll_live_bitmaps": 0,
+        "shared_editors": 2,
+        "after_close_live_bitmaps": 0
+      },
+      "external": [
+        "Pandoc independently verified all text, block order and image positions",
+        "4843 paragraphs, 35 image references; text, drawings, relationships and media verified"
+      ]
+    }
+  ],
+  "rust_tests": 287,
+  "mac_notices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.75",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "windows_notices": {
+    "target": "x86_64-pc-windows-msvc",
+    "version": "0.1.75",
+    "packages": 430,
+    "registry_archives": 428,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "hexf-parse",
+      "mac",
+      "workspace-hack"
+    ]
+  }
+}

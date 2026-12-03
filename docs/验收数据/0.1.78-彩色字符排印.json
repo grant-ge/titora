@@ -1,0 +1,128 @@
+{
+  "version": "0.1.78",
+  "status": "工程测试包；Apple Silicon 原生工作区有一项新发现的排印失败",
+  "package_sha256": "6c911dd8f1960bb802876ef2121062df37c76c2591e8649237f43ae10886ec74",
+  "host": "aarch64-apple-darwin",
+  "cairo_version": "1.18.4",
+  "pango_version": "1.57.1",
+  "cairo": {
+    "wide": {
+      "readback_characters": 197141,
+      "source_sha256": "10704e33daa1a84cdec4ce71dcd8c8fcf23b1c193800d4c438592e2bc808c40f",
+      "pdf_sha256": "8fccbd78ab41803e45fe4153ee8e65f21f1890f97ceb9cf9eda084504066ae68",
+      "native_pdfkit_match": "📦 108.63 591.45 15.13 16.50",
+      "cancel_after_ms": 600,
+      "cancel_lag_ms": 18,
+      "export_ms": 777,
+      "longest_poll_gap_ms": 43,
+      "open_ms": 33,
+      "pages": 346,
+      "pdf_bytes": 25485246,
+      "changed_pixels": 1,
+      "rendered_page_pixels": 3029400,
+      "render_dpi": 180,
+      "delta_bounds": [
+        271,
+        499,
+        272,
+        500
+      ]
+    },
+    "mixed": {
+      "readback_characters": 49,
+      "source_sha256": "44b4e5554aa2de3b41570493fc3323ee959a269d0898a81c47ce18509b7f4f35",
+      "pdf_sha256": "852b5578ab47dda0616613e6763bf7f6b34c0a6cb2b664c1f50799299e45b9fd",
+      "native_pdfkit_match": "🏳️‍🌈 121.60 628.45 13.90 16.50",
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 71,
+      "longest_poll_gap_ms": null,
+      "open_ms": 1,
+      "pages": 2,
+      "pdf_bytes": 59320,
+      "changed_pixels": 14,
+      "rendered_page_pixels": 4362336,
+      "render_dpi": 216,
+      "delta_bounds": [
+        250,
+        477,
+        398,
+        489
+      ]
+    },
+    "variants": {
+      "readback_characters": 45,
+      "source_sha256": "ab9cc81d7579c2c602e654d1963720c56a3fdfbc42678b9039ec2b511cd747cf",
+      "pdf_sha256": "3df277aa6cee9157b4bc6cb83d2fd62acb6a1db6638f92790aac58c16e8ce974",
+      "native_pdfkit_match": "1️⃣ 153.03 628.45 13.95 16.50",
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 91,
+      "longest_poll_gap_ms": null,
+      "open_ms": 1,
+      "pages": 2,
+      "pdf_bytes": 48690
+    }
+  },
+  "pdfium": {
+    "version": "153.0.7999.0 (pypdfium2 5.13.0)",
+    "adapter_tests_passed": 12,
+    "coverage": "真实导出件的补充平面字符重复查找、首条命中、上限、选区矩形、TXT 提取。"
+  },
+  "mac_app": {
+    "delivery": {
+      "pages": 334,
+      "signature_page": 333,
+      "image_references": 35,
+      "markdown_assets": 34,
+      "max_pdf_pixel_delta": 1,
+      "signature_frames_pt": [
+        [
+          124,
+          230,
+          18,
+          9
+        ],
+        [
+          202,
+          230,
+          18,
+          9
+        ]
+      ],
+      "first_frame_pt": [
+        72,
+        106,
+        468,
+        234
+      ],
+      "max_channel_mean_error": [
+        14.45,
+        5.33
+      ],
+      "source_sha256": "10704e33daa1a84cdec4ce71dcd8c8fcf23b1c193800d4c438592e2bc808c40f",
+      "pdf_sha256": "da92685b3c92892cd631c8ecfbace1f381c8b65179e99b8a1b0220bd358078c3",
+      "markdown_sha256": "f2bca27316f8809a4248e1c810692d908996ae618c6ddd332a7ad9f43ff756ae"
+    },
+    "reopened_during_print": true
+  },
+  "checks": {
+    "native_workspace_passed": 289,
+    "native_workspace_failed": 1,
+    "cairo_word_tests_passed": 58,
+    "windows_core_tests_cross_checked": true,
+    "packaging_passed": 21,
+    "packaging_windows_only_skipped": 1,
+    "core_clippy": true,
+    "mac_notice_packages": 437,
+    "windows_notice_packages": 430
+  },
+  "remaining": {
+    "test": "color_glyphs_preserve_source_sequences_in_printed_text",
+    "backend": "Quartz / Core Text",
+    "expected": "前📦📦后🏳️‍🌈✅👍🏽甲🇨🇳乙❤️终",
+    "actual": "前📦📦后🏳🌈✅👍甲🇨🇳乙❤终",
+    "investigation": "最小原生样本确认 Quartz 写入的字体 ToUnicode 表缺少部分码位。仅加结构标签时两种阅读器均未还原；在内容流内加 ActualText 后 Poppler 能还原，PDFKit 仍无法搜索肤色序列。校正样本中三条 ToUnicode 映射后，两种阅读器均还原，PDFKit 能定位 👍🏽。目前仅在独立样本中验证，产品实现待完成。"
+  },
+  "windows_desktop": "待实机安装及 Office 重开"
+}

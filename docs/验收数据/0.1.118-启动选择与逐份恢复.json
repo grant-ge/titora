@@ -1,0 +1,210 @@
+{
+  "version": "0.1.118",
+  "scope": "由 Apple Silicon 上展开的 PKG 启动原生 GPUI 窗口，所有启动验收均使用独立数据目录。",
+  "startup": {
+    "phases": [
+      "prepare",
+      "cancel",
+      "choose",
+      "explicit",
+      "interrupt",
+      "postpone",
+      "recover",
+      "after-recovery"
+    ],
+    "originalsCompared": 4,
+    "recoveryFilesCompared": 4,
+    "remainingDrafts": 2,
+    "default": "旧配置恢复原目录、标签和草稿。通过设置页的键盘焦点把启动行为改为选择文件。",
+    "cancel": "空选择器允许关闭，保存的会话字节一致。Esc 恢复原目录、外部改过的合同和未保存的报价。",
+    "explicit": "传入文件时只打开指定文档。选择最近文件时从空工作区起步，原件和恢复文件逐字节核对。",
+    "interrupted": "独立验收进程在正常退出处理前终止。下一次在默认启动偏好下显示恢复入口。暂不选择就关闭，下一次启动仍显示两份草稿。",
+    "recover": "只选合同，恢复待签条款 245.00，原件仍为客户外部修订 319.00。再正常重启，仅恢复选中的合同，报价草稿仍留在清单中。"
+  },
+  "launchServices": {
+    "coldOpen": "客户 #1 终稿.md",
+    "secondInstance": "上次打开.md",
+    "originalsUnchanged": 2,
+    "tabsAfterSecondOpen": 2,
+    "restoredOldDirectory": false
+  },
+  "invalidFile": {
+    "corruptDocxKeptPreviousSessionBytes": true,
+    "retryOpened": "新客户.md",
+    "history": [
+      "新客户.md"
+    ]
+  },
+  "upgrade": {
+    "previous": "0.1.117",
+    "formats": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "unchangedOriginals": 10
+  },
+  "checks": {
+    "macWorkspace": 357,
+    "windowsCoreStrictClippy": true,
+    "macDesktopStrictClippy": {
+      "passed": false,
+      "sourceSpansAlsoInPreviousRelease": [
+        {
+          "file": "crates/desktop/src/workspace/batch.rs",
+          "line": 314,
+          "diagnostic": "this `if` statement can be collapsed"
+        },
+        {
+          "file": "crates/desktop/src/workspace/performance_check.rs",
+          "line": 116,
+          "diagnostic": "this boolean expression can be simplified"
+        },
+        {
+          "file": "crates/desktop/src/workspace/composition_check.rs",
+          "line": 516,
+          "diagnostic": "unneeded `return` statement"
+        },
+        {
+          "file": "crates/desktop/src/workspace/groups_check.rs",
+          "line": 65,
+          "diagnostic": "unneeded `return` statement"
+        },
+        {
+          "file": "crates/desktop/src/workspace/word_views_check.rs",
+          "line": 44,
+          "diagnostic": "unneeded `return` statement"
+        },
+        {
+          "file": "crates/desktop/src/workspace/workbook_views_check.rs",
+          "line": 45,
+          "diagnostic": "unneeded `return` statement"
+        },
+        {
+          "file": "crates/desktop/src/workspace/source_check.rs",
+          "line": 51,
+          "diagnostic": "unneeded `return` statement"
+        },
+        {
+          "file": "crates/desktop/src/workspace/external.rs",
+          "line": 76,
+          "diagnostic": "this `if` statement can be collapsed"
+        },
+        {
+          "file": "crates/desktop/src/workspace/folder_find.rs",
+          "line": 142,
+          "diagnostic": "this `if` can be collapsed into the outer `match`"
+        },
+        {
+          "file": "crates/desktop/src/workspace/folder_find.rs",
+          "line": 134,
+          "diagnostic": "this creates an owned instance just for comparison"
+        },
+        {
+          "file": "crates/desktop/src/workspace/grid.rs",
+          "line": 741,
+          "diagnostic": "this function has too many arguments (8/7)"
+        },
+        {
+          "file": "crates/desktop/src/workspace/word_preview_images.rs",
+          "line": 249,
+          "diagnostic": "this function has too many arguments (8/7)"
+        },
+        {
+          "file": "crates/desktop/src/workspace/preferences.rs",
+          "line": 151,
+          "diagnostic": "this function has too many arguments (8/7)"
+        },
+        {
+          "file": "crates/desktop/src/workspace/print_preview.rs",
+          "line": 489,
+          "diagnostic": "this `if` statement can be collapsed"
+        },
+        {
+          "file": "crates/desktop/src/workspace.rs",
+          "line": 1392,
+          "diagnostic": "this `if` statement can be collapsed"
+        },
+        {
+          "file": "crates/desktop/src/workspace.rs",
+          "line": 1810,
+          "diagnostic": "this `if` statement can be collapsed"
+        }
+      ]
+    },
+    "pythonPassed": 29,
+    "pythonSkipped": 1,
+    "recent": {
+      "successfulDocuments": 5,
+      "processLaunches": 3,
+      "unchangedSources": 6,
+      "recoveredDraft": true,
+      "remainingRecentPaths": 0
+    },
+    "localDataSamples": 7,
+    "indexSamples": 8,
+    "preferences": [
+      "主题、字体、字号与布局持久化",
+      "窄窗键盘滚动与返回编辑"
+    ]
+  },
+  "openBaseline": {
+    "method": "同一发布构建的 WorkspaceFile::open，在独立进程中对每份已有文件连续测量五次。单位为微秒，只测核心打开调用。",
+    "samples": [
+      {
+        "sample": "0.1.104-五千行报价.xlsx",
+        "bytes": 74934,
+        "sha256": "4074d9989f49266582db197b6b060f9be3845973d3a548ec42c3dae9c0b4ef56",
+        "openMicroseconds": [
+          1950,
+          1021,
+          1099,
+          1146,
+          1198
+        ],
+        "medianMs": 1.146
+      },
+      {
+        "sample": "illustrated.docx",
+        "bytes": 25231203,
+        "sha256": "61c26223699618e21f1ecdb354e161f137b304009ec7666cc4db55e4510084cc",
+        "openMicroseconds": [
+          61532,
+          42597,
+          42540,
+          43624,
+          43221
+        ],
+        "medianMs": 43.221
+      }
+    ]
+  },
+  "package": {
+    "DocOne-0.1.118-aarch64-apple-darwin.pkg": "424c17af0881f24a7a4954d2f0db8e8f9a4563fd16d7d4bb46c14122a13d1f01",
+    "DocOne-0.1.118-source.zip": "4283ef8b58980235366c5169eed8dda3daf12d6c17cd0cc425d0d15648158557",
+    "sourceFilesCompared": 641,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.118",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "系统文件浏览对话框中的手动点选与取消",
+    "双端干净系统的实际安装升级、Windows 原生窗口与桌面 Word/Excel 往返",
+    "正式许可、签名、公证和分发渠道",
+    "打开 Office 文档时的窗口响应与取消"
+  ]
+}

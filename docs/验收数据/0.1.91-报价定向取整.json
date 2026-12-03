@@ -1,0 +1,52 @@
+{
+  "version": "0.1.91",
+  "platform": "macOS Apple Silicon",
+  "package": {
+    "name": "DocOne-0.1.91-aarch64-apple-darwin.pkg",
+    "sha256": "054764d0f762b528355781833d445b6f7fe648fe3c734c40afb95cb66ff5ee87",
+    "verification": "pkgutil 展开，codesign --verify --strict，lipo arm64，LaunchServices 启动实际包内应用后录入公式、保存并导出"
+  },
+  "source": {
+    "name": "DocOne-0.1.91-source.zip",
+    "sha256": "00c7c4165f7f9818c207662f4214a928c21271250d8a3163aab2dc3da11985f4"
+  },
+  "quote": {
+    "formula": "=ROUNDDOWN(ROUNDUP(D4/12,0)*1.239,2)",
+    "D4": "324.9",
+    "boxes": 28,
+    "E2": "34.69",
+    "artifactsSha256": {
+      "xlsx": "138b69721c3ec93bbc5f0530acd22dcdbdf4d9c242d48d5f61209149262efff8",
+      "csv": "4ef539c0941b2bb112a519452f5e7fcbacb70b23f66bc3dbbf8d38a8b6c7d854",
+      "pdf": "e485e1ea206305809fa8830cc41cced60aa88eb1b88330bd318f911f7d0f66f5"
+    }
+  },
+  "validation": {
+    "workspaceIncludingIgnored": 301,
+    "workbookIncludingIgnored": 100,
+    "packagingPython": {
+      "passed": 28,
+      "skipped": 1
+    },
+    "macAndWindowsCoreClippy": "passed",
+    "uncachedFileRead": "首开 80.5，改量后 241.5、折让 -2.99，撤销后 80.5、-0.99，重做后 XLSX/CSV/PDF 独立读回",
+    "decimalComparisons": {
+      "values": 33,
+      "decimalPlaces": "-7..7",
+      "formulas": 990,
+      "result": "全部与 Python Decimal ROUND_UP/ROUND_DOWN 一致"
+    }
+  },
+  "upgrade": {
+    "old": "0.1.90",
+    "new": "0.1.91",
+    "method": "分别展开 PKG，从实际包内应用写入与恢复四类文档草稿，核对原件 SHA-256、三个 Office/Markdown 副本及 PDF 批注",
+    "oldReceipt": false,
+    "systemInstallationVerified": false
+  },
+  "pending": [
+    "干净 Mac 系统安装、升级及断网验收",
+    "Windows x64 原生构建、安装、桌面 Word 与 Excel 回传",
+    "项目许可定稿、发行签名及渠道授权"
+  ]
+}

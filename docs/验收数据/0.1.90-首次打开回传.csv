@@ -1,0 +1,7 @@
+Item,InternalCost,Region,Amount,Open amount,InternalNote,Open count,Mean price,Status
+Valve,PrivateCost,North,107,93,HiddenNote,3,31,Open
+WestOnly,PrivateCost,West,91,HiddenTarget,HiddenNote,HiddenRegion,,Open
+Bolt,PrivateCost,East,3,,HiddenNote,,31,Open
+ManualOnly,PrivateCost,East,81,,HiddenNote,,,Open
+Sensor,PrivateCost,East,9,,HiddenNote,,107,Open
+,,,,,,,291,

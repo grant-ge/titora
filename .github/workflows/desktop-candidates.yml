@@ -1,0 +1,81 @@
+name: Desktop release candidates
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS Apple Silicon
+            runner: macos-15
+            target: aarch64-apple-darwin
+          - name: Windows x64
+            runner: windows-2025
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: code
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Configure Rust
+        shell: bash
+        env:
+          TITORA_TARGET: ${{ matrix.target }}
+        run: rustup target add "$TITORA_TARGET"
+
+      - name: Build macOS engineering package
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          python3 scripts/build_desktop.py prepare
+          python3 scripts/build_desktop.py package --offline --payload-only --output target/candidates
+
+      - name: Build Windows engineering package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Visual Studio x64 C++ build tools were not found.' }
+          & (Join-Path $vs 'Common7\Tools\Launch-VsDevShell.ps1') -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          py -3 scripts/build_desktop.py prepare
+          py -3 scripts/build_desktop.py package --offline --payload-only --output target/candidates
+
+      - name: Record SHA-256 checksums
+        shell: python
+        run: |
+          import hashlib
+          from pathlib import Path
+
+          directory = Path("target/candidates")
+          files = sorted(p for p in directory.iterdir() if p.is_file())
+          if not files:
+              raise SystemExit("No engineering package was produced.")
+          lines = []
+          for path in files:
+              with path.open("rb") as stream:
+                  checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+              lines.append(f"{checksum}  {path.name}\n")
+          (directory / "SHA256SUMS.txt").write_text("".join(lines), encoding="utf-8")
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: titora-${{ matrix.target }}-engineering
+          path: code/target/candidates/
+          if-no-files-found: error

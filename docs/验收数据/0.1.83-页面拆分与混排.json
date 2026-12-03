@@ -1,0 +1,1216 @@
+{
+  "version": "0.1.83",
+  "package": {
+    "name": "DocOne-0.1.83-aarch64-apple-darwin.pkg",
+    "sha256": "7015a0a286dafd84281eddf27d85604d8eb33289cfd5da905e7c595f5a8326f0",
+    "bytes": 12734292,
+    "status": "Apple Silicon 本地工程包，包内程序通过签名与架构检查。"
+  },
+  "tests": {
+    "apple_workspace": {
+      "passed": 295,
+      "failed": 0
+    },
+    "apple_quartz_pdfium": {
+      "passed": 19,
+      "failed": 0
+    },
+    "apple_cairo_pdfium": {
+      "passed": 17,
+      "failed": 1
+    },
+    "cairo_conversions": {
+      "passed": 174,
+      "failed": 0
+    },
+    "packaging": {
+      "passed": 21,
+      "skipped_windows_only": 1
+    },
+    "format": "passed",
+    "clippy_core_all_targets": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "four_page_word": {
+    "preview_pages": 4,
+    "markdown_review": "段前分页设置省略 · 正文第 2–4 段",
+    "reopened_during_print": false,
+    "source_sha256": "ad0103b917f963b7b7473c613136a06db1cf94f97d5e3e492d8cc023955ee298",
+    "pdf_sha256": "6dae7a1e30e05fdb4393219b4693eb116c0f5a70fed825dc3e6f5e691215e338",
+    "pandoc_markdown_matches_source": true
+  },
+  "pdf_save_gui": {
+    "request_ms": 0.011125,
+    "first_copy_and_concurrent_edit_ms": 79.74995799999999,
+    "concurrent_edit": true,
+    "conflict": true,
+    "retry": true,
+    "close": true
+  },
+  "mac_operations": {
+    "meaning": "两代包内 Word 导出的四页 PDF 均由同一版本核心拆分、调序合并。first.pdf 和 retry.pdf 来自包内 PDF 另存、修改及冲突重试。用 PDFKit 比较每一页的整段文本及搜索选区，用 PDFium 读取每个结构标记，在 720 像素长边比较逐页灰度图。批注所在页的图像允许变化。",
+    "verified_regions": 78,
+    "max_horizontal_delta_pt": 0,
+    "results": {
+      "core-from-82": {
+        "native-split.pdf": {
+          "page_map": [
+            2,
+            3
+          ],
+          "checked_regions": 8,
+          "max_horizontal_delta_pt": 0,
+          "pdfium_actual_text": [
+            [
+              "🇳🇨",
+              "🇨🇳",
+              "🏳️‍🌈",
+              "👍🏽"
+            ],
+            [
+              "🏳️‍🌈",
+              "🏳️‍🌈"
+            ]
+          ],
+          "pages": [
+            {
+              "page": 1,
+              "source_page": 2,
+              "source_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+              "matched_regions": {
+                "🇨🇳": [
+                  [
+                    166.99,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🇳🇨": [
+                  [
+                    139.85,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🏳️‍🌈": [
+                  [
+                    195.61,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "👍🏽": [
+                  [
+                    254.62,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "Page 2": [
+                  [
+                    72.0,
+                    702.22,
+                    39.36,
+                    14.45
+                  ]
+                ],
+                " plus ": [
+                  [
+                    224.0,
+                    702.22,
+                    30.62,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 2,
+              "source_page": 3,
+              "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+              "matched_regions": {
+                "🏳️‍🌈": [
+                  [
+                    137.73,
+                    702.22,
+                    16.0,
+                    14.45
+                  ],
+                  [
+                    164.87,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            }
+          ],
+          "sha256": "6ab182467f1c403fc3618ea9cfa03f6ca2dd9d2a3b99488e353a12838715e3c7"
+        },
+        "native-merge.pdf": {
+          "page_map": [
+            3,
+            1,
+            1,
+            2,
+            3,
+            4
+          ],
+          "checked_regions": 18,
+          "max_horizontal_delta_pt": 0,
+          "pdfium_actual_text": [
+            [
+              "🏳️‍🌈",
+              "🏳️‍🌈"
+            ],
+            [
+              "🇨🇳",
+              "🇳🇨"
+            ],
+            [
+              "🇨🇳",
+              "🇳🇨"
+            ],
+            [
+              "🇳🇨",
+              "🇨🇳",
+              "🏳️‍🌈",
+              "👍🏽"
+            ],
+            [
+              "🏳️‍🌈",
+              "🏳️‍🌈"
+            ],
+            []
+          ],
+          "pages": [
+            {
+              "page": 1,
+              "source_page": 3,
+              "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+              "matched_regions": {
+                "🏳️‍🌈": [
+                  [
+                    137.73,
+                    702.22,
+                    16.0,
+                    14.45
+                  ],
+                  [
+                    164.87,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 2,
+              "source_page": 1,
+              "source_text": "Page 1 / אב🇨🇳גד and 🇳🇨.",
+              "matched_regions": {
+                "🇨🇳": [
+                  [
+                    137.46,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🇳🇨": [
+                  [
+                    193.04,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "Page 1": [
+                  [
+                    72.0,
+                    702.22,
+                    36.97,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 3,
+              "source_page": 1,
+              "source_text": "Page 1 / אב🇨🇳גד and 🇳🇨.",
+              "matched_regions": {
+                "🇨🇳": [
+                  [
+                    137.46,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🇳🇨": [
+                  [
+                    193.04,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "Page 1": [
+                  [
+                    72.0,
+                    702.22,
+                    36.97,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 4,
+              "source_page": 2,
+              "source_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+              "matched_regions": {
+                "🇨🇳": [
+                  [
+                    166.99,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🇳🇨": [
+                  [
+                    139.85,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🏳️‍🌈": [
+                  [
+                    195.61,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "👍🏽": [
+                  [
+                    254.62,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "Page 2": [
+                  [
+                    72.0,
+                    702.22,
+                    39.36,
+                    14.45
+                  ]
+                ],
+                " plus ": [
+                  [
+                    224.0,
+                    702.22,
+                    30.62,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 5,
+              "source_page": 3,
+              "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+              "matched_regions": {
+                "🏳️‍🌈": [
+                  [
+                    137.73,
+                    702.22,
+                    16.0,
+                    14.45
+                  ],
+                  [
+                    164.87,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 6,
+              "source_page": 4,
+              "source_text": "Plain text 4102 / 客户验收",
+              "matched_regions": {
+                "Plain text 4102": [
+                  [
+                    72.0,
+                    704.5,
+                    82.7,
+                    14.45
+                  ]
+                ],
+                "客户验收": [
+                  [
+                    168.7,
+                    704.5,
+                    48.0,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            }
+          ],
+          "sha256": "d0f12f96f92d9e86d0a0472733adb04eb8a82d5c739479d7d161f3847110bde9"
+        }
+      },
+      "core-from-83": {
+        "native-split.pdf": {
+          "page_map": [
+            2,
+            3
+          ],
+          "checked_regions": 8,
+          "max_horizontal_delta_pt": 0,
+          "pdfium_actual_text": [
+            [
+              "🇳🇨",
+              "🇨🇳",
+              "🏳️‍🌈",
+              "👍🏽"
+            ],
+            [
+              "🏳️‍🌈",
+              "🏳️‍🌈"
+            ]
+          ],
+          "pages": [
+            {
+              "page": 1,
+              "source_page": 2,
+              "source_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+              "matched_regions": {
+                "🇨🇳": [
+                  [
+                    166.99,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🇳🇨": [
+                  [
+                    139.85,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🏳️‍🌈": [
+                  [
+                    195.61,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "👍🏽": [
+                  [
+                    254.62,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "Page 2": [
+                  [
+                    72.0,
+                    702.22,
+                    39.36,
+                    14.45
+                  ]
+                ],
+                " plus ": [
+                  [
+                    224.0,
+                    702.22,
+                    30.62,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 2,
+              "source_page": 3,
+              "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+              "matched_regions": {
+                "🏳️‍🌈": [
+                  [
+                    137.73,
+                    702.22,
+                    16.0,
+                    14.45
+                  ],
+                  [
+                    164.87,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            }
+          ],
+          "sha256": "fed93c5b62a56026012820757cedf2e3bb434d0a902cbcb044c5048f00ab0d7a"
+        },
+        "native-merge.pdf": {
+          "page_map": [
+            3,
+            1,
+            1,
+            2,
+            3,
+            4
+          ],
+          "checked_regions": 18,
+          "max_horizontal_delta_pt": 0,
+          "pdfium_actual_text": [
+            [
+              "🏳️‍🌈",
+              "🏳️‍🌈"
+            ],
+            [
+              "🇨🇳",
+              "🇳🇨"
+            ],
+            [
+              "🇨🇳",
+              "🇳🇨"
+            ],
+            [
+              "🇳🇨",
+              "🇨🇳",
+              "🏳️‍🌈",
+              "👍🏽"
+            ],
+            [
+              "🏳️‍🌈",
+              "🏳️‍🌈"
+            ],
+            []
+          ],
+          "pages": [
+            {
+              "page": 1,
+              "source_page": 3,
+              "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+              "matched_regions": {
+                "🏳️‍🌈": [
+                  [
+                    137.73,
+                    702.22,
+                    16.0,
+                    14.45
+                  ],
+                  [
+                    164.87,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 2,
+              "source_page": 1,
+              "source_text": "Page 1 / אב🇨🇳גד and 🇳🇨.",
+              "matched_regions": {
+                "🇨🇳": [
+                  [
+                    137.46,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🇳🇨": [
+                  [
+                    193.04,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "Page 1": [
+                  [
+                    72.0,
+                    702.22,
+                    36.97,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 3,
+              "source_page": 1,
+              "source_text": "Page 1 / אב🇨🇳גד and 🇳🇨.",
+              "matched_regions": {
+                "🇨🇳": [
+                  [
+                    137.46,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🇳🇨": [
+                  [
+                    193.04,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "Page 1": [
+                  [
+                    72.0,
+                    702.22,
+                    36.97,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 4,
+              "source_page": 2,
+              "source_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+              "matched_regions": {
+                "🇨🇳": [
+                  [
+                    166.99,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🇳🇨": [
+                  [
+                    139.85,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "🏳️‍🌈": [
+                  [
+                    195.61,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "👍🏽": [
+                  [
+                    254.62,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ],
+                "Page 2": [
+                  [
+                    72.0,
+                    702.22,
+                    39.36,
+                    14.45
+                  ]
+                ],
+                " plus ": [
+                  [
+                    224.0,
+                    702.22,
+                    30.62,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 5,
+              "source_page": 3,
+              "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+              "matched_regions": {
+                "🏳️‍🌈": [
+                  [
+                    137.73,
+                    702.22,
+                    16.0,
+                    14.45
+                  ],
+                  [
+                    164.87,
+                    702.22,
+                    16.0,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            },
+            {
+              "page": 6,
+              "source_page": 4,
+              "source_text": "Plain text 4102 / 客户验收",
+              "matched_regions": {
+                "Plain text 4102": [
+                  [
+                    72.0,
+                    704.5,
+                    82.7,
+                    14.45
+                  ]
+                ],
+                "客户验收": [
+                  [
+                    168.7,
+                    704.5,
+                    48.0,
+                    14.45
+                  ]
+                ]
+              },
+              "pixels_equal": true
+            }
+          ],
+          "sha256": "d0f12f96f92d9e86d0a0472733adb04eb8a82d5c739479d7d161f3847110bde9"
+        }
+      },
+      "first.pdf": {
+        "page_map": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "checked_regions": 13,
+        "max_horizontal_delta_pt": 0,
+        "pdfium_actual_text": [
+          [
+            "🇨🇳",
+            "🇳🇨"
+          ],
+          [
+            "🇳🇨",
+            "🇨🇳",
+            "🏳️‍🌈",
+            "👍🏽"
+          ],
+          [
+            "🏳️‍🌈",
+            "🏳️‍🌈"
+          ],
+          []
+        ],
+        "pages": [
+          {
+            "page": 1,
+            "source_page": 1,
+            "source_text": "Page 1 / אב🇨🇳גד and 🇳🇨.",
+            "matched_regions": {
+              "🇨🇳": [
+                [
+                  137.46,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "🇳🇨": [
+                [
+                  193.04,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "Page 1": [
+                [
+                  72.0,
+                  702.22,
+                  36.97,
+                  14.45
+                ]
+              ]
+            },
+            "pixels_equal": false
+          },
+          {
+            "page": 2,
+            "source_page": 2,
+            "source_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+            "matched_regions": {
+              "🇨🇳": [
+                [
+                  166.99,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "🇳🇨": [
+                [
+                  139.85,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "🏳️‍🌈": [
+                [
+                  195.61,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "👍🏽": [
+                [
+                  254.62,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "Page 2": [
+                [
+                  72.0,
+                  702.22,
+                  39.36,
+                  14.45
+                ]
+              ],
+              " plus ": [
+                [
+                  224.0,
+                  702.22,
+                  30.62,
+                  14.45
+                ]
+              ]
+            },
+            "pixels_equal": true
+          },
+          {
+            "page": 3,
+            "source_page": 3,
+            "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+            "matched_regions": {
+              "🏳️‍🌈": [
+                [
+                  137.73,
+                  702.22,
+                  16.0,
+                  14.45
+                ],
+                [
+                  164.87,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ]
+            },
+            "pixels_equal": true
+          },
+          {
+            "page": 4,
+            "source_page": 4,
+            "source_text": "Plain text 4102 / 客户验收",
+            "matched_regions": {
+              "Plain text 4102": [
+                [
+                  72.0,
+                  704.5,
+                  82.7,
+                  14.45
+                ]
+              ],
+              "客户验收": [
+                [
+                  168.7,
+                  704.5,
+                  48.0,
+                  14.45
+                ]
+              ]
+            },
+            "pixels_equal": true
+          }
+        ],
+        "sha256": "6975bfc2594c87eac371247c53375ca4a6ec602d78ecb95c1b975260637f757c"
+      },
+      "retry.pdf": {
+        "page_map": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "checked_regions": 13,
+        "max_horizontal_delta_pt": 0,
+        "pdfium_actual_text": [
+          [
+            "🇨🇳",
+            "🇳🇨"
+          ],
+          [
+            "🇳🇨",
+            "🇨🇳",
+            "🏳️‍🌈",
+            "👍🏽"
+          ],
+          [
+            "🏳️‍🌈",
+            "🏳️‍🌈"
+          ],
+          []
+        ],
+        "pages": [
+          {
+            "page": 1,
+            "source_page": 1,
+            "source_text": "Page 1 / אב🇨🇳גד and 🇳🇨.",
+            "matched_regions": {
+              "🇨🇳": [
+                [
+                  137.46,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "🇳🇨": [
+                [
+                  193.04,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "Page 1": [
+                [
+                  72.0,
+                  702.22,
+                  36.97,
+                  14.45
+                ]
+              ]
+            },
+            "pixels_equal": false
+          },
+          {
+            "page": 2,
+            "source_page": 2,
+            "source_text": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+            "matched_regions": {
+              "🇨🇳": [
+                [
+                  166.99,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "🇳🇨": [
+                [
+                  139.85,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "🏳️‍🌈": [
+                [
+                  195.61,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "👍🏽": [
+                [
+                  254.62,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ],
+              "Page 2": [
+                [
+                  72.0,
+                  702.22,
+                  39.36,
+                  14.45
+                ]
+              ],
+              " plus ": [
+                [
+                  224.0,
+                  702.22,
+                  30.62,
+                  14.45
+                ]
+              ]
+            },
+            "pixels_equal": true
+          },
+          {
+            "page": 3,
+            "source_page": 3,
+            "source_text": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+            "matched_regions": {
+              "🏳️‍🌈": [
+                [
+                  137.73,
+                  702.22,
+                  16.0,
+                  14.45
+                ],
+                [
+                  164.87,
+                  702.22,
+                  16.0,
+                  14.45
+                ]
+              ]
+            },
+            "pixels_equal": true
+          },
+          {
+            "page": 4,
+            "source_page": 4,
+            "source_text": "Plain text 4102 / 客户验收",
+            "matched_regions": {
+              "Plain text 4102": [
+                [
+                  72.0,
+                  704.5,
+                  82.7,
+                  14.45
+                ]
+              ],
+              "客户验收": [
+                [
+                  168.7,
+                  704.5,
+                  48.0,
+                  14.45
+                ]
+              ]
+            },
+            "pixels_equal": true
+          }
+        ],
+        "sha256": "20e0679f48e0eea81edf14d84589e04b259cf3820c2dd4c9fb3dafd4b70a8cbb"
+      }
+    }
+  },
+  "long_contract": {
+    "pages": 995,
+    "signature_page": 994,
+    "image_references": 99,
+    "markdown_assets": 97,
+    "max_pdf_pixel_delta": 1,
+    "signature_frames_pt": [
+      [
+        108,
+        183,
+        18,
+        9
+      ],
+      [
+        162,
+        183,
+        18,
+        9
+      ]
+    ],
+    "first_frame_pt": [
+      72,
+      106,
+      468,
+      234
+    ],
+    "max_channel_mean_error": [
+      6.02,
+      6.02
+    ],
+    "source_sha256": "52b6020b73579360e71997c37407c18c5d82f1243c577d0e751e691be49656cc",
+    "pdf_sha256": "cf529e909d7368feedc83dd16111f197fee2d66b9d1b6a68109add11de6b26f8",
+    "markdown_sha256": "53492e88f5520ced6483121ebcea57d7680cce9f312ab97180710ea8a50a0e0b",
+    "reopened_during_print": true
+  },
+  "licenses": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.83",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "open_issues": {
+    "type1_cff": {
+      "sample_sha256": "ac214ff15cd82171adda2303fee58b8a18b1e67be44f1553970bd2de62ee4839",
+      "diagnosis": "命令行排印器使用 Type 1C 子集的正文。PDFKit 重写了字节到字形名的 Differences，沿用了旧 ToUnicode。独立试件按字形名重建映射后，两页文字及灰度图和来源一致。修复尚未接入产品。",
+      "comparison": [
+        {
+          "page": 1,
+          "source": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+          "old": "Page 1 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח nd.2 👍🏽p",
+          "repaired": "Page 2 / אב🇳🇨גד🇨🇳הו🏳️‍🌈זח plus 👍🏽.",
+          "pixels_match": true
+        },
+        {
+          "page": 2,
+          "source": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+          "old": "Page l / אב🏳️‍🌈גד🏳️‍🌈הוp",
+          "repaired": ".אב🏳️‍🌈גד🏳️‍🌈הו / 3 Page",
+          "pixels_match": true
+        }
+      ]
+    },
+    "pdfium_assembly": {
+      "host": "Apple Silicon，运行 Windows 使用的 PDFium 页面合并实现",
+      "source_pages": [
+        2,
+        3,
+        1,
+        2,
+        3,
+        4
+      ],
+      "tagged_after": false,
+      "search": [
+        {
+          "file": "source",
+          "pages": [
+            1,
+            2
+          ],
+          "query": "🇨🇳"
+        },
+        {
+          "file": "source",
+          "pages": [
+            1,
+            2
+          ],
+          "query": "🇳🇨"
+        },
+        {
+          "file": "source",
+          "pages": [
+            2,
+            3,
+            3
+          ],
+          "query": "🏳️‍🌈"
+        },
+        {
+          "file": "source",
+          "pages": [
+            2
+          ],
+          "query": "👍🏽"
+        },
+        {
+          "file": "source",
+          "pages": [
+            4
+          ],
+          "query": "客户验收"
+        },
+        {
+          "file": "assembled",
+          "pages": [
+            1,
+            4
+          ],
+          "query": "🇨🇳"
+        },
+        {
+          "file": "assembled",
+          "pages": [
+            1,
+            3,
+            3,
+            4
+          ],
+          "query": "🇳🇨"
+        },
+        {
+          "file": "assembled",
+          "pages": [],
+          "query": "🏳️‍🌈"
+        },
+        {
+          "file": "assembled",
+          "pages": [
+            1,
+            4
+          ],
+          "query": "👍🏽"
+        },
+        {
+          "file": "assembled",
+          "pages": [
+            6
+          ],
+          "query": "客户验收"
+        }
+      ],
+      "observed": "组装输出缺少结构树，彩虹旗无命中，两个区域指示符的顺序出现误判。"
+    },
+    "cairo_reader": "混排彩虹旗专项仍失败。",
+    "release": "Windows 实机安装及 Office 重开、干净 Mac 升级恢复、最终许可和公开发行渠道有待确认。"
+  }
+}

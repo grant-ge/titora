@@ -1,0 +1,58 @@
+{
+  "version": "0.1.126",
+  "sha256": {
+    "DocOne-0.1.126-source.zip": "0d8fdf4a823f02ab86c480d08e086fd9a3f443297f6e7fed29ab4fd07e1a0d19",
+    "DocOne-0.1.126-aarch64-apple-darwin.pkg": "dceb406991972758df4967cbf866cd86f62855728420069264dee47e3e7b2ad0"
+  },
+  "microsoftFrameworkInspected": {
+    "publisher": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+    "version": "14.0.33321.0",
+    "sha256": "b56a9101f706f9d95f815f5b7fa6efbac972e86573d378b96a07cff5540c5961",
+    "x64PeDlls": 25,
+    "crtImportsForMsvcp140": [
+      "vcruntime140.dll",
+      "vcruntime140_1.dll"
+    ],
+    "closedCrtDependencies": true,
+    "source": "https://download.microsoft.com/download/4/7/c/47c6134b-d61f-4024-83bd-b9c9ea951c25/Microsoft.VCLibs.x64.14.00.Desktop.appx",
+    "verifiedBlockMap": {
+      "mapSha256": "15ed157437ee948fa4ab112c5ac500d6f378b0ff0c821e685286925a77f8f95b",
+      "algorithm": "sha256",
+      "fileCount": 27,
+      "blockCount": 234,
+      "bytes": 14324103
+    },
+    "windowsTrustCheck": "待在 Windows 使用 SignTool 复核"
+  },
+  "msixDeployment": {
+    "declaration": "Microsoft.VCLibs.140.00.UWPDesktop",
+    "smoke": "从配套 APPX 提取运行库至解包可执行文件所在的临时目录",
+    "offlineSideload": "当前用户缺少合格框架时将配套 APPX 传入 Add-AppxPackage -DependencyPath",
+    "evidence": "脚本测试覆盖依赖配对、错误架构、调试运行库缺失、无合格框架及已有新版的分支"
+  },
+  "checks": {
+    "msvcX64CoreTestBuild": "passed",
+    "macOS": "macOS 26.2 (25C56), Apple Silicon",
+    "macEngineeringPackageNativeWindow": "passed",
+    "macUpgrade": {
+      "from": "0.1.125",
+      "status": "passed",
+      "originalFiles": 10,
+      "oldProfileFiles": 113
+    },
+    "macRustWorkspace": 358,
+    "pythonTestsFromExtractedSource": {
+      "passed": 49,
+      "skipped": [
+        "Windows SDK 原生打包"
+      ]
+    },
+    "sourceZipEntryCount": 650,
+    "repackedArchiveHashMatches": true
+  },
+  "pending": [
+    "Windows x64 原生 MSIX 依赖校验、签名、干净系统离线安装和 Office 往返",
+    "双端干净系统的断网验收",
+    "许可定稿、公开签名、公证及渠道授权"
+  ]
+}

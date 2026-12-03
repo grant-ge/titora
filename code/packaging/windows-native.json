@@ -1,0 +1,13 @@
+{
+  "registry": "https://github.com/microsoft/vcpkg.git",
+  "tag": "2026.10.16",
+  "commit": "9eec002df1cd109f8f104cd966a763daf9751489",
+  "tool": {
+    "url": "https://github.com/microsoft/vcpkg-tool/releases/download/2026-09-26/vcpkg.exe",
+    "sha256": "2a4ae1467b9e797964c60c919d057b9e5dc1ec03f4b9632c1150026db25201f2"
+  },
+  "ports": {
+    "x64-windows": ["pango", "libjpeg-turbo"],
+    "x64-windows-static-md": ["cmark-gfm"]
+  }
+}

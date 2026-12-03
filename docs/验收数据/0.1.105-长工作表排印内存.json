@@ -1,0 +1,183 @@
+{
+  "version": "0.1.105",
+  "platform": "Apple Silicon macOS，LaunchServices 运行展开后的 PKG 包内应用。",
+  "input": {
+    "rows": 5000,
+    "sha256": "4074d9989f49266582db197b6b060f9be3845973d3a548ec42c3dae9c0b4ef56"
+  },
+  "benchmarkMethod": "相同 XLSX 和冻结工作表排印入口，Quartz release，每项新旧版本交替运行三次，每次单独进程。wait4 收集进程峰值 RSS 和墙钟耗时。",
+  "benchmark": {
+    "page": {
+      "old": [
+        {
+          "peakMiB": 63.19,
+          "seconds": 0.3
+        },
+        {
+          "peakMiB": 63.06,
+          "seconds": 0.165
+        },
+        {
+          "peakMiB": 63.5,
+          "seconds": 0.152
+        }
+      ],
+      "new": [
+        {
+          "peakMiB": 24.56,
+          "seconds": 0.698
+        },
+        {
+          "peakMiB": 24.8,
+          "seconds": 0.141
+        },
+        {
+          "peakMiB": 24.77,
+          "seconds": 0.14
+        }
+      ],
+      "oldMedian": {
+        "peakMiB": 63.19,
+        "seconds": 0.165
+      },
+      "newMedian": {
+        "peakMiB": 24.77,
+        "seconds": 0.141
+      }
+    },
+    "full": {
+      "old": [
+        {
+          "peakMiB": 66.58,
+          "seconds": 1.324
+        },
+        {
+          "peakMiB": 66.25,
+          "seconds": 0.894
+        },
+        {
+          "peakMiB": 66.33,
+          "seconds": 0.998
+        }
+      ],
+      "new": [
+        {
+          "peakMiB": 25.03,
+          "seconds": 1.097
+        },
+        {
+          "peakMiB": 25.47,
+          "seconds": 1.763
+        },
+        {
+          "peakMiB": 25.03,
+          "seconds": 0.899
+        }
+      ],
+      "oldMedian": {
+        "peakMiB": 66.33,
+        "seconds": 0.998
+      },
+      "newMedian": {
+        "peakMiB": 25.03,
+        "seconds": 1.097
+      }
+    }
+  },
+  "packageWindow": {
+    "fileLayoutPages": 148,
+    "wrappedPages": 834,
+    "selectedRange": [
+      417,
+      418
+    ],
+    "pdfTextChecked": true
+  },
+  "lookupCancelWindow": {
+    "previewPages": 8,
+    "pdfSha256": "df65d2a49f0b1a51756811413b214b95038d6185c243f2fa8343686e3eab101d",
+    "sourceSha256": "acf393a2e14b1e8a9be1fc3f178ea0a9ee3864c4e2a98d0004f772b7936c2211",
+    "pdfTextChecked": true
+  },
+  "independentPDFReadback": {
+    "pagesCompared": 834,
+    "allTextAndBoxesMatch": true,
+    "eachPageRasterSha256Matched": true,
+    "pixelsLongSide": 850,
+    "orderedRasterHashesSha256": "ab7358636b3c950101f15d25ab0e02b313aea44147b92b8761005c07a4bc1b8c",
+    "firstPageMatchesFull": true,
+    "wordBoxes": 35000
+  },
+  "packageMatchesReferenceAllPagesAndMiddleTwo": true,
+  "cancelAndRetry": {
+    "quartz": {
+      "onePageCheckpoints": 40934,
+      "allPageCheckpoints": 55917,
+      "cancelledAt": 48425,
+      "retriedPages": 834,
+      "sameTextAndBoxes": true,
+      "partialOrTempFilesAfterCancel": 0
+    },
+    "cairo": {
+      "onePageCheckpoints": 40730,
+      "allPageCheckpoints": 55706,
+      "cancelledAt": 48218,
+      "retriedPages": 625,
+      "sameTextAndBoxes": true,
+      "partialOrTempFilesAfterCancel": 0
+    }
+  },
+  "checks": {
+    "workspace": 330,
+    "cairoOnMac": 216,
+    "desktopFinal": 10,
+    "windowsX64CoreClippyAllTargets": true,
+    "pythonPassed": 29,
+    "pythonSkippedWindowsSDK": 1
+  },
+  "nextCase": {
+    "table": "ClientItems",
+    "range": "A1:D6",
+    "hiddenRows": [
+      3,
+      5
+    ],
+    "filter": "地区 = East",
+    "attempts": [
+      "A10: 结构化表或无有效范围的筛选需保留原有的行状态",
+      "A2: 结构化表或无有效范围的筛选需保留原有的行状态",
+      "A3: 结构化表或无有效范围的筛选需保留原有的行状态"
+    ]
+  },
+  "package": {
+    "DocOne-0.1.105-aarch64-apple-darwin.pkg": "8890af3990d176bd0ef6bd93ddd2e7e0a1a14f5afa3b19af56d9c25129c3aaa9",
+    "DocOne-0.1.105-source.zip": "00b81291a145a6cfa9a85aeae8f40ceed2c0a10dcaae786d80db738e50966462",
+    "sourceFilesVerified": 619,
+    "componentAudit": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.105",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "干净 Mac 安装及升级",
+    "Windows x64 原生安装、升级和 Office 往返",
+    "许可、签名、发布授权"
+  ],
+  "files": {
+    "0.1.105-五千行报价.pdf": "0ed400e0ca3a51a46fe356bd4330450d75af30fd909ba3c9be9f9ff86682c6a4",
+    "0.1.105-报价第417至418页.pdf": "6ac67e06c48c6235d39048f1db82b195b759eab364cac21c25ba2750916a1b00",
+    "0.1.105-结构化表筛选报价.xlsx": "84831a765a90750b2dfdd3942025f4303d88e415d92222fdf562aac11c664f4d"
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "version": "0.1.98",
+  "platform": "macOS Apple Silicon",
+  "artifacts": {
+    "DocOne-0.1.98-aarch64-apple-darwin.pkg": "00b8f0d8a7c0f4cfb9a7e22c8a182cb36c7ed39394c4d7c47a9868f040c7517c",
+    "DocOne-0.1.98-source.zip": "e2933ea47033848e23220f576c20da1fdf86bf67841e19be9e06edeb2ddae574",
+    "docs/验收数据/0.1.98-查价交付.xlsx": "557353af5b4dc478dd9b5cdb323e66539ff8467e1789cc4b5f9b929584a7b2dd"
+  },
+  "fixture": {
+    "path": "code/crates/core/tests/fixtures/lookup-quote.xlsx",
+    "sha256": "712b97a6498b08071c5bbc08c7aac3016aa08d08d1d2856f3f8fa54fec256edc",
+    "producer": "Artifact Tool 双表 XLSX，测试夹具移除工作表公式缓存。OPC 默认 XML 内容类型声明工作簿。"
+  },
+  "quote": {
+    "before": [
+      12,
+      12.5,
+      3,
+      186,
+      "0012"
+    ],
+    "reprice": [
+      12,
+      14.25,
+      3,
+      207,
+      "0012"
+    ],
+    "tier_change": [
+      "SKU-A",
+      50,
+      14.25,
+      1.5,
+      787.5,
+      "0012"
+    ],
+    "formula_cells_C2_F2": [
+      "=VLOOKUP(A2,'产品价目'!$A$2:$D$5,2,FALSE)",
+      "=VLOOKUP(B2,'产品价目'!$F$2:$G$4,2)",
+      "=B2*(C2+D2)",
+      "=VLOOKUP(A2,'产品价目'!$A$2:$D$5,3,FALSE)"
+    ],
+    "readers": [
+      "openpyxl data_only 与原公式",
+      "Python CSV",
+      "Poppler PDF"
+    ]
+  },
+  "window": {
+    "status": "OK",
+    "command": "--verify-formulas",
+    "cells_F2_H2": [
+      80.5,
+      80.5,
+      "实施"
+    ],
+    "delivery_sha256": "ec3d223bc0d11a2bcad73f6f6e10a92880506e687c35533bf09d49a6d23f3112",
+    "formats": [
+      "XLSX",
+      "CSV",
+      "PDF"
+    ]
+  },
+  "upgrade": {
+    "from": "0.1.97",
+    "to": "0.1.98",
+    "method": "从两个工程包解包启动原生应用",
+    "formats": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "originals_verified": 10
+  },
+  "measurements": {
+    "method": "每次从新进程打开独立报价；计时从工作簿已打开到复制并计算 C2:C4097 结束，逐行核对结果。",
+    "catalog_entries": 16384,
+    "formula_rows": 4096,
+    "lookup_range": "A2:B1048576",
+    "milliseconds": [
+      48,
+      47,
+      46,
+      48,
+      47
+    ],
+    "median_ms": 47
+  },
+  "checks": {
+    "mac_full_rust_tests": 319,
+    "python_passed": 28,
+    "python_skipped": 1,
+    "fmt": "passed",
+    "core_clippy": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ],
+    "zip": "all members compared with workspace",
+    "dependency_audit": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.98",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "outstanding": [
+    "本机整套 Windows 桌面交叉检查停在 ring 原生构建，MSVC 目标缺 assert.h",
+    "Windows 原生 MSIX、桌面 Word 与 Excel 重开及改价重算",
+    "干净 macOS 系统安装与升级",
+    "公开许可、签名及渠道授权"
+  ]
+}

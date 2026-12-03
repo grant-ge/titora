@@ -1,0 +1,31 @@
+{
+  "referenceCandidate": "0.1.120",
+  "scope": "Apple Silicon 上运行 Python 打包与验收测试，Windows SDK、证书和安装接口由测试替身提供。",
+  "distributionIdentity": {
+    "name": "DocOne.Desktop",
+    "publisher": "使用正式签名证书的完整 Subject"
+  },
+  "engineeringIdentity": {
+    "name": "DocOne.Desktop.Dev",
+    "publisher": "CN=DocOne Development"
+  },
+  "checks": {
+    "passed": 35,
+    "skipped": 1,
+    "skippedReason": "Windows x64 SDK required",
+    "signatureBeforeVerification": true,
+    "abortOnMissingTimestampWarning": true,
+    "wrongPublisherStopsBeforeDeployment": true,
+    "existingReleaseBytesPreserved": true,
+    "pdfiumSha256": "47dcca2a8d507b5fd24f94c3c9d48fb379430f097bc20f01beff6c963ffbcedb"
+  },
+  "candidateArchivesSha256": {
+    "DocOne-0.1.120-aarch64-apple-darwin.pkg": "cf8052ce06bdea78b6edcecb74688d2928426baef92d1a6c793bb9af5abc8853",
+    "DocOne-0.1.120-source.zip": "91f8713655d073b7acfe9ded897a99aaeacacd0a2c2eab578112ef795dd19fd1"
+  },
+  "pending": [
+    "Windows x64 上正式证书签名与时间戳校验",
+    "受信任 MSIX 的干净安装与双版本升级",
+    "桌面 Microsoft Word 和 Excel 的实际往返"
+  ]
+}

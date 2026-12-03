@@ -1,0 +1,415 @@
+{
+  "version": "0.1.80",
+  "host": "macOS Apple Silicon",
+  "package": {
+    "file": "DocOne-0.1.80-aarch64-apple-darwin.pkg",
+    "sha256": "a38ecc28441f2f81e4f2ee9a5984f6769269cb227a48aeac8adaf5fada265760",
+    "bytes": 12607147
+  },
+  "notices": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.80",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "suites": {
+    "guard-workspace": {
+      "passed": 292,
+      "failed": 0
+    },
+    "guard-products": {
+      "passed": 173,
+      "failed": 0
+    },
+    "delivered-quartz": {
+      "passed": 14,
+      "failed": 1
+    },
+    "guard-cairo": {
+      "passed": 14,
+      "failed": 1
+    }
+  },
+  "packaging_tests": {
+    "passed": 21,
+    "skipped_windows_only": 1
+  },
+  "bidi_sample": {
+    "quartz_app": {
+      "pdf_sha256": "b616f0ee591a40a77a1df48902ff949957a5ea54201d6e2355203f0a31d360da",
+      "pdfkit_hit": "1\n👍🏽 256.74 628.32 16.00 16.80",
+      "physical_layout": "A👩‍💻B     已核验收方   签收 ‫אב👍🏽גד‬"
+    },
+    "cairo": {
+      "pdf_sha256": "50038d0cdb667565d8094763ad3b3c6850776e377f728495ec76500968709723",
+      "pdfkit_hit": "1\n👍🏽 251.30 627.50 12.00 16.50",
+      "physical_layout": "A👩‍💻B   已核验收方   签收 ‫אב👍🏽גד‬"
+    }
+  },
+  "bidi_extended_failures": {
+    "delivered-quartz": "🇨🇳 in LTR 👍 👍 / גד👍🏽אב🇳🇨זח🌈‍️🏳הו",
+    "guard-cairo": "🏳️‍🌈 in LTR 👍👍/ דג 👍🏽 בא 🇨🇳 חז🌈 ‍️ 🏳וה"
+  },
+  "cairo_signature_render": {
+    "dpi": 180,
+    "changed_pixels": 34,
+    "page_pixels": 3029400,
+    "changed_bounds_px": [
+      643,
+      388,
+      660,
+      410
+    ]
+  },
+  "cli_runs": {
+    "0.1.79": [
+      [
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 2301,
+          "longest_poll_gap_ms": null,
+          "open_ms": 29,
+          "pages": 993,
+          "pdf_bytes": 7616748,
+          "rss": 122765312,
+          "images": 8,
+          "characters": 590736,
+          "references": 11,
+          "source_sha256": "cae68205cb74ac12bde59bd3765157b4634cc74cea02ba4355c24c72424aa1ce",
+          "pdf_sha256": "d2de4ebe5f812cc760466d45b1de792e747634f866d921163700ffd408c91268"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 4537,
+          "longest_poll_gap_ms": null,
+          "open_ms": 444,
+          "pages": 993,
+          "pdf_bytes": 76875143,
+          "rss": 193986560,
+          "images": 96,
+          "characters": 590736,
+          "references": 99,
+          "source_sha256": "197acd56f759f8a46e468282d719a9ae52e35b28d5fe5f7d9e68f7e063e744df",
+          "pdf_sha256": "a398ead55fae4c2412fd3e1622c00e6f9e36f1816df71a89f2896cc6174f0ba3"
+        }
+      ],
+      [
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 2481,
+          "longest_poll_gap_ms": null,
+          "open_ms": 33,
+          "pages": 993,
+          "pdf_bytes": 7616748,
+          "rss": 121913344,
+          "images": 8,
+          "characters": 590736,
+          "references": 11,
+          "source_sha256": "cae68205cb74ac12bde59bd3765157b4634cc74cea02ba4355c24c72424aa1ce",
+          "pdf_sha256": "58dbd79279e5923ab421c607379a2fcfad0434bc517a4b55a60ed5def181b366"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 7210,
+          "longest_poll_gap_ms": null,
+          "open_ms": 95,
+          "pages": 993,
+          "pdf_bytes": 76875143,
+          "rss": 193462272,
+          "images": 96,
+          "characters": 590736,
+          "references": 99,
+          "source_sha256": "197acd56f759f8a46e468282d719a9ae52e35b28d5fe5f7d9e68f7e063e744df",
+          "pdf_sha256": "d17ce57317afc090c9e24781d4833cb5b41961e32dffb86a3446cbf920bce9a5"
+        }
+      ],
+      [
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 4487,
+          "longest_poll_gap_ms": null,
+          "open_ms": 38,
+          "pages": 993,
+          "pdf_bytes": 7616748,
+          "rss": 123682816,
+          "images": 8,
+          "characters": 590736,
+          "references": 11,
+          "source_sha256": "cae68205cb74ac12bde59bd3765157b4634cc74cea02ba4355c24c72424aa1ce",
+          "pdf_sha256": "c6ba42affdd8b71ba0a1474ac0fb695fe4618c1645dc69035b2f582317bd9609"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 9428,
+          "longest_poll_gap_ms": null,
+          "open_ms": 90,
+          "pages": 993,
+          "pdf_bytes": 76875143,
+          "rss": 194478080,
+          "images": 96,
+          "characters": 590736,
+          "references": 99,
+          "source_sha256": "197acd56f759f8a46e468282d719a9ae52e35b28d5fe5f7d9e68f7e063e744df",
+          "pdf_sha256": "bba9fda29ae948dff2738891462eaeacee6b7341e5480a4cb98635680536011b"
+        }
+      ]
+    ],
+    "0.1.80": [
+      [
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 1465,
+          "longest_poll_gap_ms": null,
+          "open_ms": 32,
+          "pages": 993,
+          "pdf_bytes": 7616748,
+          "rss": 79478784,
+          "images": 8,
+          "characters": 590736,
+          "references": 11,
+          "source_sha256": "cae68205cb74ac12bde59bd3765157b4634cc74cea02ba4355c24c72424aa1ce",
+          "pdf_sha256": "51921b909041101bf8c6bb14bd2e20b1b179eabe66eb60988fc0b4c4ad41c4a5"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3441,
+          "longest_poll_gap_ms": null,
+          "open_ms": 191,
+          "pages": 993,
+          "pdf_bytes": 76875143,
+          "rss": 126107648,
+          "images": 96,
+          "characters": 590736,
+          "references": 99,
+          "source_sha256": "197acd56f759f8a46e468282d719a9ae52e35b28d5fe5f7d9e68f7e063e744df",
+          "pdf_sha256": "63024ba847bde36fe5979586bf1020c675966aef12417cb82702010bcf15d8cf"
+        }
+      ],
+      [
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 4495,
+          "longest_poll_gap_ms": null,
+          "open_ms": 86,
+          "pages": 993,
+          "pdf_bytes": 7616748,
+          "rss": 69369856,
+          "images": 8,
+          "characters": 590736,
+          "references": 11,
+          "source_sha256": "cae68205cb74ac12bde59bd3765157b4634cc74cea02ba4355c24c72424aa1ce",
+          "pdf_sha256": "8b581e948184d4864b5d55513e01f259e4dab6466d911498a38a9fd54206d59b"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 4786,
+          "longest_poll_gap_ms": null,
+          "open_ms": 147,
+          "pages": 993,
+          "pdf_bytes": 76875143,
+          "rss": 129695744,
+          "images": 96,
+          "characters": 590736,
+          "references": 99,
+          "source_sha256": "197acd56f759f8a46e468282d719a9ae52e35b28d5fe5f7d9e68f7e063e744df",
+          "pdf_sha256": "42e52542b4ce950160d154ee2dec5d68f208790a0c5923ebc0efa75b3f069e6b"
+        }
+      ],
+      [
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 3422,
+          "longest_poll_gap_ms": null,
+          "open_ms": 50,
+          "pages": 993,
+          "pdf_bytes": 7616748,
+          "rss": 73039872,
+          "images": 8,
+          "characters": 590736,
+          "references": 11,
+          "source_sha256": "cae68205cb74ac12bde59bd3765157b4634cc74cea02ba4355c24c72424aa1ce",
+          "pdf_sha256": "039808471f7f54db8d00054c7e285760e55ab73646577cf8a56a1fe5d90c12b6"
+        },
+        {
+          "cancel_after_ms": null,
+          "cancel_lag_ms": null,
+          "export_ms": 5228,
+          "longest_poll_gap_ms": null,
+          "open_ms": 103,
+          "pages": 993,
+          "pdf_bytes": 76875143,
+          "rss": 128057344,
+          "images": 96,
+          "characters": 590736,
+          "references": 99,
+          "source_sha256": "197acd56f759f8a46e468282d719a9ae52e35b28d5fe5f7d9e68f7e063e744df",
+          "pdf_sha256": "7541695c9cd1ab44e02b80445d8ab18c7d903316722d8d2f6976a698c70eec2a"
+        }
+      ]
+    ]
+  },
+  "median_peak_mib": {
+    "0.1.79": [
+      117.1,
+      185.0
+    ],
+    "0.1.80": [
+      69.7,
+      122.1
+    ]
+  },
+  "cli_streaming_with_eager_images": [
+    {
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 1473,
+      "longest_poll_gap_ms": null,
+      "open_ms": 32,
+      "pages": 993,
+      "pdf_bytes": 7616748,
+      "rss": 95502336,
+      "images": 8,
+      "characters": 590736,
+      "references": 11,
+      "source_sha256": "cae68205cb74ac12bde59bd3765157b4634cc74cea02ba4355c24c72424aa1ce",
+      "pdf_sha256": "8a7b759598ded6b39325386a40b97ae9f6779bf5bc616df09e65908a14791f78"
+    },
+    {
+      "cancel_after_ms": null,
+      "cancel_lag_ms": null,
+      "export_ms": 3197,
+      "longest_poll_gap_ms": null,
+      "open_ms": 220,
+      "pages": 993,
+      "pdf_bytes": 76875143,
+      "rss": 229605376,
+      "images": 96,
+      "characters": 590736,
+      "references": 99,
+      "source_sha256": "197acd56f759f8a46e468282d719a9ae52e35b28d5fe5f7d9e68f7e063e744df",
+      "pdf_sha256": "9dceacebdf7de08f70ed38920ca258c89b3b0c82c6a230e51c62255eb839151d"
+    }
+  ],
+  "desktop_long": {
+    "preview_pages": 995,
+    "reopened_during_print": true,
+    "image_refs": 99,
+    "markdown_assets": 97,
+    "markdown_matches": true,
+    "pdf_text_matches": true,
+    "normalized_source_characters": 590736,
+    "source_sha256": "197acd56f759f8a46e468282d719a9ae52e35b28d5fe5f7d9e68f7e063e744df",
+    "pdf_sha256": "a12edf8c2197ab8db1cf6d99dbfff577e93d8ea98257bc023b90fd781571ed5b"
+  },
+  "desktop_comparison": [
+    {
+      "build": "0.1.79",
+      "pages": 995,
+      "layout_sha256": "029b901560cbf588bf4776e7ec58c99bf59699a1cf44c10b80fa19585cc64763"
+    },
+    {
+      "build": "0.1.80",
+      "pages": 995,
+      "layout_sha256": "029b901560cbf588bf4776e7ec58c99bf59699a1cf44c10b80fa19585cc64763"
+    }
+  ],
+  "desktop_334": {
+    "pages": 334,
+    "signature_page": 333,
+    "image_references": 35,
+    "markdown_assets": 34,
+    "max_pdf_pixel_delta": 1,
+    "signature_frames_pt": [
+      [
+        124,
+        230,
+        18,
+        9
+      ],
+      [
+        202,
+        230,
+        18,
+        9
+      ]
+    ],
+    "first_frame_pt": [
+      72,
+      106,
+      468,
+      234
+    ],
+    "max_channel_mean_error": [
+      14.45,
+      5.33
+    ],
+    "source_sha256": "10704e33daa1a84cdec4ce71dcd8c8fcf23b1c193800d4c438592e2bc808c40f",
+    "pdf_sha256": "82e4f4bf1ba765aaefc09a5c404dc76bb17190a37be5d0866c73a115ed012b84",
+    "markdown_sha256": "f2bca27316f8809a4248e1c810692d908996ae618c6ddd332a7ad9f43ff756ae"
+  },
+  "late_invalid_media": {
+    "member": "word/media/equipment-7.png",
+    "error": "需要可读取的 PNG 或 JPEG 图片",
+    "staging_directory_empty": true
+  },
+  "concurrent_print": {
+    "rounds": 20,
+    "workers_per_round": 4,
+    "seconds": [
+      5.712,
+      3.273,
+      7.691,
+      2.693,
+      2.543,
+      2.377,
+      2.079,
+      2.81,
+      2.404,
+      2.689,
+      2.321,
+      2.685,
+      2.413,
+      2.093,
+      2.14,
+      2.471,
+      2.147,
+      2.22,
+      2.374,
+      2.551
+    ]
+  },
+  "footer_totals": {
+    "cancel_after_ms": null,
+    "cancel_lag_ms": null,
+    "export_ms": 3370,
+    "longest_poll_gap_ms": null,
+    "open_ms": 136,
+    "pages": 993,
+    "pdf_bytes": 76933620,
+    "peak_resident_bytes": 197984256,
+    "verified_page_fields": 993,
+    "verified_characters": 590736
+  },
+  "windows_native": false
+}

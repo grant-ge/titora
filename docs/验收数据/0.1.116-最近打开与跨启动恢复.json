@@ -1,0 +1,80 @@
+{
+  "version": "0.1.116",
+  "scope": "Apple Silicon，由展开的工程包启动 GPUI 原生窗口。三次独立启动共享专用数据目录。",
+  "recentFiles": {
+    "successfulDocuments": 5,
+    "processLaunches": 3,
+    "unchangedSources": 6,
+    "recoveredDraft": true,
+    "remainingRecentPaths": 0,
+    "orderOnFirstExit": [
+      "北区/项目/报价.md",
+      "南区/项目/报价.md",
+      "明细.xlsx",
+      "合同.docx",
+      "附件.pdf"
+    ],
+    "sameNameLabels": [
+      "北区/项目",
+      "南区/项目"
+    ],
+    "persistedAfterClear": [],
+    "selection": "从应用注册的文件菜单派发最近打开命令，通过键盘从两个同名条目选中北区报价。关闭标签后，再从最近记录重开原件并核对正文。",
+    "missing": "第二次启动前把已关闭的北区报价移到归档位置。打开旧记录出现移动或删除提示，可单独移除该条。",
+    "clear": "取消后保留四条路径，焦点回到清除按钮。确认后列表为空，第三次启动仍为空。清除前后同一个南区恢复草稿字节一致，六份输入摘要一致。",
+    "failureAndAsync": "损坏的 DOCX 打开失败，未加入历史。PDF 在后台打开，最终记录保持用户发起打开的次序。"
+  },
+  "upgrade": {
+    "previous": "0.1.115",
+    "drafts": [
+      "Markdown",
+      "DOCX",
+      "XLSX",
+      "PDF"
+    ],
+    "unchangedOriginals": 10,
+    "recentAfterSaveAs": {
+      "旧版合同报价": [
+        "恢复说明.md",
+        "恢复报价.xlsx",
+        "恢复合同.docx"
+      ],
+      "旧版文件": [
+        "恢复附件.pdf"
+      ]
+    }
+  },
+  "checks": {
+    "macWorkspace": 356,
+    "finalDesktop": 10,
+    "windowsCoreStrictClippy": true,
+    "pythonPassed": 29,
+    "pythonSkipped": 1
+  },
+  "package": {
+    "DocOne-0.1.116-aarch64-apple-darwin.pkg": "95d2013d9a26e21144cdbd1406e04dc3a71fded101101d97a2e7a6bc974579ed",
+    "DocOne-0.1.116-source.zip": "4ef4b69900d720618e611566b22cd1fc38364f924c64e5722187c9d8035c9a7a",
+    "sourceFilesCompared": 636,
+    "notices": {
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.116",
+      "packages": 437,
+      "registry_archives": 435,
+      "local_packages": 2,
+      "without_standalone_notices": [
+        "block",
+        "hexf-parse",
+        "leak",
+        "leaky-cow",
+        "mac",
+        "malloc_buf",
+        "workspace-hack"
+      ]
+    }
+  },
+  "pending": [
+    "设置中展示最近记录和恢复草稿的占用及相互独立的清理入口",
+    "干净双端系统安装升级、Windows 原生界面及桌面 Office 往返",
+    "许可、签名与发布渠道"
+  ]
+}

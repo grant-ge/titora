@@ -1,0 +1,261 @@
+{
+  "version": "0.1.86",
+  "platform": "macOS Apple Silicon，本机解包后经 Launch Services 启动两个包",
+  "previous": "0.1.85",
+  "package": {
+    "name": "DocOne-0.1.86-aarch64-apple-darwin.pkg",
+    "bytes": 12797150,
+    "sha256": "2b96457a63a390e24753ddbeeaff8868f070795631d76a8c58ce6b44b696f0d9"
+  },
+  "workspace_tests_passed": 296,
+  "old_preview_first_attempt": "第 2 步等待超时 ·",
+  "old_preview_retry": "OK",
+  "new_preview": "OK",
+  "upgraded_profiles": {
+    "retry-old": {
+      "active": 0,
+      "tabs": [
+        {
+          "file": "签署合同.docx",
+          "draft": ".worddraft",
+          "grid": null,
+          "text_position": {
+            "paragraph": 1,
+            "bytes": 12,
+            "anchor": 12,
+            "caret": 6
+          }
+        },
+        {
+          "file": "采购报价.xlsx",
+          "draft": ".sheetdraft",
+          "grid": {
+            "sheet": "华东, Q'4",
+            "first_row": 1,
+            "first_column": 1,
+            "selected": "B4:G5"
+          },
+          "text_position": null
+        },
+        {
+          "file": "工作说明.md",
+          "draft": ".draft",
+          "grid": null,
+          "text_position": {
+            "paragraph": null,
+            "bytes": 25,
+            "anchor": 10,
+            "caret": 0
+          }
+        }
+      ]
+    },
+    "files": {
+      "active": 6,
+      "tabs": [
+        {
+          "file": "恢复初稿.md",
+          "draft": null,
+          "grid": null,
+          "text_position": {
+            "paragraph": null,
+            "bytes": 26,
+            "anchor": 0,
+            "caret": 0
+          }
+        },
+        {
+          "file": "补充 条款.docx",
+          "draft": null,
+          "grid": null,
+          "text_position": null
+        },
+        {
+          "file": "核价 #1.xlsx",
+          "draft": null,
+          "grid": {
+            "sheet": "客户报价",
+            "first_row": 1,
+            "first_column": 1,
+            "selected": "A1"
+          },
+          "text_position": null
+        },
+        {
+          "file": "附件 100%.pdf",
+          "draft": null,
+          "grid": null,
+          "text_position": null
+        },
+        {
+          "file": "客户 合同.md",
+          "draft": null,
+          "grid": null,
+          "text_position": {
+            "paragraph": null,
+            "bytes": 26,
+            "anchor": 0,
+            "caret": 0
+          }
+        },
+        {
+          "file": "报价.xlsx",
+          "draft": null,
+          "grid": {
+            "sheet": "华东, Q'4",
+            "first_row": 1,
+            "first_column": 1,
+            "selected": "E4:F5"
+          },
+          "text_position": null
+        },
+        {
+          "file": "客户 附件.pdf",
+          "draft": ".pdfdraft",
+          "grid": null,
+          "text_position": null
+        }
+      ]
+    }
+  },
+  "sources_unchanged": {
+    "签署合同.docx": "e72d55cfe006762da8d0a7d4b74f21cc7b29fb63a12572bc25dc365af5f774f3",
+    "采购报价.xlsx": "dc9a577828be8b6adf72338e9c0172ebb8929cd48981a9db00cec3333e65d41d",
+    "工作说明.md": "ac2c9e0936f558b21c84602411622dc36c318706ed0cb188966bce85dfe33ca8",
+    "初稿 #100%.md": "6b9c353c9ae5a60ded08505b809bdea6c90089771473e5bf42b88223a0bc7003",
+    "补充 条款.docx": "73e7e446277e206a1ff65daed2f7b37ccf98d0fe76bb71909e29471ae32f87c4",
+    "核价 #1.xlsx": "4c24916996dedf4643aa22fbde13ff9dfa6753bee6c47b759f7780317b44b6e7",
+    "附件 100%.pdf": "2cf0000495ca96f274e2e860f115f55a1e168b5e732f21946c772b52886e0321",
+    "客户 合同.md": "a357515bf862069c1546a2835ad9b5604475fa1c03ad3b3a66d131ab17d8fd8d",
+    "报价.xlsx": "db5402b8b326aab601b4f890141779ab36f7aaeff468ce4e66cafea2820ee3b9",
+    "客户 附件.pdf": "5bafa5e2a9b7b4808273c84043b623e5d1de828b1cb7468184db394463600153"
+  },
+  "source_count": 10,
+  "word": {
+    "paragraph_index": 1,
+    "before": "合同条款",
+    "after": "结算条款",
+    "changed_zip_parts": [
+      "word/document.xml"
+    ]
+  },
+  "workbook": {
+    "selection": "B4:G5",
+    "sheet_detail": "华东, Q'4",
+    "detail_formula": "=SUM(G4:G28)",
+    "summary_formula": "='华东, Q''4'!$G$29",
+    "reopened_cached_total": 10711.5
+  },
+  "markdown": {
+    "office_copy": "交付😀\n数量 47 台\n",
+    "conflicting_disk_file": "# 外部修订\n\n数量 99\n",
+    "conflict_copy": "# 构建验收\n\n数量 43\n"
+  },
+  "pdf": {
+    "1": {
+      "unannotated_raster_sha256": "18fb9503cee80a5b2e75438ad819ae854b8be056d4d29d6aa9c5f09caf3aec5e",
+      "highlights": [
+        [
+          "/Highlight",
+          "报价已核对",
+          [
+            105.016,
+            141.3203,
+            153.944,
+            157.3203
+          ],
+          [
+            105.016,
+            157.3203,
+            153.944,
+            157.3203,
+            105.016,
+            141.3203,
+            153.944,
+            141.3203
+          ]
+        ]
+      ]
+    },
+    "2": {
+      "unannotated_raster_sha256": "eeafaf3ddf90ca1f4dbbff231400113271a52dd846cf4a8e8e3616523a1c4d65",
+      "highlights": [
+        [
+          "/Highlight",
+          "交付复核",
+          [
+            36.0,
+            126.55,
+            69.345,
+            141.55
+          ],
+          [
+            36.0,
+            141.55,
+            69.345,
+            141.55,
+            36.0,
+            126.55,
+            69.345,
+            126.55
+          ]
+        ]
+      ]
+    },
+    "3": {
+      "unannotated_raster_sha256": "61f7b0e3ff445850746aac16d6434c64449b5ae790db47f1f32b32f225b65747",
+      "highlights": []
+    }
+  },
+  "settings": {
+    "interface": {
+      "theme": "Dark",
+      "font": "Serif",
+      "size": 15
+    },
+    "layout": {
+      "sidebar_right": true,
+      "width": 288,
+      "row_height": 28,
+      "split": 50
+    },
+    "writing": {
+      "inline_layout": true,
+      "font": "System",
+      "size": 16,
+      "leading_percent": 175,
+      "width": 680
+    },
+    "pin_tree_files": false,
+    "workspace_splits": {}
+  },
+  "finder": "DocOne 0.1.86 OK",
+  "recovered_file_hashes": {
+    "恢复附件.pdf": "64a9181f072be3f2ee81d6262aa6deb5744693964efe117e59a1cfbb01d66d43",
+    "恢复报价.xlsx": "db5402b8b326aab601b4f890141779ab36f7aaeff468ce4e66cafea2820ee3b9",
+    "恢复合同.docx": "922e80438608af40d26d920cb0e7d08b8bd0db1650d3e204e4b1d671d9669d59",
+    "恢复说明.md": "e4553a9f8e14ccd8e7ad38f281d0865ed389b1748a03b1aff5757a2040e801da",
+    "恢复初稿.md": "a357515bf862069c1546a2835ad9b5604475fa1c03ad3b3a66d131ab17d8fd8d"
+  },
+  "distribution_audit": {
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.86",
+    "packages": 437,
+    "registry_archives": 435,
+    "local_packages": 2,
+    "without_standalone_notices": [
+      "block",
+      "hexf-parse",
+      "leak",
+      "leaky-cow",
+      "mac",
+      "malloc_buf",
+      "workspace-hack"
+    ]
+  },
+  "remaining": [
+    "干净 Mac 的系统安装及覆盖升级",
+    "Windows x64 安装、原生编辑、转换及 Office 重开",
+    "正式许可、发行签名及公开发布授权"
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "version": "0.1.89",
+  "package": {
+    "name": "DocOne-0.1.89-aarch64-apple-darwin.pkg",
+    "sha256": "8ea84ba3c1191f800d34ffd5581b3d49520bcc98c926cce7be6d141b4c6c6e7e",
+    "verified": "解包后 codesign --verify --strict 及 arm64 架构检查通过"
+  },
+  "stages": {
+    "初始汇总": {
+      "open_east_prices": [
+        7,
+        81,
+        9
+      ],
+      "all_east_prices": [
+        7,
+        3,
+        81,
+        9
+      ],
+      "mean_open": 32.333333333333336,
+      "mean_east": 25,
+      "mean_north": "#DIV/0!",
+      "type_north": "e",
+      "formulas": [
+        "=AVERAGEIFS(D2:D6,C2:C6,\"East\",I2:I6,\"Open\")",
+        "=AVERAGEIF(C2:C6,\"East\",D2)",
+        "=AVERAGEIFS(D2:D6,C2:C6,\"North\",I2:I6,\"Open\")"
+      ],
+      "sha256": "bedd443bb8a82eb276302e819cfd62c4e6752301a79dc800a8c04f6fdb04cd92"
+    },
+    "改价": {
+      "open_east_prices": [
+        107,
+        81,
+        9
+      ],
+      "all_east_prices": [
+        107,
+        3,
+        81,
+        9
+      ],
+      "mean_open": 65.66666666666667,
+      "mean_east": 50,
+      "mean_north": "#DIV/0!",
+      "type_north": "e",
+      "formulas": [
+        "=AVERAGEIFS(D2:D6,C2:C6,\"East\",I2:I6,\"Open\")",
+        "=AVERAGEIF(C2:C6,\"East\",D2)",
+        "=AVERAGEIFS(D2:D6,C2:C6,\"North\",I2:I6,\"Open\")"
+      ],
+      "sha256": "92db325e1d9bc309d14f7f0b2ba0b02abeca74e7520ea34674e911e76089f4dd"
+    },
+    "变更状态": {
+      "open_east_prices": [
+        107,
+        3,
+        81,
+        9
+      ],
+      "all_east_prices": [
+        107,
+        3,
+        81,
+        9
+      ],
+      "mean_open": 50,
+      "mean_east": 50,
+      "mean_north": "#DIV/0!",
+      "type_north": "e",
+      "formulas": [
+        "=AVERAGEIFS(D2:D6,C2:C6,\"East\",I2:I6,\"Open\")",
+        "=AVERAGEIF(C2:C6,\"East\",D2)",
+        "=AVERAGEIFS(D2:D6,C2:C6,\"North\",I2:I6,\"Open\")"
+      ],
+      "sha256": "78f8d6c6bc2a850ca9399b6e29d7d99ca99231ed57b0f679b02aaef604a207b6"
+    },
+    "撤销状态": {
+      "open_east_prices": [
+        107,
+        81,
+        9
+      ],
+      "all_east_prices": [
+        107,
+        3,
+        81,
+        9
+      ],
+      "mean_open": 65.66666666666667,
+      "mean_east": 50,
+      "mean_north": "#DIV/0!",
+      "type_north": "e",
+      "formulas": [
+        "=AVERAGEIFS(D2:D6,C2:C6,\"East\",I2:I6,\"Open\")",
+        "=AVERAGEIF(C2:C6,\"East\",D2)",
+        "=AVERAGEIFS(D2:D6,C2:C6,\"North\",I2:I6,\"Open\")"
+      ],
+      "sha256": "92db325e1d9bc309d14f7f0b2ba0b02abeca74e7520ea34674e911e76089f4dd"
+    }
+  },
+  "csv_sha256": "60357d343b45ae8ad68570079467945b637e2e6ec6d248163dc4dc4569cfd1f1",
+  "pdf_sha256": "d417a1d6aaa283db68d077235ed61bc9010008c6d28b35cca99fec352655b54f",
+  "pdf_text": [
+    "Item     Region   Amount         Open amount    Open count       Mean price",
+    "Valve    East              107            200                4                 50",
+    "Bolt     East               3                                                  50",
+    "Sensor   East               9                                    #DIV/0!",
+    "                                                                              291"
+  ],
+  "checks": {
+    "rust_tests": 297,
+    "enhanced_draft_test": "passed",
+    "python_packaging": "25 passed, 1 Windows-only skipped",
+    "clippy_core": [
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc (cross)"
+    ],
+    "mac_window": "--verify-multi-criteria，实际解包工程程序输入公式、改价、撤销、保存和导出",
+    "desktop_clippy": "0.1.88 的 16 项桌面风格诊断仍跟踪，本轮严格检查为核心库"
+  },
+  "independent_readers": [
+    "openpyxl 逐行重算比较公式缓存、类型及金额",
+    "Python csv",
+    "Poppler pdftotext"
+  ],
+  "external_no_cache": {
+    "fixture": "openpyxl 把变更状态.xlsx 的 C2 改为 North 并另存，公式保留、已存结果被清除。使用本版 Rust 工作簿库直接打开。",
+    "observed": [
+      "H2: 待重算",
+      "H4: 待重算",
+      "H6: 待重算",
+      "CSV: Err(Custom { kind: InvalidData, error: \"Filtered quote!E2 的公式待重算，无法导出此表的值\" })"
+    ],
+    "expected_on_open": {
+      "H2": 31,
+      "H4": 31,
+      "H6": 107
+    },
+    "source_sha256": "c079eb09505435727e56b99ddeaeb8172ba6dded4e802da498f2b59a2f67e67b"
+  },
+  "windows_office": "已安装程序将生成均价样本，Excel.CalculateFullRebuild 核对原结果、ERROR.TYPE 及 North 改区后 31、31、107。尚未在 Windows 执行。",
+  "sources": [
+    "https://support.microsoft.com/en-us/excel/functions/averageif-function",
+    "https://support.microsoft.com/en-us/excel/functions/averageifs-function"
+  ]
+}
