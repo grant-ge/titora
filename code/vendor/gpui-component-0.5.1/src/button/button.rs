@@ -203,6 +203,7 @@ pub struct Button {
 
     tab_index: isize,
     tab_stop: bool,
+    focus_handle: Option<gpui::FocusHandle>,
 }
 
 impl From<Button> for AnyElement {
@@ -241,6 +242,7 @@ impl Button {
             dropdown_caret: false,
             tab_index: 0,
             tab_stop: true,
+            focus_handle: None,
         }
     }
 
@@ -335,6 +337,12 @@ impl Button {
     /// Default is a spinner icon.
     pub fn loading_icon(mut self, icon: impl Into<Icon>) -> Self {
         self.loading_icon = Some(icon.into());
+        self
+    }
+
+    /// Use the focus handle of the owning command, including keyboard shortcuts.
+    pub fn with_focus_handle(mut self, handle: &gpui::FocusHandle) -> Self {
+        self.focus_handle = Some(handle.clone());
         self
     }
 
@@ -433,10 +441,12 @@ impl RenderOnce for Button {
             _ => self.size,
         };
 
-        let focus_handle = window
-            .use_keyed_state(self.id.clone(), cx, |_, cx| cx.focus_handle())
-            .read(cx)
-            .clone();
+        let focus_handle = self.focus_handle.clone().unwrap_or_else(|| {
+            window
+                .use_keyed_state(self.id.clone(), cx, |_, cx| cx.focus_handle())
+                .read(cx)
+                .clone()
+        });
         let is_focused = focus_handle.is_focused(window);
 
         let rounding = match self.rounded {
@@ -596,7 +606,7 @@ impl RenderOnce for Button {
                     .border_color(normal_style.border.opacity(0.8))
                     .text_color(normal_style.fg.opacity(0.8))
             })
-            .when_some(self.tooltip, |this, (tooltip, action)| {
+            .when_some(self.tooltip.filter(|_| !(self.dropdown_caret && self.selected)), |this, (tooltip, action)| {
                 this.tooltip(move |window, cx| {
                     Tooltip::new(tooltip.clone())
                         .when_some(action.clone(), |this, (action, context)| {

@@ -12,6 +12,7 @@ pub(crate) struct OpenCheck {
     pdf: PathBuf,
     stage: usize,
     frames: usize,
+    cancel_gate: Vec<async_lock::SemaphoreGuardArc>,
     start: Instant,
     open_us: u128,
 }
@@ -42,6 +43,7 @@ impl OpenCheck {
             pdf,
             stage: 0,
             frames: 0,
+            cancel_gate: Vec::new(),
             start: Instant::now(),
             open_us: 0,
         })
@@ -88,6 +90,18 @@ impl OpenCheck {
         let fail = |s| io::Error::other(s);
         match self.stage {
             0 => {
+                if !self.cancel_gate.is_empty() {
+                    if !w.is_action_available(&crate::CancelOpen, c) {
+                        return Err(fail("有待打开文件时取消菜单仍不可用"));
+                    }
+                    w.dispatch_action(Box::new(crate::CancelOpen), c);
+                    return Ok(true);
+                }
+                // Hold the readers until a real frame exposes the pending-open command.
+                let workers = &view.read(c).opening.workers;
+                while let Some(permit) = workers.try_acquire_arc() {
+                    self.cancel_gate.push(permit);
+                }
                 // Supersede a temporary tree preview before it can reach the window.
                 let start = Instant::now();
                 view.update(c, |s, c| -> io::Result<()> {
@@ -105,9 +119,10 @@ impl OpenCheck {
                     Ok(())
                 })?;
                 self.open_us = start.elapsed().as_micros();
-                w.dispatch_action(Box::new(crate::CancelOpen), c);
+                return Ok(false);
             }
             1 => {
+                self.cancel_gate.clear();
                 let s = view.read(c);
                 if s.opening.pending.contains_key(&self.sheet)
                     || s.tabs.len() != 1

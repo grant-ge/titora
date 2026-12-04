@@ -285,7 +285,19 @@ impl PdfViewer {
             v.message.clear();
             c.notify();
         }));
-        let nav = self.export_button(nav, c);
+        nav = nav.child(self.action(
+            "pdf-find",
+            if self.show_search {
+                "收起查找"
+            } else {
+                "查找…"
+            },
+            c,
+            |v, c| {
+                v.show_search = !v.show_search;
+                c.notify();
+            },
+        ));
         let mut panel = div()
             .size_full()
             .flex()
@@ -293,7 +305,7 @@ impl PdfViewer {
             .gap_1()
             .p_2()
             .child(nav)
-            .child(self.search_bar(c));
+            .when(self.show_search, |p| p.child(self.search_bar(c)));
         if self.show_pages {
             panel = panel.child(self.page_controls(c));
             panel = panel.child(self.assembly_controls(c));

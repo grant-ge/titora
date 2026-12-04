@@ -47,7 +47,7 @@ impl Command {
     }
 }
 pub(super) struct Menu {
-    target: Option<TreeTarget>,
+    target: Option<Arc<TreeTarget>>,
     at: Point<Pixels>,
     input: Option<(Command, Entity<InputState>, Subscription)>,
     error: String,
@@ -56,7 +56,7 @@ pub(super) struct Menu {
 impl Menu {
     fn new(target: Option<TreeTarget>, at: Point<Pixels>) -> Self {
         Self {
-            target,
+            target: target.map(Arc::new),
             at,
             input: None,
             error: String::new(),
@@ -116,34 +116,37 @@ impl Workspace {
         if let Some(tree) = &self.tree {
             dialog = dialog.set_directory(&tree.root);
         }
-        let Some(mut path) = dialog.save_file() else {
-            self.close_tree_menu(w, c);
-            return;
-        };
-        if path.extension().is_none() {
-            path.set_extension(ext);
-        }
-        let result = if path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case(ext))
-            || (cmd == Command::Markdown && docone_core::is_markdown(&path))
-        {
-            WorkspaceFile::create(&path)
-        } else {
-            Err(io::Error::other(format!("请使用 .{ext} 扩展名")))
-        };
-        match result {
-            Ok(()) => {
-                self.tree_changed(None, Some(&path), false, c);
-                self.open(path, w, c);
+        dialogs::run_in(w, c, dialog.save_file(), move |s, path, w, c| {
+            let Some(path) = path else {
+                s.close_tree_menu(w, c);
+                return;
+            };
+            let mut path = path.path().to_owned();
+            if path.extension().is_none() {
+                path.set_extension(ext);
             }
-            Err(e) => {
-                if let Some(menu) = &mut self.tree_menu {
-                    menu.error = e.to_string();
+            let result = if path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case(ext))
+                || (cmd == Command::Markdown && docone_core::is_markdown(&path))
+            {
+                WorkspaceFile::create(&path)
+            } else {
+                Err(io::Error::other(format!("请使用 .{ext} 扩展名")))
+            };
+            match result {
+                Ok(()) => {
+                    s.tree_changed(None, Some(&path), false, c);
+                    s.open(path, w, c);
                 }
-                c.notify();
+                Err(e) => {
+                    if let Some(menu) = &mut s.tree_menu {
+                        menu.error = e.to_string();
+                    }
+                    c.notify();
+                }
             }
-        }
+        });
     }
     pub(super) fn show_tree_menu(
         &mut self,
@@ -207,19 +210,25 @@ impl Workspace {
                 menu.error.clear();
             }
             Command::Move => {
-                let destination = FileDialog::new()
+                let target = target.clone();
+                let response = FileDialog::new()
                     .set_title("移动到工作区文件夹")
                     .set_directory(target.container())
                     .pick_folder();
-                let Some(destination) = destination else {
-                    self.close_tree_menu(w, c);
-                    return;
-                };
-                let old = target.path().to_owned();
-                match target.move_into(&destination) {
-                    Ok(new) => self.tree_changed(Some(&old), Some(&new), false, c),
-                    Err(e) => menu.error = format!("无法移动：{e}"),
-                }
+                dialogs::run_in(w, c, response, move |s, destination, w, c| {
+                    let Some(destination) = destination else {
+                        s.close_tree_menu(w, c);
+                        return;
+                    };
+                    let old = target.path().to_owned();
+                    match target.move_into(destination.path()) {
+                        Ok(new) => s.tree_changed(Some(&old), Some(&new), false, c),
+                        Err(e) => {
+                            s.status = format!("无法移动：{e}");
+                            c.notify();
+                        }
+                    }
+                });
             }
             Command::OpenExternally => match target.open_with_default_app() {
                 Ok(()) => self.close_tree_menu(w, c),
@@ -247,18 +256,24 @@ impl Workspace {
                         "\n{dirty} 个打开的文档有未保存的修改，可在标签中另存。"
                     ));
                 }
-                match target.trash_if_confirmed(|_| {
-                    MessageDialog::new()
-                        .set_title(format!("移入{TRASH_NAME}"))
-                        .set_description(body)
-                        .set_buttons(MessageButtons::OkCancel)
-                        .show()
-                        == MessageDialogResult::Ok
-                }) {
-                    Ok(true) => self.tree_changed(Some(&path), None, false, c),
-                    Ok(false) => self.close_tree_menu(w, c),
-                    Err(e) => menu.error = format!("无法移入{TRASH_NAME}：{e}"),
-                }
+                let target = target.clone();
+                let response = self
+                    .message_dialog
+                    .clone()
+                    .set_title(format!("移入{TRASH_NAME}"))
+                    .set_description(body)
+                    .set_buttons(MessageButtons::OkCancel)
+                    .show();
+                dialogs::run_in(w, c, response, move |s, choice, w, c| {
+                    match target.trash_if_confirmed(|_| choice == MessageDialogResult::Ok) {
+                        Ok(true) => s.tree_changed(Some(&path), None, false, c),
+                        Ok(false) => s.close_tree_menu(w, c),
+                        Err(e) => {
+                            s.status = format!("无法移入{TRASH_NAME}：{e}");
+                            c.notify();
+                        }
+                    }
+                });
             }
         }
         c.notify();

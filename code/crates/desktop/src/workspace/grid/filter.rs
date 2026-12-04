@@ -236,7 +236,7 @@ impl Workspace {
                 items = items.child(
                     Button::new(("filter-operator", n))
                         .small()
-                        .ghost()
+                        .outline()
                         .label(label)
                         .on_click(c.listener(move |_, _, w, c| {
                             let text = value.read(c).value();
@@ -359,7 +359,7 @@ impl Workspace {
             bar = bar.child(
                 Button::new((id, index))
                     .small()
-                    .ghost()
+                    .outline()
                     .label(label)
                     .on_click(
                         c.listener(move |s, _, w, c| s.apply_filter(index, action.clone(), w, c)),
@@ -372,7 +372,7 @@ impl Workspace {
                 bar.child(
                     Button::new(("filter-ownership", index))
                         .small()
-                        .ghost()
+                        .outline()
                         .label(if restore {
                             "原文件隐藏行：允许恢复旧条件排除的行"
                         } else {

@@ -72,6 +72,14 @@ class PackageTests(unittest.TestCase):
             with self.assertRaises(build.subprocess.CalledProcessError):
                 build.run("codesign", "--verify", "--strict", extracted.parents[2])
 
+    def test_titora_mac_bundle_and_executable_names(self):
+        self.assertEqual(build.mac_app_name("0.1.131"), "DocOne.app")
+        self.assertEqual(build.mac_app_name("0.1.132"), "Titora.app")
+        app = Path(build.mac_app_name("0.1.132"))
+        self.assertEqual(build.mac_executable_name(app), "Titora")
+        build.verify_mac_payload_listing({"Contents/MacOS/Titora": "hash"},
+                                         "./Titora.app/Contents/MacOS/Titora", app.name)
+
     def test_mac_distribution_requires_ticket_and_gatekeeper_for_same_installer(self):
         with tempfile.TemporaryDirectory() as tmp:
             pkg = Path(tmp) / "DocOne.pkg"
@@ -162,7 +170,7 @@ class PackageTests(unittest.TestCase):
             output = base / "baseline.json"
             listing = "./DocOne.app/Contents/MacOS/docone\n"
             with (patch.object(build, "native_target", return_value=build.MAC),
-                  patch.object(build, "MAC_INSTALLED_APP", installed),
+                  patch.object(build, "MAC_APPLICATIONS", installed.parent),
                   patch.object(build, "unpack_mac", return_value=(exe, "0.1.121")),
                   patch.object(build, "mac_applications_volume_sha256", return_value="volume hash"),
                   patch.object(build, "run") as invoke):
@@ -200,7 +208,7 @@ class PackageTests(unittest.TestCase):
                        "install-location": "Applications", "install-time": 101}
             initial = {"kind": "docone-mac-before-install", "version": "0.1.0",
                        "sha256": build.office_acceptance.digest(archive), "packageId": build.BUNDLE + ".pkg",
-                       "installedApp": str(build.MAC_INSTALLED_APP), "receiptAbsent": True, "appAbsent": True,
+                       "installedApp": str(build.MAC_APPLICATIONS / "DocOne.app"), "receiptAbsent": True, "appAbsent": True,
                        "applicationsVolumeSha256": "test volume", "recordedAtUnix": 100}
             for scenario, changes in (("good", {}), ("package", {"sha256": "another pkg"}),
                                       ("version", {"version": "0.1.1"}),

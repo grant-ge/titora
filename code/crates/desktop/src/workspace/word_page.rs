@@ -169,6 +169,29 @@ impl Workspace {
                 div()
             }
         };
+        let (desk, edge, sheet) = (cx.theme().sidebar, cx.theme().border, cx.theme().background);
+        let paper = |body: AnyElement| {
+            div()
+                .size_full()
+                .min_h_0()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .px_3()
+                .pt_2()
+                .bg(desk)
+                .child(
+                    div()
+                        .size_full()
+                        .min_h_0()
+                        .min_w_0()
+                        .border_1()
+                        .border_color(edge)
+                        .bg(sheet)
+                        .child(body),
+                )
+                .into_any_element()
+        };
         if let Some(WordViewport::Visible {
             list: state,
             layout,
@@ -201,39 +224,41 @@ impl Workspace {
             }
             let starts = layout.starts.clone();
             let view = cx.entity();
-            return div()
-                .id(id)
-                .size_full()
-                .px_4()
-                .text_size(px(16.))
-                .child(
-                    list(state.clone(), move |row, _, cx| {
-                        if row == 0 {
-                            return header().into_any_element();
-                        }
-                        view.update(cx, |ws, cx| {
-                            let tab = if disk {
-                                ws.disk_preview.as_ref().map(|(_, t)| t)
-                            } else {
-                                ws.tabs.get(index)
-                            };
-                            let Some(tab) = tab else {
-                                return div().into_any_element();
-                            };
-                            Self::word_row(
-                                tab,
-                                index,
-                                interactive,
-                                peer,
-                                starts[row - 1]..starts[row],
-                                cx,
-                            )
-                        })
-                    })
+            return paper(
+                div()
+                    .id(id)
                     .size_full()
-                    .py_3(),
-                )
-                .into_any_element();
+                    .px_4()
+                    .text_size(px(16.))
+                    .child(
+                        list(state.clone(), move |row, _, cx| {
+                            if row == 0 {
+                                return header().into_any_element();
+                            }
+                            view.update(cx, |ws, cx| {
+                                let tab = if disk {
+                                    ws.disk_preview.as_ref().map(|(_, t)| t)
+                                } else {
+                                    ws.tabs.get(index)
+                                };
+                                let Some(tab) = tab else {
+                                    return div().into_any_element();
+                                };
+                                Self::word_row(
+                                    tab,
+                                    index,
+                                    interactive,
+                                    peer,
+                                    starts[row - 1]..starts[row],
+                                    cx,
+                                )
+                            })
+                        })
+                        .size_full()
+                        .py_3(),
+                    )
+                    .into_any_element(),
+            );
         }
         let mut page = div()
             .id(id)
@@ -258,7 +283,7 @@ impl Workspace {
                 cx,
             ));
         }
-        page.into_any_element()
+        paper(page.into_any_element())
     }
 
     fn word_row(

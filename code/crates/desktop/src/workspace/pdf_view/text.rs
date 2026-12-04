@@ -50,6 +50,16 @@ impl TextTools {
     }
 }
 impl PdfViewer {
+    pub(in crate::workspace) fn set_text_export(&mut self, visible: bool, c: &mut Context<Self>) {
+        if !visible {
+            self.cancel_txt();
+        }
+        self.text.show_export = visible;
+        if self.text.show_export {
+            self.show_pages = false;
+        }
+        c.notify();
+    }
     pub(super) fn cancel_search(&mut self) {
         if let Some(cancel) = self.text.search_cancel.take() {
             cancel.store(true, Ordering::Relaxed);
@@ -139,15 +149,16 @@ impl PdfViewer {
                 return;
             }
         };
-        let Some(path) = FileDialog::new()
+        let response = FileDialog::new()
             .add_filter("UTF-8 文本", &["txt"])
             .set_directory(self.document.path().parent().unwrap_or(Path::new(".")))
             .set_file_name(name(&self.document.path().with_extension("txt")))
-            .save_file()
-        else {
-            return;
-        };
-        self.prepare_txt(range, path, c);
+            .save_file();
+        dialogs::run(c, response, move |s, path, c| {
+            if let Some(path) = path {
+                s.prepare_txt(range, path.path().into(), c);
+            }
+        });
     }
 
     fn prepare_txt(&mut self, range: RangeInclusive<usize>, path: PathBuf, c: &mut Context<Self>) {
@@ -250,19 +261,6 @@ impl PdfViewer {
         }
         search
     }
-    pub(super) fn export_button(&self, mut nav: Div, c: &Context<Self>) -> Div {
-        if self.document.allows_text_export() {
-            nav = nav.child(self.action("txt-options", "导出文字…", c, |v, c| {
-                v.cancel_txt();
-                v.text.show_export = !v.text.show_export;
-                if v.text.show_export {
-                    v.show_pages = false;
-                }
-                c.notify();
-            }));
-        }
-        nav
-    }
     pub(super) fn export_panel(&self, mut panel: Div, c: &Context<Self>) -> Div {
         if !self.text.show_export {
             return panel;
@@ -311,7 +309,8 @@ impl PdfViewer {
                 .items_center()
                 .child("导出页码")
                 .child(div().w(px(95.)).child(Input::new(&self.text.export_range)))
-                .child(self.action("txt", "保存 TXT…", c, Self::export)),
+                .child(self.action("txt", "保存 TXT…", c, Self::export))
+                .child(self.action("close-txt", "收起", c, |v, c| v.set_text_export(false, c))),
         );
         panel
     }

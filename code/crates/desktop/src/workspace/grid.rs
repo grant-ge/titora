@@ -10,9 +10,9 @@ mod viewport;
 use super::*;
 use docone_core::{CellRange, CellValue, CsvDelimiter, Workbook};
 use gpui_component::{
-    Sizable,
+    Disableable, Icon, IconName, Sizable,
     button::{Button, ButtonVariants},
-    menu::DropdownMenu,
+    menu::{DropdownMenu, PopupMenu},
 };
 use std::rc::Rc;
 
@@ -33,6 +33,10 @@ enum GridStructure {
 actions!(
     docone_grid,
     [
+        CreateFilter,
+        EditFilter,
+        GridUndo,
+        GridRedo,
         FreezeFirstRow,
         FreezeFirstColumn,
         FreezeAtSelection,
@@ -239,6 +243,13 @@ impl Workspace {
         c.notify();
     }
 
+    pub(super) fn open_csv_options(&mut self, index: usize, c: &mut Context<Self>) {
+        if let Some(grid) = &mut self.tabs[index].grid {
+            grid.show_export = true;
+            c.notify();
+        }
+    }
+
     fn export_sheet(&mut self, index: usize, cx: &mut Context<Self>) {
         if self.csv_cancel.is_some() {
             self.status = "CSV 导出正在进行中".into();
@@ -246,36 +257,39 @@ impl Workspace {
             return;
         }
         let tab = &mut self.tabs[index];
-        let result = (|| -> io::Result<_> {
+        let ready = (|| -> io::Result<_> {
             tab.sync_editor(cx)?;
             let (WorkspaceFile::Excel(book), Some(grid)) = (&tab.doc, &tab.grid) else {
                 return Ok(None);
             };
             let filename = book.path().with_extension("csv");
-            let Some(path) = FileDialog::new()
+            let response = FileDialog::new()
                 .set_title("导出当前工作表的值")
                 .set_directory(book.path().parent().unwrap_or(Path::new(".")))
                 .add_filter("CSV", &["csv"])
                 .set_file_name(name(&filename))
-                .save_file()
-            else {
-                return Ok(None);
-            };
+                .save_file();
             Ok(Some((
-                path,
+                response,
                 book.csv_export(grid.sheet)?,
                 grid.delimiter,
                 grid.bom,
             )))
         })();
-        match result {
-            Ok(Some((path, export, delimiter, bom))) => {
-                self.start_csv_export(path, export, delimiter, bom, cx);
+        match ready {
+            Ok(Some((response, export, delimiter, bom))) => {
+                dialogs::run(cx, response, move |s, path, cx| {
+                    if let Some(path) = path {
+                        s.start_csv_export(path.path().into(), export, delimiter, bom, cx);
+                    }
+                });
             }
-            Err(err) => self.status = format!("CSV 导出失败：{err}"),
-            Ok(None) => return,
+            Err(err) => {
+                self.status = format!("CSV 导出失败：{err}");
+                cx.notify();
+            }
+            Ok(None) => {}
         }
-        cx.notify();
     }
 
     pub(super) fn cancel_csv_export(&mut self, cx: &mut Context<Self>) {
@@ -350,7 +364,7 @@ impl Workspace {
             c.write_to_clipboard(ClipboardItem::new_string(
                 book.copy_visible_values(grid.sheet, target)?,
             ));
-            Ok(format!("已复制 {target} 的值"))
+            Ok(format!("已复制 {target} 的可见值"))
         })();
         self.status = result.unwrap_or_else(|e| e.to_string());
         c.notify();
@@ -825,6 +839,7 @@ impl Workspace {
         index: usize,
         interactive: bool,
         peer: bool,
+        pane_width: f32,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let mut pane = div()
@@ -911,7 +926,7 @@ impl Workspace {
                 sheets = sheets.child(item);
             }
         }
-        pane = pane.child(sheets);
+
         let selected_table = match book.table_filter_at(sheet, grid.cursor.0, grid.cursor.1) {
             Ok(table) => table,
             Err(error) => {
@@ -920,6 +935,7 @@ impl Workspace {
             }
         };
         let active_filter = selected_table.as_ref().map(|t| t.range).or(visible.filter);
+        let mut filter_details = div().flex().flex_col().flex_shrink_0();
         if let Some(range) = active_filter {
             let mut bar = div()
                 .id((
@@ -955,150 +971,97 @@ impl Workspace {
                     && interactive
                 {
                     bar = bar.child(
-                        Button::new(("active-filter-column", col))
-                            .small()
-                            .ghost()
-                            .label(label)
-                            .on_click(
-                                cx.listener(move |s, _, w, c| s.toggle_filter(index, col, w, c)),
-                            ),
+                        content_tools::button(("active-filter-column", col), label).on_click(
+                            cx.listener(move |s, _, w, c| s.toggle_filter(index, col, w, c)),
+                        ),
                     );
                 } else {
                     bar = bar.child(div().flex_shrink_0().child(label));
                 }
             }
-            if interactive {
-                let column = grid.filter_column(range);
-                bar = bar.child(
-                    Button::new(("filter-menu", index))
-                        .small()
-                        .ghost()
-                        .label(format!("筛选 {} 列…", column_label(column)))
-                        .on_click(
-                            cx.listener(move |s, _, w, c| s.toggle_filter(index, column, w, c)),
-                        ),
-                );
+            if !conditions.is_empty() || !interactive {
+                filter_details = filter_details.child(bar);
             }
-            if interactive && (range.top_left().1..=range.bottom_right().1).contains(&grid.cursor.1)
-            {
-                let focus = grid.focus.clone();
-                let col = column_label(grid.cursor.1);
-                bar = bar.child(
-                    Button::new(("sort-details", index))
-                        .small()
-                        .ghost()
-                        .label(format!("按 {col} 列排序 ▾"))
-                        .dropdown_menu(move |menu, _, _| {
-                            menu.action_context(focus.clone())
-                                .menu(format!("{range} 可见明细升序"), Box::new(SortAscending))
-                                .menu(format!("{range} 可见明细降序"), Box::new(SortDescending))
-                        }),
-                );
-            }
-            pane = pane.child(bar);
             if interactive && let Some(controls) = Self::filter_controls(index, grid, cx) {
-                pane = pane.child(controls);
+                filter_details = filter_details.child(controls);
             }
         }
         if visible.rows.count_through(rows) == 0 || visible.columns.count_through(cols) == 0 {
-            return pane.child("工作表没有可见单元格");
+            return pane
+                .child(filter_details)
+                .child("工作表没有可见单元格")
+                .child(sheets);
         }
         if interactive {
-            let mut tools = div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap_2()
-                .px_2()
-                .py_1()
-                .child(div().w(px(80.)).child(Input::new(&grid.location)));
-            let location = grid.location.clone();
-            tools = tools.child(
-                div()
-                    .id("grid-goto")
-                    .cursor_pointer()
-                    .child("定位")
-                    .on_click(cx.listener(move |this, _, w, c| {
-                        let input = location.read(c).value().trim().to_ascii_uppercase();
-                        match input.parse::<CellRange>() {
-                            Ok(range) => {
-                                let (r, k) = range.top_left();
-                                this.change_grid(index, sheet, r, k, Some(input), w, c);
-                            }
-                            Err(err) => {
-                                this.status = err.to_string();
-                                c.notify();
-                            }
-                        }
-                    })),
-            );
-            if active_filter.is_none() {
+            let compact = pane_width < 480.;
+            let mut tools = content_tools::bar(cx);
+            for (id, label, icon, paste) in [
+                (
+                    "grid-copy-values",
+                    "复制值",
+                    Icon::new(IconName::Copy),
+                    false,
+                ),
+                (
+                    "grid-paste-values",
+                    "粘贴值",
+                    Icon::default().path("brand/clipboard.svg"),
+                    true,
+                ),
+            ] {
                 tools = tools.child(
-                    Button::new(("create-filter-area", index))
-                        .small()
-                        .ghost()
-                        .label("从选区建立筛选")
-                        .on_click(cx.listener(move |s, _, w, c| s.create_grid_filter(index, w, c))),
+                    content_tools::icon_button(id, icon, label)
+                        .disabled(grid.range.is_none())
+                        .on_click(
+                            cx.listener(move |s, _, w, c| s.grid_clipboard(index, paste, w, c)),
+                        ),
                 );
             }
-            if grid.range.is_some() {
-                for (id, label, paste) in [
-                    ("grid-copy-values", "复制区域", false),
-                    ("grid-paste-values", "粘贴区域", true),
-                ] {
-                    tools = tools.child(div().id(id).cursor_pointer().child(label).on_click(
-                        cx.listener(move |s, _, w, c| s.grid_clipboard(index, paste, w, c)),
-                    ));
-                }
-            }
-            for (id, label, redo, enabled) in [
-                ("grid-undo", "撤销", false, book.can_undo()),
-                ("grid-redo", "重做", true, book.can_redo()),
-            ] {
-                if enabled {
-                    tools = tools.child(div().id(id).cursor_pointer().child(label).on_click(
-                        cx.listener(move |s, _, w, c| s.grid_history(index, redo, w, c)),
-                    ));
-                }
-            }
-            for (id, label, r, k, enabled) in [
+            tools = tools.child(div().flex_1());
+            let pages = [
                 (
-                    "sheet-up",
-                    "上页",
+                    "上一页",
                     row_axis.page(-1),
                     column,
                     row_axis.page(-1) != row,
                 ),
+                ("下一页", row_axis.page(1), column, row_axis.has_next_page()),
                 (
-                    "sheet-down",
-                    "下页",
-                    row_axis.page(1),
-                    column,
-                    row_axis.has_next_page(),
-                ),
-                (
-                    "sheet-left",
-                    "左移",
+                    "向左翻页",
                     row,
                     col_axis.page(-1),
                     col_axis.page(-1) != column,
                 ),
-                (
-                    "sheet-right",
-                    "右移",
-                    row,
-                    col_axis.page(1),
-                    col_axis.has_next_page(),
-                ),
-            ] {
-                if enabled {
-                    tools = tools.child(div().id(id).cursor_pointer().child(label).on_click(
-                        cx.listener(move |this, _, w, c| {
-                            this.change_grid(index, sheet, r, k, None, w, c)
-                        }),
-                    ));
+                ("向右翻页", row, col_axis.page(1), col_axis.has_next_page()),
+            ];
+            let workspace = cx.weak_entity();
+            let focus = grid.focus.clone();
+            let filter_col = active_filter.map(|range| grid.filter_column(range));
+            let sort_range = active_filter
+                .filter(|r| (r.top_left().1..=r.bottom_right().1).contains(&grid.cursor.1));
+            let has_range = grid.range.is_some();
+            let undo = book.can_undo();
+            let redo = book.can_redo();
+            let data_items = move |menu: PopupMenu, _: &mut Window, _: &mut Context<PopupMenu>| {
+                let mut menu = content_tools::popup(menu).action_context(focus.clone());
+                if let Some(col) = filter_col {
+                    menu = menu.menu(
+                        format!("筛选 {} 列…", column_label(col)),
+                        Box::new(EditFilter),
+                    );
+                } else {
+                    menu =
+                        menu.menu_with_enable("从选区建立筛选", Box::new(CreateFilter), has_range);
                 }
-            }
+                if let Some(range) = sort_range {
+                    menu = menu
+                        .menu(format!("{range} 可见明细升序"), Box::new(SortAscending))
+                        .menu(format!("{range} 可见明细降序"), Box::new(SortDescending));
+                }
+                menu.separator()
+                    .menu_with_enable("撤销单元格操作", Box::new(GridUndo), undo)
+                    .menu_with_enable("重做单元格操作", Box::new(GridRedo), redo)
+            };
             let focus = grid.focus.clone();
             let anchor = grid.range.map(CellRange::top_left);
             let delete_label = grid.range.map_or_else(
@@ -1125,55 +1088,92 @@ impl Workspace {
                     }
                 },
             );
-            let pane_menu = Button::new(("freeze-menu", index))
-                .small()
-                .ghost()
-                .label("行列与窗格 ▾")
-                .dropdown_menu(move |menu, _, _| {
-                    menu.action_context(focus.clone())
-                        .menu("冻结首行", Box::new(FreezeFirstRow))
-                        .menu("冻结首列", Box::new(FreezeFirstColumn))
-                        .menu_with_enable(
-                            "冻结选区上方和左侧",
-                            Box::new(FreezeAtSelection),
-                            anchor.is_some_and(|position| position != (1, 1)),
-                        )
-                        .separator()
-                        .menu_with_enable("取消冻结", Box::new(UnfreezePanes), frozen.is_some())
-                        .separator()
-                        .menu_with_enable(
-                            "在选区上方插入一行",
-                            Box::new(InsertRowAbove),
-                            anchor.is_some(),
-                        )
-                        .menu_with_enable(
-                            delete_label.clone(),
-                            Box::new(DeleteSelectedRows),
-                            anchor.is_some(),
-                        )
-                        .menu_with_enable(
-                            "在选区左侧插入一列",
-                            Box::new(InsertColumnLeft),
-                            anchor.is_some(),
-                        )
-                        .menu_with_enable(
-                            delete_columns.clone(),
-                            Box::new(DeleteSelectedColumns),
-                            anchor.is_some(),
-                        )
-                        .menu("隐藏地址框中的行", Box::new(HideRows))
-                        .menu("显示地址框中的行", Box::new(ShowRows))
-                        .menu("隐藏地址框中的列", Box::new(HideColumns))
-                        .menu("显示地址框中的列", Box::new(ShowColumns))
-                });
-            tools = tools.child(freeze_check::measure_menu(pane_menu, cx));
-            tools = tools.child(
-                div()
-                    .id("csv-options")
-                    .cursor_pointer()
-                    .child("导出 CSV…")
-                    .on_click(cx.listener(move |s, _, _, c| s.toggle_csv_options(index, c))),
-            );
+            let pane_items = move |menu: PopupMenu, _: &mut Window, _: &mut Context<PopupMenu>| {
+                let mut menu = content_tools::popup(menu)
+                    .scrollable(true)
+                    .action_context(focus.clone())
+                    .menu("冻结首行", Box::new(FreezeFirstRow))
+                    .menu("冻结首列", Box::new(FreezeFirstColumn))
+                    .menu_with_enable(
+                        "冻结选区上方和左侧",
+                        Box::new(FreezeAtSelection),
+                        anchor.is_some_and(|position| position != (1, 1)),
+                    )
+                    .separator()
+                    .menu_with_enable("取消冻结", Box::new(UnfreezePanes), frozen.is_some())
+                    .separator()
+                    .menu_with_enable(
+                        "在选区上方插入一行",
+                        Box::new(InsertRowAbove),
+                        anchor.is_some(),
+                    )
+                    .menu_with_enable(
+                        delete_label.clone(),
+                        Box::new(DeleteSelectedRows),
+                        anchor.is_some(),
+                    )
+                    .menu_with_enable(
+                        "在选区左侧插入一列",
+                        Box::new(InsertColumnLeft),
+                        anchor.is_some(),
+                    )
+                    .menu_with_enable(
+                        delete_columns.clone(),
+                        Box::new(DeleteSelectedColumns),
+                        anchor.is_some(),
+                    )
+                    .menu("隐藏地址框中的行", Box::new(HideRows))
+                    .menu("显示地址框中的行", Box::new(ShowRows))
+                    .menu("隐藏地址框中的列", Box::new(HideColumns))
+                    .menu("显示地址框中的列", Box::new(ShowColumns));
+                if pages.iter().any(|p| p.3) {
+                    menu = menu.separator();
+                    for (label, r, k, enabled) in pages {
+                        let workspace = workspace.clone();
+                        menu = menu.item(
+                            gpui_component::menu::PopupMenuItem::new(label)
+                                .disabled(!enabled)
+                                .on_click(move |_, w, c| {
+                                    let _ = workspace.update(c, |s, c| {
+                                        if s.active == Some(index) {
+                                            s.change_grid(index, sheet, r, k, None, w, c);
+                                        }
+                                    });
+                                }),
+                        );
+                    }
+                }
+                menu
+            };
+            if compact {
+                let focus = grid.focus.clone();
+                tools = tools.child(
+                    content_tools::menu(("sheet-more", index), IconName::Ellipsis, "更多表格工具")
+                        .dropdown_menu_with_anchor(Corner::TopRight, move |m, w, c| {
+                            content_tools::popup(m)
+                                .action_context(focus.clone())
+                                .submenu("数据", w, c, data_items.clone())
+                                .submenu("行列与窗格", w, c, pane_items.clone())
+                        }),
+                );
+            } else {
+                let data_menu = content_tools::menu(
+                    ("sheet-data", index),
+                    Icon::default().path("brand/filter.svg"),
+                    "数据 · 筛选与排序",
+                )
+                .dropdown_menu_with_anchor(Corner::TopRight, data_items);
+                let pane_menu = content_tools::menu(
+                    ("freeze-menu", index),
+                    Icon::default().path("brand/grid.svg"),
+                    "行列与窗格",
+                )
+                .dropdown_menu_with_anchor(Corner::TopRight, pane_items);
+                tools = tools
+                    .child(data_menu)
+                    .child(freeze_check::measure_menu(pane_menu, cx));
+            }
+            // Keep commands above filter details and the formula line.
             pane = pane.child(tools);
             if grid.show_export {
                 let sep = match grid.delimiter {
@@ -1186,11 +1186,8 @@ impl Workspace {
                     .gap_3()
                     .items_center()
                     .child(
-                        div()
-                            .id("csv-separator")
-                            .cursor_pointer()
-                            .child(format!("分隔符 · {sep}"))
-                            .on_click(cx.listener(move |s, _, _, c| {
+                        content_tools::button("csv-separator", format!("分隔符 · {sep}")).on_click(
+                            cx.listener(move |s, _, _, c| {
                                 if let Some(g) = &mut s.tabs[index].grid {
                                     g.delimiter = match g.delimiter {
                                         CsvDelimiter::Comma => CsvDelimiter::Semicolon,
@@ -1199,30 +1196,37 @@ impl Workspace {
                                     };
                                 }
                                 c.notify();
-                            })),
+                            }),
+                        ),
                     )
                     .child(
-                        div()
-                            .id("csv-encoding")
-                            .cursor_pointer()
-                            .child(if grid.bom {
+                        content_tools::button(
+                            "csv-encoding",
+                            if grid.bom {
                                 "UTF-8（带 BOM）"
                             } else {
                                 "UTF-8"
-                            })
-                            .on_click(cx.listener(move |s, _, _, c| {
-                                if let Some(g) = &mut s.tabs[index].grid {
-                                    g.bom = !g.bom;
-                                }
-                                c.notify();
-                            })),
+                            },
+                        )
+                        .on_click(cx.listener(move |s, _, _, c| {
+                            if let Some(g) = &mut s.tabs[index].grid {
+                                g.bom = !g.bom;
+                            }
+                            c.notify();
+                        })),
                     )
                     .child(
-                        div()
-                            .id("csv-write")
-                            .cursor_pointer()
-                            .child("选择保存位置…")
+                        content_tools::button("csv-write", "选择保存位置…")
                             .on_click(cx.listener(move |s, _, _, c| s.export_sheet(index, c))),
+                    )
+                    .child(
+                        Button::new("close-csv")
+                            .small()
+                            .ghost()
+                            .label("收起")
+                            .on_click(
+                                cx.listener(move |s, _, _, c| s.toggle_csv_options(index, c)),
+                            ),
                     );
                 let note = match book.csv_visibility(sheet, || false) {
                     Ok(impact) => impact.describe(&book.sheets()[sheet].name),
@@ -1232,17 +1236,42 @@ impl Workspace {
                 let note = super::grid_check::csv_note(note, cx);
                 pane = pane.child(div().px_2().py_1().child(note).child(controls));
             }
+            let location = grid.location.clone();
+            let address = div()
+                .w(px(90.))
+                .flex_shrink_0()
+                .child(Input::new(&location).small())
+                .capture_key_down(cx.listener(move |s, e: &KeyDownEvent, w, c| {
+                    if e.keystroke.key != "enter" || location.read(c).is_composing() {
+                        return;
+                    }
+                    let text = location.read(c).value().trim().to_ascii_uppercase();
+                    match text.parse::<CellRange>() {
+                        Ok(range) => {
+                            let (r, k) = range.top_left();
+                            s.change_grid(index, sheet, r, k, Some(text), w, c);
+                        }
+                        Err(err) => {
+                            s.status = err.to_string();
+                            c.notify();
+                        }
+                    }
+                    w.prevent_default();
+                    c.stop_propagation();
+                }));
+            let detail = div()
+                .min_h_10()
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .gap_2()
+                .px_2()
+                .bg(cx.theme().muted)
+                .border_b_1()
+                .border_color(cx.theme().border)
+                .child(address)
+                .child(div().text_color(cx.theme().muted_foreground).child("ƒx"));
             if let Some(addr) = &grid.selected {
-                // Keep the worksheet origin fixed when the formula bar switches
-                // between a selected value, an editor, and the column header.
-                let detail = div()
-                    .min_h_10()
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .px_2()
-                    .child(addr.clone());
                 let notice = book.display_cell(sheet, addr).ok().and_then(|v| v.notice);
                 let mut detail = if let Some((field, _)) = &grid.formula {
                     let input = field.clone();
@@ -1264,7 +1293,7 @@ impl Workspace {
                         ("formula-apply", "确认", true),
                         ("formula-cancel", "取消", false),
                     ] {
-                        bar = bar.child(div().id(id).cursor_pointer().child(label).on_click(
+                        bar = bar.child(content_tools::button(id, label).on_click(
                             cx.listener(move |s, _, w, c| s.finish_formula(index, apply, w, c)),
                         ));
                     }
@@ -1295,9 +1324,11 @@ impl Workspace {
                     ))
                 } else {
                     detail.child(
-                        book.cell(sheet, addr)
-                            .map(|v| display(v, true))
-                            .unwrap_or_else(|e| e.to_string()),
+                        div().flex_1().min_w_0().truncate().child(
+                            book.cell(sheet, addr)
+                                .map(|v| display(v, true))
+                                .unwrap_or_else(|e| e.to_string()),
+                        ),
                     )
                 };
                 if grid.formula.is_none()
@@ -1305,10 +1336,7 @@ impl Workspace {
                     && book.formula_editable(sheet, addr).unwrap_or(false)
                 {
                     detail = detail.child(
-                        div()
-                            .id("grid-edit-formula")
-                            .cursor_pointer()
-                            .child("编辑公式")
+                        content_tools::button("grid-edit-formula", "编辑公式")
                             .on_click(cx.listener(move |s, _, w, c| s.start_formula(index, w, c))),
                     );
                 }
@@ -1316,8 +1344,11 @@ impl Workspace {
                     detail = detail.child(div().truncate().child(reason));
                 }
                 pane = pane.child(detail);
+            } else {
+                pane = pane.child(detail);
             }
         }
+        pane = pane.child(filter_details);
         let mut gridview = div()
             .id((if interactive { "grid" } else { "grid-copy" }, index))
             .flex_1()
@@ -1377,6 +1408,23 @@ impl Workspace {
             let key_columns = col_axis.clone();
             gridview = gridview
                 .track_focus(&grid.focus)
+                .on_action(
+                    cx.listener(move |s, _: &CreateFilter, w, c| s.create_grid_filter(index, w, c)),
+                )
+                .on_action(cx.listener(move |s, _: &EditFilter, w, c| {
+                    if let Some(range) = active_filter
+                        && let Some(grid) = &s.tabs[index].grid
+                    {
+                        let col = grid.filter_column(range);
+                        s.toggle_filter(index, col, w, c);
+                    }
+                }))
+                .on_action(
+                    cx.listener(move |s, _: &GridUndo, w, c| s.grid_history(index, false, w, c)),
+                )
+                .on_action(
+                    cx.listener(move |s, _: &GridRedo, w, c| s.grid_history(index, true, w, c)),
+                )
                 .on_action(
                     cx.listener(move |s, _: &SortAscending, w, c| {
                         s.sort_details(index, false, w, c)
@@ -1615,6 +1663,11 @@ impl Workspace {
             }
             gridview = gridview.child(strip);
         }
-        pane.child(gridview)
+        pane.child(gridview).child(
+            sheets
+                .bg(cx.theme().muted)
+                .border_t_1()
+                .border_color(cx.theme().border),
+        )
     }
 }

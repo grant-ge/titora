@@ -17,6 +17,7 @@ impl Workspace {
         };
         let count = doc.paragraphs()[p].inline_picture_count();
         if count == 0 || !doc.can_style(p) {
+            controls.show_pictures = false;
             controls.pictures = None;
             return;
         }
@@ -78,6 +79,7 @@ impl Workspace {
             .gap_2()
             .px_3()
             .py_1()
+            .bg(c.theme().sidebar)
             .border_b_1()
             .border_color(c.theme().border)
             .text_size(px(crate::settings::control_size(c)));
@@ -103,20 +105,28 @@ impl Workspace {
                     )
                 })
                 .child(format!("{label}（{width:.0} × {height:.0} 磅）"))
-                .child(self.keyboard_button(
-                    ("word-replace-picture", n),
-                    "替换图片",
-                    c,
-                    move |s, w, c| {
-                        if let Some(path) = FileDialog::new()
-                            .set_title("选择替换图片")
-                            .add_filter("PNG 或 JPEG", &["png", "jpg", "jpeg"])
-                            .pick_file()
-                        {
-                            s.load_word_picture(p, n, path, w, c);
-                        }
-                    },
-                ));
+                .child(
+                    self.keyboard_button(
+                        ("word-replace-picture", n),
+                        "替换图片",
+                        c,
+                        move |s, w, c| {
+                            let id = s.active.map(|i| s.tabs[i].editor.entity_id());
+                            let response = FileDialog::new()
+                                .set_title("选择替换图片")
+                                .add_filter("PNG 或 JPEG", &["png", "jpg", "jpeg"])
+                                .pick_file();
+                            dialogs::run_in(w, c, response, move |s, path, w, c| {
+                                let Some(path) = path else { return };
+                                if s.active.map(|i| s.tabs[i].editor.entity_id()) == id {
+                                    s.load_word_picture(p, n, path.path().into(), w, c);
+                                }
+                            });
+                        },
+                    )
+                    .bg(c.theme().background)
+                    .border_color(c.theme().border),
+                );
             row = row.child(item);
         }
         row

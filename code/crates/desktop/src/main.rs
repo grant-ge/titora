@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod dialogs;
 mod folder_find;
 mod instance;
 mod quick_open;
@@ -11,27 +12,71 @@ use gpui_component_assets::Assets;
 use std::{borrow::Cow, io, path::PathBuf};
 use workspace::Workspace;
 
-const PRODUCT_NAME: &str = "titora";
+const PRODUCT_NAME: &str = "Titora";
 const PRODUCT_WEBSITE: &str = "https://titora.app";
 const WORDMARK_ASSET: &str = "brand/titora-wordmark.svg";
 
 struct DesktopAssets;
 
+const APP_ASSETS: &[(&str, &[u8])] = &[
+    (
+        WORDMARK_ASSET,
+        include_bytes!("../../../packaging/assets/titora-wordmark.svg"),
+    ),
+    (
+        "brand/clipboard.svg",
+        include_bytes!("../../../packaging/assets/clipboard.svg"),
+    ),
+    (
+        "brand/align-left.svg",
+        include_bytes!("../../../packaging/assets/align-left.svg"),
+    ),
+    (
+        "brand/align-center.svg",
+        include_bytes!("../../../packaging/assets/align-center.svg"),
+    ),
+    (
+        "brand/align-right.svg",
+        include_bytes!("../../../packaging/assets/align-right.svg"),
+    ),
+    (
+        "brand/align-justify.svg",
+        include_bytes!("../../../packaging/assets/align-justify.svg"),
+    ),
+    (
+        "brand/paragraph.svg",
+        include_bytes!("../../../packaging/assets/paragraph.svg"),
+    ),
+    (
+        "brand/grid.svg",
+        include_bytes!("../../../packaging/assets/grid.svg"),
+    ),
+    (
+        "brand/filter.svg",
+        include_bytes!("../../../packaging/assets/filter.svg"),
+    ),
+    (
+        "brand/save.svg",
+        include_bytes!("../../../packaging/assets/save.svg"),
+    ),
+];
+
 impl AssetSource for DesktopAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
-        if path == WORDMARK_ASSET {
-            return Ok(Some(Cow::Borrowed(include_bytes!(
-                "../../../packaging/assets/titora-wordmark.svg"
-            ))));
+        if let Some((_, bytes)) = APP_ASSETS.iter().find(|(name, _)| *name == path) {
+            return Ok(Some(Cow::Borrowed(bytes)));
         }
         Assets.load(path)
     }
 
     fn list(&self, path: &str) -> Result<Vec<SharedString>> {
         let mut assets = Assets.list(path)?;
-        if WORDMARK_ASSET.starts_with(path) {
-            assets.push(WORDMARK_ASSET.into());
-        }
+        assets.extend(
+            APP_ASSETS
+                .iter()
+                .filter(|(name, _)| name.starts_with(path))
+                .map(|(name, _)| SharedString::from(*name)),
+        );
         Ok(assets)
     }
 }
@@ -40,6 +85,10 @@ actions!(
     docone,
     [
         Save,
+        SaveAs,
+        CloseDocument,
+        TogglePreview,
+        PinPreview,
         NewDocument,
         FindFile,
         FindInFolder,
@@ -98,6 +147,8 @@ actions!(
 );
 
 enum NativeCheck {
+    #[cfg(target_os = "macos")]
+    Dialogs(workspace::DialogsCheck),
     #[cfg(any(windows, target_os = "macos"))]
     Performance(workspace::PerformanceCheck),
     #[cfg(any(windows, target_os = "macos"))]
@@ -165,6 +216,8 @@ enum NativeCheck {
 impl NativeCheck {
     fn directory(&self) -> &PathBuf {
         match self {
+            #[cfg(target_os = "macos")]
+            Self::Dialogs(c) => &c.directory,
             #[cfg(any(windows, target_os = "macos"))]
             Self::Performance(c) => &c.directory,
             #[cfg(any(windows, target_os = "macos"))]
@@ -235,7 +288,8 @@ fn launch_args() -> io::Result<(Option<NativeCheck>, Vec<PathBuf>)> {
     if !matches!(
         mode,
         Some(
-            "--verify-startup"
+            "--verify-native-dialogs"
+                | "--verify-startup"
                 | "--measure-open"
                 | "--verify-word-preview"
                 | "--verify-word-delivery"
@@ -310,6 +364,13 @@ fn launch_args() -> io::Result<(Option<NativeCheck>, Vec<PathBuf>)> {
     let directory = args.next().map(PathBuf::from).ok_or_else(invalid)?;
     let mut initial = vec![];
     let check = match mode {
+        #[cfg(target_os = "macos")]
+        Some("--verify-native-dialogs") => {
+            if args.next().is_some() {
+                return Err(invalid());
+            }
+            NativeCheck::Dialogs(workspace::DialogsCheck::prepare(directory, &mut initial)?)
+        }
         Some("--verify-word-markdown") => {
             if args.next().is_some() {
                 return Err(invalid());
@@ -934,6 +995,10 @@ fn main() {
             KeyBinding::new("escape", CloseWordFind, Some("DocOneWordFind > Input")),
             KeyBinding::new("secondary-n", NewDocument, None),
             KeyBinding::new("secondary-s", Save, None),
+            KeyBinding::new("secondary-shift-s", SaveAs, Some("DocOne")),
+            KeyBinding::new("secondary-w", CloseDocument, Some("DocOne")),
+            KeyBinding::new("enter", ActivateControl, Some("DocOneToolbar")),
+            KeyBinding::new("space", ActivateControl, Some("DocOneToolbar")),
             KeyBinding::new("secondary-o", OpenFile, None),
             KeyBinding::new("secondary-shift-o", OpenFolder, None),
             KeyBinding::new("secondary-,", Preferences, None),
@@ -999,7 +1064,7 @@ fn main() {
                     MenuItem::action("设置…", Preferences),
                     MenuItem::action("官方网站", OpenProductWebsite),
                     MenuItem::separator(),
-                    MenuItem::action("退出 titora", QuitDocOne),
+                    MenuItem::action("退出 Titora", QuitDocOne),
                 ],
             },
             Menu {
@@ -1007,26 +1072,36 @@ fn main() {
                 items: vec![
                     MenuItem::action("新建…", NewDocument),
                     MenuItem::action("打开文件…", OpenFile),
-                    MenuItem::action("最近打开…", OpenRecent),
-                    MenuItem::action("取消正在打开的文件", CancelOpen),
-                    MenuItem::action("恢复草稿…", ShowRecovery),
                     MenuItem::action("打开文件夹…", OpenFolder),
+                    MenuItem::action("最近打开…", OpenRecent),
                     MenuItem::action("快速打开…", FindFile),
                     MenuItem::action("在文件夹中查找…", FindInFolder),
+                    MenuItem::separator(),
+                    MenuItem::action("关闭文档", CloseDocument),
+                    MenuItem::action("保存", Save),
+                    MenuItem::action("另存为…", SaveAs),
+                    #[cfg(any(windows, target_os = "macos"))]
+                    MenuItem::action("排印预览…", ShowPrintPreview),
                     MenuItem::action("批量转换…", ShowBatch),
                     MenuItem::separator(),
-                    MenuItem::action("保存", Save),
+                    MenuItem::action("恢复草稿…", ShowRecovery),
+                    MenuItem::action("取消正在打开的文件", CancelOpen),
                 ],
             },
             Menu {
                 name: "编辑".into(),
                 items: vec![
+                    MenuItem::action("剪切", gpui_component::input::Cut),
+                    MenuItem::action("复制", gpui_component::input::Copy),
+                    MenuItem::action("粘贴", gpui_component::input::Paste),
+                    MenuItem::action("全选", gpui_component::input::SelectAll),
+                    MenuItem::separator(),
                     MenuItem::action("切换即时排版与源码", ToggleMarkdownWriting),
                     MenuItem::action("在预览中定位源码光标", LocateMarkdownPreview),
                     MenuItem::action("定位预览顶部的源码", LocatePreviewSource),
                     MenuItem::action("编辑 Markdown 表格单元格…", EditTableCell),
                     MenuItem::action("切换本行 Markdown 任务", ToggleTaskLine),
-                    MenuItem::action("粘贴", gpui_component::input::Paste),
+                    MenuItem::separator(),
                     MenuItem::action("查找 Word 正文…", FindWord),
                     MenuItem::action("替换 Word 正文…", WordReplaceField),
                 ],
@@ -1043,6 +1118,8 @@ fn main() {
                 name: "视图".into(),
                 items: vec![
                     MenuItem::action("文档大纲", ShowOutline),
+                    MenuItem::action("切换分栏预览", TogglePreview),
+                    MenuItem::action("固定或取消固定对照文档", PinPreview),
                     MenuItem::action("双栏编辑", ToggleEditGroups),
                     MenuItem::action("双栏编辑此文件", SplitSource),
                     MenuItem::action("切换编辑栏", SwitchEditGroup),
@@ -1051,6 +1128,7 @@ fn main() {
         ]);
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::centered(size(px(1140.), px(760.)), cx)),
+            window_min_size: Some(size(px(390.), px(420.))),
             ..Default::default()
         };
         cx.open_window(options, move |window, cx| {
@@ -1071,6 +1149,8 @@ fn main() {
             };
             if check.is_some() {
                 Workspace::after_open(view.clone(), window, move |view, window, cx| match check {
+                    #[cfg(target_os = "macos")]
+                    Some(NativeCheck::Dialogs(check)) => check.run(view.clone(), window, cx),
                     #[cfg(any(windows, target_os = "macos"))]
                     Some(NativeCheck::Performance(check)) => check.run(view.clone(), window, cx),
                     #[cfg(any(windows, target_os = "macos"))]

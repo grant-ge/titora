@@ -1,17 +1,20 @@
 use super::*;
 
 impl PdfViewer {
+    pub(in crate::workspace) fn set_page_tools(&mut self, visible: bool, c: &mut Context<Self>) {
+        self.show_pages = visible;
+        if self.show_pages {
+            self.cancel_txt();
+            self.text.show_export = false;
+            self.close_annotation_tools();
+        }
+        self.message.clear();
+        c.notify();
+    }
     pub(super) fn page_button(&self, mut nav: Div, c: &Context<Self>) -> Div {
         if self.document.allows_page_management() {
             nav = nav.child(self.action("page-tools", "页面整理", c, |v, c| {
-                v.show_pages = !v.show_pages;
-                if v.show_pages {
-                    v.cancel_txt();
-                    v.text.show_export = false;
-                    v.close_annotation_tools();
-                }
-                v.message.clear();
-                c.notify();
+                v.set_page_tools(!v.show_pages, c);
             }));
         }
         nav

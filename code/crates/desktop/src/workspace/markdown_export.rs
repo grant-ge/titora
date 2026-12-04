@@ -127,16 +127,18 @@ impl Workspace {
             return;
         };
         let target = doc.path().with_extension("docx");
-        let Some(path) = FileDialog::new()
+        let id = self.tabs[index].editor.entity_id();
+        let response = FileDialog::new()
             .set_title("导出可编辑 Word 文档")
             .set_directory(target.parent().unwrap_or(Path::new(".")))
             .set_file_name(name(&target))
             .add_filter("Word 文档", &["docx"])
-            .save_file()
-        else {
-            return;
-        };
-        self.review_markdown_export(index, options, path, Output::Word, w, c);
+            .save_file();
+        dialogs::run_in(w, c, response, move |s, path, w, c| {
+            let Some(path) = path else { return };
+            let Some(index) = s.tab_index(id) else { return };
+            s.review_markdown_export(index, options, path.path().into(), Output::Word, w, c);
+        });
     }
 
     pub(super) fn review_markdown_export(

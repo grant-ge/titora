@@ -429,6 +429,7 @@ impl Workspace {
         index: Option<usize>,
         right: bool,
         groups: Option<Groups>,
+        pane_width: f32,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -453,10 +454,12 @@ impl Workspace {
             self.refresh_word_peer(index, window, cx);
             let peer =
                 groups.is_some_and(|g| g.right != right) && self.tabs[index].source_peer.is_some();
+            if !peer
+                && let Some(controls) = self.word_alignment_controls(index, pane_width, window, cx)
+            {
+                primary = primary.child(controls.flex_shrink_0());
+            }
             if groups.is_some() && self.tabs[index].source_peer.is_none() {
-                if let Some(controls) = self.word_alignment_controls(index, window, cx) {
-                    primary = primary.child(controls.flex_shrink_0());
-                }
                 if let Some(find) = self.tabs[index].word_find.as_ref().filter(|s| s.visible) {
                     primary = primary.child(self.word_find_panel(find, cx));
                 }
@@ -476,6 +479,7 @@ impl Workspace {
                 index,
                 true,
                 groups.is_some_and(|g| g.right != right),
+                pane_width,
                 cx,
             )));
         } else {

@@ -2,7 +2,8 @@ use super::*;
 use docone_core::WordAlignment::{self, Center, Justify, Left, Right};
 
 use gpui_component::{
-    IndexPath, Sizable,
+    Icon, IndexPath, Side, Sizable,
+    menu::{DropdownMenu, PopupMenuItem},
     select::{SearchableVec, Select, SelectEvent, SelectItem, SelectState},
 };
 
@@ -19,6 +20,13 @@ impl SelectItem for NamedStyle {
     }
     fn value(&self) -> &Self::Value {
         &self.id
+    }
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .h(content_tools::HEIGHT - px(4.))
+            .flex()
+            .items_center()
+            .child(self.title())
     }
     fn matches(&self, query: &str) -> bool {
         let query = query.to_lowercase();
@@ -45,6 +53,16 @@ const CHOICES: [(Option<WordAlignment>, &str); 5] = [
     (Some(Justify), "两端对齐"),
 ];
 
+fn alignment_icon(value: Option<WordAlignment>) -> Icon {
+    Icon::default().path(match value {
+        None => "brand/paragraph.svg",
+        Some(Left) => "brand/align-left.svg",
+        Some(Center) => "brand/align-center.svg",
+        Some(Right) => "brand/align-right.svg",
+        Some(Justify) => "brand/align-justify.svg",
+    })
+}
+
 #[derive(Default)]
 struct History {
     undo: Vec<Property>,
@@ -57,6 +75,8 @@ pub(super) struct AlignmentControls {
     pub(super) pictures: Option<word_pictures::Strip>,
     pub(super) picture_request: u64,
     pub(super) style_focus: FocusHandle,
+    compact: bool,
+    pub(super) show_pictures: bool,
     history: HashMap<usize, History>,
 }
 
@@ -65,6 +85,8 @@ impl AlignmentControls {
         Self {
             buttons: std::array::from_fn(|_| c.focus_handle().tab_index(0).tab_stop(true)),
             history: HashMap::new(),
+            compact: false,
+            show_pictures: false,
             style_focus: c.focus_handle(),
             picker: None,
             pictures: None,
@@ -94,6 +116,15 @@ pub(super) enum ClauseChange {
     Delete,
     Undo,
     Redo,
+}
+
+#[derive(Clone, Copy)]
+enum ToolbarEdit {
+    Alignment(Option<WordAlignment>),
+    Clause(ClauseChange),
+    UndoFormat,
+    RedoFormat,
+    Pictures,
 }
 
 enum Edit {
@@ -134,7 +165,7 @@ impl Workspace {
         let options = doc.paragraph_styles();
         let mut items = vec![NamedStyle {
             id: None,
-            title: "使用文档默认样式".into(),
+            title: "文档默认样式".into(),
         }];
         for (n, &(id, label)) in options.iter().enumerate() {
             let duplicate = (n > 0 && options[n - 1].1 == label)
@@ -174,11 +205,16 @@ impl Workspace {
     pub(super) fn word_alignment_controls(
         &mut self,
         i: usize,
+        pane_width: f32,
         w: &mut Window,
         c: &mut Context<Self>,
     ) -> Option<Div> {
         self.prepare_style_picker(i, w, c);
         self.prepare_word_pictures(i, c);
+        let compact = pane_width < 510.;
+        if let Some(a) = self.tabs[i].alignment.as_mut() {
+            a.compact = compact;
+        }
         let tab = &self.tabs[i];
         let p = tab.paragraph?;
         let controls = tab.alignment.as_ref()?;
@@ -188,15 +224,7 @@ impl Workspace {
         if !doc.can_style(p) && !doc.can_undo_clause() && !doc.can_redo_clause() {
             return None;
         }
-        let mut row = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_1()
-            .px_3()
-            .py_1()
-            .border_b_1()
-            .border_color(c.theme().border)
+        let mut row = content_tools::bar(c)
             .text_size(px(crate::settings::control_size(c)))
             .key_context("DocOneWordAlignment")
             .tab_group()
@@ -208,113 +236,206 @@ impl Workspace {
             )
             .on_action(
                 c.listener(|s, _: &crate::RedoAlignment, w, c| s.change_format(Edit::Redo, w, c)),
-            )
-            .child(if doc.paragraphs()[p].cell.is_some() {
-                "单元格段落"
-            } else {
-                "段落"
-            });
+            );
         if doc.can_style(p)
             && let Some(picker) = &controls.picker
         {
             row = row.child(
-                div().track_focus(&controls.style_focus).w(px(180.)).child(
-                    Select::new(&picker.select)
-                        .small()
-                        .menu_width(px(255.))
-                        .placeholder(doc.paragraph_style_label(p).to_owned())
-                        .search_placeholder("搜索段落样式"),
-                ),
+                div()
+                    .track_focus(&controls.style_focus)
+                    .min_w_0()
+                    .w(px(if compact { 125. } else { 164. }))
+                    .child(
+                        Select::new(&picker.select)
+                            .small()
+                            .h(content_tools::HEIGHT)
+                            .py_0()
+                            .menu_width(px(255.))
+                            .placeholder(doc.paragraph_style_label(p).to_owned())
+                            .search_placeholder("搜索段落样式"),
+                    ),
             );
         }
+        let editor = tab.editor.entity_id();
+        let owner = c.weak_entity();
+        let command = move |label: String, action: ToolbarEdit| {
+            let owner = owner.clone();
+            PopupMenuItem::new(label).on_click(move |_, w, c| {
+                let owner = owner.clone();
+                // Dismiss the menu before moving focus into a newly created paragraph.
+                w.defer(c, move |w, c| {
+                    let _ = owner.update(c, |s, c| {
+                        if s.active != Some(i)
+                            || s.tabs[i].editor.entity_id() != editor
+                            || s.tabs[i].paragraph != Some(p)
+                        {
+                            return;
+                        }
+                        match action {
+                            ToolbarEdit::Alignment(value) => {
+                                s.change_format(Edit::Set(Property::Alignment(value)), w, c)
+                            }
+                            ToolbarEdit::Clause(op) => s.change_clause(op, w, c),
+                            ToolbarEdit::UndoFormat => s.change_format(Edit::Undo, w, c),
+                            ToolbarEdit::RedoFormat => s.change_format(Edit::Redo, w, c),
+                            ToolbarEdit::Pictures => {
+                                if let Some(a) = s.tabs[i].alignment.as_mut() {
+                                    a.show_pictures = !a.show_pictures;
+                                }
+                                s.focus_document(w, c);
+                                c.notify();
+                            }
+                        }
+                    });
+                });
+            })
+        };
         if doc.can_align(p) {
-            for (n, (value, label)) in CHOICES.iter().enumerate() {
+            let current = doc.direct_alignment(p);
+            if compact {
+                let focus = controls.buttons[0].clone();
+                let command = command.clone();
+                let label = CHOICES.iter().find(|(v, _)| *v == current).unwrap().1;
                 row = row.child(
-                    self.keyboard_button(("paragraph-align", n), *label, c, move |s, w, c| {
-                        s.change_format(Edit::Set(Property::Alignment(CHOICES[n].0)), w, c)
-                    })
-                    .track_focus(&controls.buttons[n])
-                    .when(*value == doc.direct_alignment(p), |b| {
-                        b.bg(c.theme().accent)
+                    content_tools::menu(
+                        ("paragraph-alignment", i),
+                        alignment_icon(current),
+                        format!("段落对齐 · {label}"),
+                    )
+                    .with_focus_handle(&controls.buttons[0])
+                    .dropdown_menu(move |mut menu, _, _| {
+                        menu = content_tools::popup(menu).action_context(focus.clone());
+                        menu = menu.check_side(Side::Right);
+                        for (value, label) in CHOICES {
+                            menu = menu.item(
+                                command(label.into(), ToolbarEdit::Alignment(value))
+                                    .icon(alignment_icon(value))
+                                    .checked(value == current),
+                            );
+                        }
+                        menu
                     }),
                 );
+            } else {
+                let mut segment = div()
+                    .flex()
+                    .items_center()
+                    .rounded_md()
+                    .bg(c.theme().background);
+                for (n, (value, label)) in CHOICES.into_iter().enumerate() {
+                    segment = segment.child(
+                        self.keyboard_button(("paragraph-align", n), "", c, move |s, w, c| {
+                            s.change_format(Edit::Set(Property::Alignment(value)), w, c)
+                        })
+                        .size(content_tools::HEIGHT)
+                        .p_0()
+                        .justify_center()
+                        .track_focus(&controls.buttons[n])
+                        .tooltip(move |_, c| {
+                            c.new(|_| gpui_component::tooltip::Tooltip::new(label))
+                                .into()
+                        })
+                        .child(alignment_icon(value).size(px(14.)))
+                        .when(current == value, |el| {
+                            el.bg(c.theme().accent).border_color(c.theme().primary)
+                        }),
+                    );
+                }
+                row = row.child(segment);
             }
         }
-        if doc.can_insert_clause_after(p) {
-            row = row.child(self.keyboard_button(
-                "word-insert-clause",
+        let in_table = doc.paragraphs()[p].cell.is_some();
+        let actions = [
+            (
                 "在下方插入条款",
-                c,
-                |s, w, c| s.change_clause(ClauseChange::Insert, w, c),
-            ));
-        }
-        if doc.can_insert_table_row_after(p) {
-            row = row.child(self.keyboard_button(
-                "word-insert-row",
+                ClauseChange::Insert,
+                doc.can_insert_clause_after(p),
+            ),
+            (
                 "在下方插入行",
-                c,
-                |s, w, c| s.change_clause(ClauseChange::InsertRow, w, c),
-            ));
-        }
-        if doc.can_delete_table_row(p) {
-            row = row.child(self.keyboard_button(
-                "word-delete-row",
-                "删除当前行",
-                c,
-                |s, w, c| s.change_clause(ClauseChange::DeleteRow, w, c),
-            ));
-        }
-        if doc.can_delete_clause(p) {
-            row = row.child(self.keyboard_button(
-                "word-delete-clause",
+                ClauseChange::InsertRow,
+                doc.can_insert_table_row_after(p),
+            ),
+            (
                 "删除当前条款",
-                c,
-                |s, w, c| s.change_clause(ClauseChange::Delete, w, c),
-            ));
-        }
+                ClauseChange::Delete,
+                doc.can_delete_clause(p),
+            ),
+            (
+                "删除当前行",
+                ClauseChange::DeleteRow,
+                doc.can_delete_table_row(p),
+            ),
+        ];
+        let mut items: Vec<(String, ToolbarEdit)> = actions
+            .into_iter()
+            .filter(|a| a.2)
+            .map(|(label, op, _)| (label.to_owned(), ToolbarEdit::Clause(op)))
+            .collect();
+        let history_start = items.len();
         if let Some((_, label)) = doc.clause_undo_info() {
-            row = row.child(
-                self.keyboard_button(
-                    "word-undo-clause",
-                    format!("撤销{label}"),
-                    c,
-                    |s, w, c| s.change_clause(ClauseChange::Undo, w, c),
-                )
-                .when(!doc.can_style(p), |b| b.track_focus(&controls.style_focus)),
-            );
+            items.push((
+                format!("撤销{label}"),
+                ToolbarEdit::Clause(ClauseChange::Undo),
+            ));
         }
         if let Some((_, label)) = doc.clause_redo_info() {
-            row = row.child(
-                self.keyboard_button(
-                    "word-redo-clause",
-                    format!("重做{label}"),
-                    c,
-                    |s, w, c| s.change_clause(ClauseChange::Redo, w, c),
-                )
-                .when(!doc.can_style(p) && !doc.can_undo_clause(), |b| {
-                    b.track_focus(&controls.style_focus)
-                }),
-            );
+            items.push((
+                format!("重做{label}"),
+                ToolbarEdit::Clause(ClauseChange::Redo),
+            ));
         }
         if let Some(h) = controls.history.get(&p) {
             if let Some(last) = h.undo.last() {
-                row = row.child(self.keyboard_button(
-                    "paragraph-align-undo",
-                    format!("撤销{}", last.label()),
-                    c,
-                    |s, w, c| s.change_format(Edit::Undo, w, c),
-                ));
+                items.push((format!("撤销{}", last.label()), ToolbarEdit::UndoFormat));
             }
             if let Some(last) = h.redo.last() {
-                row = row.child(self.keyboard_button(
-                    "paragraph-align-redo",
-                    format!("重做{}", last.label()),
-                    c,
-                    |s, w, c| s.change_format(Edit::Redo, w, c),
-                ));
+                items.push((format!("重做{}", last.label()), ToolbarEdit::RedoFormat));
             }
         }
-        if doc.can_style(p)
+        if controls.pictures.is_some() {
+            items.push((
+                (if controls.show_pictures {
+                    "收起图片工具"
+                } else {
+                    "查看段内图片…"
+                })
+                .into(),
+                ToolbarEdit::Pictures,
+            ));
+        }
+        if !items.is_empty() {
+            let focus = if doc.paragraphs()[p].editable() {
+                tab.editor.focus_handle(c)
+            } else {
+                controls.style_focus.clone()
+            };
+            row = row.child(div().flex_1()).child(
+                content_tools::menu(
+                    ("word-structure", i),
+                    if in_table {
+                        Icon::default().path("brand/grid.svg")
+                    } else {
+                        Icon::new(gpui_component::IconName::BookOpen)
+                    },
+                    if in_table { "表格行" } else { "条款" },
+                )
+                .when(!doc.can_style(p), |b| {
+                    b.with_focus_handle(&controls.style_focus)
+                })
+                .dropdown_menu_with_anchor(Corner::TopRight, move |menu, _, _| {
+                    let mut menu = content_tools::popup(menu).action_context(focus.clone());
+                    for (n, (label, action)) in items.iter().enumerate() {
+                        if n > 0 && n == history_start {
+                            menu = menu.separator();
+                        }
+                        menu = menu.item(command(label.clone(), *action));
+                    }
+                    menu
+                }),
+            );
+        }
+        if controls.show_pictures
             && let Some(strip) = &controls.pictures
         {
             return Some(
@@ -462,7 +583,7 @@ impl Workspace {
                 .iter()
                 .position(|(a, _)| *a == doc.direct_alignment(p))
         {
-            controls.buttons[n].focus(w);
+            controls.buttons[if controls.compact { 0 } else { n }].focus(w);
         }
     }
 

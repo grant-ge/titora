@@ -121,10 +121,20 @@ impl GroupsCheck {
             return Ok(true);
         }
         match self.step {
-            0 => key("secondary-alt-2", w, c),
+            0 => {
+                super::composition_check::native_click(
+                    point(w.viewport_size().width - px(25.), px(20.)),
+                    false,
+                    w,
+                )?;
+                key("secondary-alt-2", w, c);
+            }
             1 => {
-                if !group_is(false) {
+                if !ws.show_delivery || !group_is(false) {
                     return Err(io::Error::other("打开双栏后合同位置错误"));
+                }
+                if !w.is_action_available(&crate::FindWord, c) {
+                    return Err(io::Error::other("合同缺少正文查找命令"));
                 }
                 view.update(c, |s, c| s.edit_paragraph(word, 1, w, c));
             }
@@ -170,6 +180,10 @@ impl GroupsCheck {
                 }
             }
             5 => {
+                if !ws.show_delivery || w.is_action_available(&crate::FindWord, c) {
+                    return Err(io::Error::other("切换报价后交付面板或系统菜单状态错误"));
+                }
+                let ws = view.read(c);
                 ws.tabs[sheet]
                     .editor
                     .clone()

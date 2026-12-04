@@ -34,7 +34,7 @@ ASSETS = ROOT / "packaging" / "assets"
 MAC = "aarch64-apple-darwin"
 WIN = "x86_64-pc-windows-msvc"
 BUNDLE = "local.docone.desktop"
-MAC_INSTALLED_APP = Path("/Applications/DocOne.app")
+MAC_APPLICATIONS = Path("/Applications")
 MSIX_NS = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}"
 WindowsIdentity = office_acceptance.WindowsIdentity
 ENGINEERING_IDENTITY = office_acceptance.ENGINEERING_IDENTITY
@@ -98,18 +98,26 @@ def has_rust_notices(version):
     return tuple(map(int, version_parts(version).split("."))) >= (0, 1, 3)
 
 
+def mac_app_name(version):
+    return "Titora.app" if tuple(map(int, version_parts(version).split("."))) >= (0, 1, 132) else "DocOne.app"
+
+
+def mac_executable_name(app):
+    return "Titora" if app.name == "Titora.app" else "docone"
+
+
 def pack_mac(exe, version, work, package):
     verify_arm(exe)
-    app = work / "payload" / "DocOne.app"
+    app = work / "payload" / mac_app_name(version)
     contents = app / "Contents"
     (contents / "MacOS").mkdir(parents=True)
     (contents / "Resources").mkdir()
-    shutil.copy2(exe, contents / "MacOS" / "docone")
+    shutil.copy2(exe, contents / "MacOS" / mac_executable_name(app))
     shutil.copyfile(ASSETS / "DocOne.icns", contents / "Resources" / "DocOne.icns")
     if has_rust_notices(version):
         rust_notices.stage(contents / "Resources", MAC, version)
         notice_page.apply(contents / "Resources", MAC, version)
-    info = dict(CFBundleExecutable="docone", CFBundleName="titora", CFBundleDisplayName="titora",
+    info = dict(CFBundleExecutable=mac_executable_name(app), CFBundleName="Titora", CFBundleDisplayName="Titora",
                 CFBundleIdentifier=BUNDLE, CFBundlePackageType="APPL", CFBundleVersion=version,
                 CFBundleShortVersionString=version, CFBundleIconFile="DocOne.icns",
                 NSHighResolutionCapable=True)
@@ -146,12 +154,12 @@ def unpack_mac(package, work):
     pkg = ET.parse(expanded / "PackageInfo").getroot()
     if pkg.get("identifier") != BUNDLE + ".pkg" or pkg.get("install-location") != "/Applications":
         raise ValueError("安装位置或包标识不匹配")
-    app = expanded / "Payload" / "DocOne.app"
+    app = expanded / "Payload" / mac_app_name(pkg.get("version", ""))
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
     version = version_parts(info["CFBundleShortVersionString"])
     if (info["CFBundleIdentifier"], info["CFBundleExecutable"], info["CFBundleVersion"],
-        pkg.get("version")) != (BUNDLE, "docone", version, version):
+        pkg.get("version")) != (BUNDLE, mac_executable_name(app), version, version):
         raise ValueError("应用标识、可执行文件或版本不匹配")
     if version != "0.1.0":
         types = {uti for item in info.get("CFBundleDocumentTypes", [])
@@ -163,7 +171,7 @@ def unpack_mac(package, work):
     if has_rust_notices(version):
         rust_notices.verify(contents / "Resources", MAC, version)
         notice_page.apply(contents / "Resources", MAC, version, verify=True)
-    exe = contents / "MacOS" / "docone"
+    exe = contents / "MacOS" / mac_executable_name(app)
     verify_arm(exe)
     return exe, version
 
@@ -439,7 +447,7 @@ def open_files_check(app, directory, cwd, env, *, finder, registered=None):
     elif finder:
         command = ["open", "-n", "-W", "-a", app, cold, "--args", "--verify-finder", directory]
     elif app.suffix == ".app":
-        executable = app / "Contents/MacOS/docone"
+        executable = app / "Contents/MacOS" / mac_executable_name(app)
         command = ["open", "-n", "-W", "-a", app, "--args", "--verify-open-files", directory, cold]
     else:
         command = [app, "--verify-open-files", directory, cold]
@@ -3464,7 +3472,7 @@ def sign_mac_candidate(candidate, output, app_identity, installer_identity):
         exe, version = unpack_mac(candidate, work)
         candidate_app = exe.parents[2]
         mac_payload_hashes(candidate_app)
-        app = work / "payload" / "DocOne.app"
+        app = work / "payload" / mac_app_name(version)
         app.parent.mkdir()
         candidate_app.rename(app)
         run("/usr/bin/codesign", "--force", "--sign", app_identity, "--options", "runtime",
@@ -3509,15 +3517,15 @@ def verify_mac_receipt(receipt, version):
         raise ValueError("系统收据的包标识、卷、安装位置或版本与候选包不一致")
 
 
-def verify_mac_payload_listing(expected, listing):
+def verify_mac_payload_listing(expected, listing, app_name):
     registered = [Path(line).as_posix() for line in listing.splitlines()]
-    if len(registered) != len(expected) or set(registered) != {"DocOne.app/" + name for name in expected}:
+    if len(registered) != len(expected) or set(registered) != {app_name + "/" + name for name in expected}:
         raise ValueError("PKG 或系统收据的文件清单与候选包不一致")
 
 
 def compare_mac_install(expected_app, installed, receipt_files):
     expected = mac_payload_hashes(expected_app)
-    verify_mac_payload_listing(expected, receipt_files)
+    verify_mac_payload_listing(expected, receipt_files, installed.name)
     actual = mac_payload_hashes(installed)
     for name in sorted(expected.keys() | actual.keys()):
         if expected.get(name) != actual.get(name):
@@ -3552,21 +3560,22 @@ def prepare_mac_first_install(archive, output):
         exe, version = unpack_mac(archive, work)
         files = mac_payload_hashes(exe.parents[2])
         listing = run("/usr/bin/lsbom", "-f", "-s", work / "expanded/Bom", capture=True)
-        verify_mac_payload_listing(files, listing)
+        verify_mac_payload_listing(files, listing, exe.parents[2].name)
     recorded_at = int(time.time())
     receipts = run("/usr/sbin/pkgutil", "--volume", "/", "--pkgs", capture=True)
     if BUNDLE + ".pkg" in receipts.splitlines():
         raise ValueError("系统已有 DocOne 安装收据，无法记录首次安装基线")
+    installed = MAC_APPLICATIONS / mac_app_name(version)
     try:
-        MAC_INSTALLED_APP.lstat()
+        installed.lstat()
     except FileNotFoundError:
         pass
     else:
-        raise ValueError("安装位置已有 DocOne.app，无法记录首次安装基线")
+        raise ValueError(f"安装位置已有 {installed.name}，无法记录首次安装基线")
     report = {
         "kind": "docone-mac-before-install", "package": str(archive), "sha256": sha256,
         "version": version, "macOS": platform.mac_ver()[0], "architecture": platform.machine(),
-        "packageId": BUNDLE + ".pkg", "installedApp": str(MAC_INSTALLED_APP),
+        "packageId": BUNDLE + ".pkg", "installedApp": str(MAC_APPLICATIONS / mac_app_name(version)),
         "receiptAbsent": True, "appAbsent": True, "payloadFiles": len(files),
         "applicationsVolumeSha256": mac_applications_volume_sha256(), "recordedAtUnix": recorded_at,
     }
@@ -3584,7 +3593,7 @@ def verify_mac_first_install(baseline, version, sha256, receipt):
     if (not isinstance(prior, dict) or prior.get("kind") != "docone-mac-before-install"
             or prior.get("receiptAbsent") is not True
             or prior.get("appAbsent") is not True or prior.get("packageId") != BUNDLE + ".pkg"
-            or prior.get("installedApp") != str(MAC_INSTALLED_APP)):
+            or prior.get("installedApp") != str(MAC_APPLICATIONS / mac_app_name(version))):
         raise ValueError("需要首次安装前生成的基线记录")
     if (prior.get("version"), prior.get("sha256")) != (version, sha256):
         raise ValueError("安装前的版本或候选包 SHA-256 与当前 PKG 不一致")
@@ -3652,16 +3661,16 @@ def verify_installed_mac(archive, directory, prepare_upgrade, upgrade_from, *, f
         raise ValueError("此验收需要 Apple Silicon Mac 图形会话")
     if upgrade_from is not None and directory.resolve().is_relative_to(upgrade_from.resolve()):
         raise ValueError("复验结果目录须位于旧版验收资料之外")
-    installed = MAC_INSTALLED_APP
     package_id = BUNDLE + ".pkg"
     directory.mkdir(parents=True, exist_ok=False)
     report = {"status": "failed", "package": str(archive), "sha256": office_acceptance.digest(archive),
-              "macOS": platform.mac_ver()[0], "architecture": platform.machine(), "installedApp": str(installed)}
+              "macOS": platform.mac_ver()[0], "architecture": platform.machine()}
     try:
         with tempfile.TemporaryDirectory() as tmp:
             report["stage"] = "candidate"
             exe, version = unpack_mac(archive, Path(tmp))
-            report["version"] = version
+            installed = MAC_APPLICATIONS / mac_app_name(version)
+            report.update(version=version, installedApp=str(installed))
             report["stage"] = "system receipt"
             receipt = read_mac_receipt()
             report["receipt"] = receipt
@@ -3673,7 +3682,7 @@ def verify_installed_mac(archive, directory, prepare_upgrade, upgrade_from, *, f
             report["stage"] = "installed files and signature"
             report["files"] = compare_mac_install(exe.parents[2], installed, files)
             run("/usr/bin/codesign", "--verify", "--strict", installed)
-            installed_exe = installed / "Contents/MacOS/docone"
+            installed_exe = installed / "Contents/MacOS" / mac_executable_name(installed)
             verify_arm(installed_exe)
         report["stage"] = "Finder and document delivery"
         documents = directory / "客户 文档"

@@ -81,13 +81,15 @@ impl Workspace {
             c.notify();
             return;
         }
-        if let Some(scope) = self
-            .tree
-            .as_ref()
-            .map(|t| t.root.clone())
-            .or_else(|| FileDialog::new().set_title("选择待转换目录").pick_folder())
-        {
+        if let Some(scope) = self.tree.as_ref().map(|t| t.root.clone()) {
             self.begin_batch(scope, c);
+        } else {
+            let response = FileDialog::new().set_title("选择待转换目录").pick_folder();
+            dialogs::run(c, response, |s, scope, c| {
+                if let Some(scope) = scope {
+                    s.begin_batch(scope.path().into(), c);
+                }
+            });
         }
     }
 
@@ -225,14 +227,32 @@ impl Workspace {
             return;
         }
         let count = b.entries.iter().filter(|e| e.replaces()).count();
-        if count > 0
-            && MessageDialog::new()
+        if count > 0 {
+            let owner = b.token.clone();
+            let response = self
+                .message_dialog
+                .clone()
                 .set_title("确认覆盖已有文件")
                 .set_description(format!("将替换预览中标记为覆盖的 {count} 个文件。"))
                 .set_buttons(MessageButtons::OkCancel)
-                .show()
-                != MessageDialogResult::Ok
-        {
+                .show();
+            dialogs::run(c, response, move |s, choice, c| {
+                if choice == MessageDialogResult::Ok
+                    && s.batch
+                        .as_ref()
+                        .is_some_and(|b| Arc::ptr_eq(&owner, &b.token))
+                {
+                    s.run_batch_confirmed(c);
+                }
+            });
+            return;
+        }
+        self.run_batch_confirmed(c);
+    }
+
+    fn run_batch_confirmed(&mut self, c: &mut Context<Self>) {
+        let Some(b) = &mut self.batch else { return };
+        if b.loading || b.running || b.finished || b.entries.iter().all(|e| e.skipped) {
             return;
         }
         let entries = b.entries.clone();
@@ -440,15 +460,21 @@ impl Workspace {
                         .unwrap_or_else(|| "输出到源文件旁".into()),
                     c,
                     |s, _, c| {
-                        if let Some(folder) = FileDialog::new()
+                        let Some(batch) = &s.batch else { return };
+                        let owner = batch.token.clone();
+                        let response = FileDialog::new()
                             .set_title("选择集中输出目录")
-                            .pick_folder()
-                        {
-                            let b = s.batch.as_mut().unwrap();
-                            b.output = Some(folder);
+                            .pick_folder();
+                        dialogs::run(c, response, move |s, folder, c| {
+                            let Some(folder) = folder else { return };
+                            let Some(b) = &mut s.batch else { return };
+                            if b.running || !Arc::ptr_eq(&owner, &b.token) {
+                                return;
+                            }
+                            b.output = Some(folder.path().into());
                             let scan = b.retry_sources.is_empty();
                             s.refresh_batch(scan, c);
-                        }
+                        });
                     },
                 ),
             );
