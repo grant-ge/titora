@@ -221,6 +221,44 @@ impl Workspace {
             c.notify();
             return;
         }
+        if replace && tab.dirty {
+            let id = tab.editor.entity_id();
+            let edits = tab.local_edits;
+            let response = self
+                .message_dialog
+                .clone()
+                .set_title("重新载入磁盘版本")
+                .set_description(format!(
+                    "将用磁盘版本替换 {} 的未保存修改。",
+                    name(tab.doc.path())
+                ))
+                .set_buttons(MessageButtons::OkCancel)
+                .show();
+            dialogs::run_in(w, c, response, move |s, choice, w, c| {
+                if choice != MessageDialogResult::Ok {
+                    return;
+                }
+                let Some(i) = s.tab_index(id) else { return };
+                if s.tabs[i].local_edits == edits {
+                    s.load_disk_confirmed(i, replace, w, c);
+                } else {
+                    s.status = "文档已继续编辑，请重新确认载入磁盘版本".into();
+                    c.notify();
+                }
+            });
+        } else {
+            self.load_disk_confirmed(i, replace, w, c);
+        }
+    }
+
+    fn load_disk_confirmed(
+        &mut self,
+        i: usize,
+        replace: bool,
+        w: &mut Window,
+        c: &mut Context<Self>,
+    ) {
+        let tab = &mut self.tabs[i];
         tab.disk_request += 1;
         let request = tab.disk_request;
         let edits = tab.local_edits;
@@ -230,17 +268,6 @@ impl Workspace {
             .as_ref()
             .map(|r| r.location.clone())
             .unwrap_or_else(|| tab.doc.path().into());
-        if replace
-            && tab.dirty
-            && MessageDialog::new()
-                .set_title("重新载入磁盘版本")
-                .set_description(format!("将用磁盘版本替换 {} 的未保存修改。", name(&path)))
-                .set_buttons(MessageButtons::OkCancel)
-                .show()
-                != MessageDialogResult::Ok
-        {
-            return;
-        }
         self.status = format!("正在读取磁盘版本 · {}", name(&path));
         c.notify();
         let task = c

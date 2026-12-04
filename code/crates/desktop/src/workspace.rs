@@ -1,3 +1,7 @@
+#[cfg(target_os = "macos")]
+mod dialogs_check;
+#[cfg(target_os = "macos")]
+pub(crate) use dialogs_check::DialogsCheck;
 #[cfg(any(windows, target_os = "macos"))]
 mod scan_check;
 #[cfg(any(windows, target_os = "macos"))]
@@ -142,6 +146,7 @@ mod print_preview;
 #[cfg(any(windows, target_os = "macos"))]
 pub(crate) use print_check::PrintCheck;
 mod word_to_markdown;
+use crate::dialogs;
 use crate::quick_open::{Pick, QuickOpen};
 use crate::{FindFile, NewDocument, OpenFile, OpenFolder, Preferences, Save, settings::Settings};
 use docone_core::{
@@ -156,7 +161,10 @@ use gpui_component::{
 use grid::GridState;
 #[cfg(any(windows, target_os = "macos"))]
 use pdf_view::{PdfChanged, PdfExported, PdfTab, PdfViewer};
-use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
+use rfd::{
+    AsyncFileDialog as FileDialog, AsyncMessageDialog as MessageDialog, MessageButtons,
+    MessageDialogResult,
+};
 use std::{
     collections::HashMap,
     fs, io,
@@ -294,6 +302,8 @@ pub struct Workspace {
     startup_pending: bool,
     restoring: Option<Vec<PathBuf>>,
     review_unopened_drafts: bool,
+    closing: bool,
+    message_dialog: MessageDialog,
     recent: docone_core::RecentFiles,
     settings: Settings,
     show_settings: bool,
@@ -384,6 +394,8 @@ impl Workspace {
             startup_pending: false,
             restoring: None,
             review_unopened_drafts: false,
+            closing: false,
+            message_dialog: MessageDialog::new().set_parent(window),
             recent,
             settings,
             show_settings: false,
@@ -833,27 +845,32 @@ impl Workspace {
 
     fn pick(&mut self, folder: bool, window: &mut Window, cx: &mut Context<Self>) {
         let dialog = FileDialog::new();
-        let path = if folder {
-            dialog.pick_folder()
-        } else {
-            dialog
-                .add_filter(
-                    "titora 文档",
-                    if cfg!(any(windows, target_os = "macos")) {
-                        &["md", "markdown", "mdown", "docx", "xlsx", "pdf"][..]
-                    } else {
-                        &["md", "markdown", "mdown", "docx", "xlsx"][..]
-                    },
-                )
-                .pick_file()
+        let response = async move {
+            if folder {
+                dialog.pick_folder().await
+            } else {
+                dialog
+                    .add_filter(
+                        "titora 文档",
+                        if cfg!(any(windows, target_os = "macos")) {
+                            &["md", "markdown", "mdown", "docx", "xlsx", "pdf"][..]
+                        } else {
+                            &["md", "markdown", "mdown", "docx", "xlsx"][..]
+                        },
+                    )
+                    .pick_file()
+                    .await
+            }
         };
-        if let Some(path) = path {
-            if let Some(pending) = &mut self.restoring {
+        dialogs::run_in(window, cx, response, |s, selected, window, cx| {
+            let Some(selected) = selected else { return };
+            let path = selected.path().to_owned();
+            if let Some(pending) = &mut s.restoring {
                 pending.push(path);
             } else {
-                self.open(path, window, cx);
+                s.open(path, window, cx);
             }
-        }
+        });
     }
 
     fn add_tab(
@@ -1298,7 +1315,10 @@ impl Workspace {
             return;
         }
         if self.tabs[index].dirty {
-            let result = MessageDialog::new()
+            let id = self.tabs[index].editor.entity_id();
+            let response = self
+                .message_dialog
+                .clone()
                 .set_title("关闭文档")
                 .set_description(format!(
                     "保存对 {} 的修改？",
@@ -1310,19 +1330,41 @@ impl Workspace {
                     "取消".into(),
                 ))
                 .show();
-            match result {
-                MessageDialogResult::Custom(ref s) if s == "保存" => self.save(false, cx),
-                MessageDialogResult::Yes => self.save(false, cx),
-                MessageDialogResult::Custom(ref s) if s == "放弃修改" => {
-                    self.tabs[index].dirty = false
+            dialogs::run(cx, response, move |s, result, cx| {
+                let Some(index) = s.tab_index(id) else { return };
+                match result {
+                    MessageDialogResult::Custom(ref text) if text == "保存" => {
+                        let text = s.tabs[index].editor.read(cx).committed_value();
+                        if let Err(err) = s.tabs[index].sync_editor(cx) {
+                            s.status = format!("保存失败：{err}");
+                            cx.notify();
+                            return;
+                        }
+                        s.write_tab(index, None, text.as_ref(), cx);
+                    }
+                    MessageDialogResult::Yes => {
+                        let text = s.tabs[index].editor.read(cx).committed_value();
+                        if s.tabs[index].sync_editor(cx).is_err() {
+                            return;
+                        }
+                        s.write_tab(index, None, text.as_ref(), cx);
+                    }
+                    MessageDialogResult::Custom(ref text) if text == "放弃修改" => {
+                        s.tabs[index].dirty = false;
+                    }
+                    MessageDialogResult::No => s.tabs[index].dirty = false,
+                    _ => return,
                 }
-                MessageDialogResult::No => self.tabs[index].dirty = false,
-                _ => return,
-            }
-            if self.tabs[index].dirty {
-                return;
-            }
+                if !s.tabs[index].dirty {
+                    s.finish_close(index, cx);
+                }
+            });
+            return;
         }
+        self.finish_close(index, cx);
+    }
+
+    fn finish_close(&mut self, index: usize, cx: &mut Context<Self>) {
         if let Some(path) = &self.tabs[index].draft {
             if let Err(err) = DraftStore::remove(path) {
                 self.tabs[index].dirty = true;
@@ -1395,7 +1437,13 @@ impl Workspace {
             self.save_session(cx);
             return true;
         }
-        let choice = MessageDialog::new()
+        if self.closing {
+            return false;
+        }
+        self.closing = true;
+        let response = self
+            .message_dialog
+            .clone()
             .set_title("关闭 titora")
             .set_description("有未保存的文档。保留草稿后，下次打开 titora 可继续编辑。")
             .set_buttons(MessageButtons::OkCancelCustom(
@@ -1403,19 +1451,24 @@ impl Workspace {
                 "继续编辑".into(),
             ))
             .show();
-        if !matches!(choice, MessageDialogResult::Ok)
-            && choice != MessageDialogResult::Custom("保留草稿并关闭".into())
-        {
-            return false;
-        }
-        for index in 0..self.tabs.len() {
-            if let Err(err) = self.checkpoint(index, cx) {
-                self.status = format!("无法保留草稿：{err}");
-                cx.notify();
-                return false;
+        dialogs::run(cx, response, |s, choice, cx| {
+            s.closing = false;
+            if choice != MessageDialogResult::Ok
+                && choice != MessageDialogResult::Custom("保留草稿并关闭".into())
+            {
+                return;
             }
-        }
-        true
+            for index in 0..s.tabs.len() {
+                if let Err(err) = s.checkpoint(index, cx) {
+                    s.status = format!("无法保留草稿：{err}");
+                    cx.notify();
+                    return;
+                }
+            }
+            s.save_session(cx);
+            cx.quit();
+        });
+        false
     }
 
     fn save(&mut self, copy: bool, cx: &mut Context<Self>) {
@@ -1433,7 +1486,8 @@ impl Workspace {
             cx.notify();
             return;
         }
-        let target = if copy {
+        if copy {
+            let id = tab.editor.entity_id();
             let dialog = match &tab.doc {
                 #[cfg(any(windows, target_os = "macos"))]
                 WorkspaceFile::Pdf(_) => FileDialog::new().add_filter("PDF", &["pdf"]),
@@ -1441,14 +1495,24 @@ impl Workspace {
                 WorkspaceFile::Word(_) => FileDialog::new().add_filter("Word", &["docx"]),
                 WorkspaceFile::Markdown(_) => FileDialog::new().add_filter("Markdown", &["md"]),
             };
-            let Some(target) = dialog.set_file_name(name(tab.doc.path())).save_file() else {
-                return;
-            };
-            Some(target)
+            dialogs::run(
+                cx,
+                dialog.set_file_name(name(tab.doc.path())).save_file(),
+                move |s, target, cx| {
+                    let Some(target) = target else { return };
+                    let Some(index) = s.tab_index(id) else { return };
+                    let text = s.tabs[index].editor.read(cx).committed_value();
+                    if let Err(err) = s.tabs[index].sync_editor(cx) {
+                        s.status = format!("保存失败：{err}");
+                        cx.notify();
+                        return;
+                    }
+                    s.write_tab(index, Some(target.path()), text.as_ref(), cx);
+                },
+            );
         } else {
-            None
-        };
-        self.write_tab(index, target.as_deref(), text.as_ref(), cx);
+            self.write_tab(index, None, text.as_ref(), cx);
+        }
     }
 
     fn write_tab(
@@ -1527,19 +1591,21 @@ impl Workspace {
     fn print_pdf(&mut self, w: &mut Window, c: &mut Context<Self>) {
         let Some(i) = self.active else { return };
         let filename = self.tabs[i].doc.path().with_extension("pdf");
-        let Some(path) = FileDialog::new()
+        let id = self.tabs[i].editor.entity_id();
+        let response = FileDialog::new()
             .set_title("导出 Markdown PDF")
             .set_directory(filename.parent().unwrap_or(Path::new(".")))
             .add_filter("PDF", &["pdf"])
             .set_file_name(name(&filename))
-            .save_file()
-        else {
-            return;
-        };
-        if let Err(e) = self.start_print_job(i, path, None, w, c) {
-            self.status = format!("排印失败：{e}");
-        }
-        c.notify();
+            .save_file();
+        dialogs::run_in(w, c, response, move |s, path, w, c| {
+            let Some(path) = path else { return };
+            let Some(i) = s.tab_index(id) else { return };
+            if let Err(e) = s.start_print_job(i, path.path().into(), None, w, c) {
+                s.status = format!("排印失败：{e}");
+            }
+            c.notify();
+        });
     }
 
     #[cfg(any(windows, target_os = "macos"))]

@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod dialogs;
 mod folder_find;
 mod instance;
 mod quick_open;
@@ -98,6 +99,8 @@ actions!(
 );
 
 enum NativeCheck {
+    #[cfg(target_os = "macos")]
+    Dialogs(workspace::DialogsCheck),
     #[cfg(any(windows, target_os = "macos"))]
     Performance(workspace::PerformanceCheck),
     #[cfg(any(windows, target_os = "macos"))]
@@ -165,6 +168,8 @@ enum NativeCheck {
 impl NativeCheck {
     fn directory(&self) -> &PathBuf {
         match self {
+            #[cfg(target_os = "macos")]
+            Self::Dialogs(c) => &c.directory,
             #[cfg(any(windows, target_os = "macos"))]
             Self::Performance(c) => &c.directory,
             #[cfg(any(windows, target_os = "macos"))]
@@ -235,7 +240,8 @@ fn launch_args() -> io::Result<(Option<NativeCheck>, Vec<PathBuf>)> {
     if !matches!(
         mode,
         Some(
-            "--verify-startup"
+            "--verify-native-dialogs"
+                | "--verify-startup"
                 | "--measure-open"
                 | "--verify-word-preview"
                 | "--verify-word-delivery"
@@ -310,6 +316,13 @@ fn launch_args() -> io::Result<(Option<NativeCheck>, Vec<PathBuf>)> {
     let directory = args.next().map(PathBuf::from).ok_or_else(invalid)?;
     let mut initial = vec![];
     let check = match mode {
+        #[cfg(target_os = "macos")]
+        Some("--verify-native-dialogs") => {
+            if args.next().is_some() {
+                return Err(invalid());
+            }
+            NativeCheck::Dialogs(workspace::DialogsCheck::prepare(directory, &mut initial)?)
+        }
         Some("--verify-word-markdown") => {
             if args.next().is_some() {
                 return Err(invalid());
@@ -1071,6 +1084,8 @@ fn main() {
             };
             if check.is_some() {
                 Workspace::after_open(view.clone(), window, move |view, window, cx| match check {
+                    #[cfg(target_os = "macos")]
+                    Some(NativeCheck::Dialogs(check)) => check.run(view.clone(), window, cx),
                     #[cfg(any(windows, target_os = "macos"))]
                     Some(NativeCheck::Performance(check)) => check.run(view.clone(), window, cx),
                     #[cfg(any(windows, target_os = "macos"))]

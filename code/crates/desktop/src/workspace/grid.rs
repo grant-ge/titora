@@ -246,36 +246,39 @@ impl Workspace {
             return;
         }
         let tab = &mut self.tabs[index];
-        let result = (|| -> io::Result<_> {
+        let ready = (|| -> io::Result<_> {
             tab.sync_editor(cx)?;
             let (WorkspaceFile::Excel(book), Some(grid)) = (&tab.doc, &tab.grid) else {
                 return Ok(None);
             };
             let filename = book.path().with_extension("csv");
-            let Some(path) = FileDialog::new()
+            let response = FileDialog::new()
                 .set_title("导出当前工作表的值")
                 .set_directory(book.path().parent().unwrap_or(Path::new(".")))
                 .add_filter("CSV", &["csv"])
                 .set_file_name(name(&filename))
-                .save_file()
-            else {
-                return Ok(None);
-            };
+                .save_file();
             Ok(Some((
-                path,
+                response,
                 book.csv_export(grid.sheet)?,
                 grid.delimiter,
                 grid.bom,
             )))
         })();
-        match result {
-            Ok(Some((path, export, delimiter, bom))) => {
-                self.start_csv_export(path, export, delimiter, bom, cx);
+        match ready {
+            Ok(Some((response, export, delimiter, bom))) => {
+                dialogs::run(cx, response, move |s, path, cx| {
+                    if let Some(path) = path {
+                        s.start_csv_export(path.path().into(), export, delimiter, bom, cx);
+                    }
+                });
             }
-            Err(err) => self.status = format!("CSV 导出失败：{err}"),
-            Ok(None) => return,
+            Err(err) => {
+                self.status = format!("CSV 导出失败：{err}");
+                cx.notify();
+            }
+            Ok(None) => {}
         }
-        cx.notify();
     }
 
     pub(super) fn cancel_csv_export(&mut self, cx: &mut Context<Self>) {

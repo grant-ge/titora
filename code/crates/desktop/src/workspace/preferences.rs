@@ -393,14 +393,18 @@ impl Workspace {
                                     "exclude-directory",
                                     "排除子目录…",
                                     c,
-                                    move |s, w, c| {
-                                        if let Some(path) = FileDialog::new()
+                                    move |_, w, c| {
+                                        let response = FileDialog::new()
                                             .set_directory(&root)
                                             .set_title("选择正文搜索要排除的子目录")
-                                            .pick_folder()
-                                        {
-                                            s.exclude_search_directory(&path, w, c);
-                                        }
+                                            .pick_folder();
+                                        let root = root.clone();
+                                        dialogs::run_in(w, c, response, move |s, path, w, c| {
+                                            let Some(path) = path else { return };
+                                            if s.tree.as_ref().is_some_and(|t| t.root == root) {
+                                                s.exclude_search_directory(path.path(), w, c);
+                                            }
+                                        });
                                     },
                                 )
                                 .track_focus(&self.settings_rows[1])

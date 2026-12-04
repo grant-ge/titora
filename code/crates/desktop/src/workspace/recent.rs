@@ -382,15 +382,17 @@ impl Workspace {
                     s.show_recovery(w, c);
                 }
                 Command::Browse => {
-                    if let Some(path) = FileDialog::new()
+                    let response = FileDialog::new()
                         .add_filter(
                             "titora 文档",
                             &["md", "markdown", "mdown", "docx", "xlsx", "pdf"],
                         )
-                        .pick_file()
-                    {
-                        s.open_files(&[path], w, c);
-                    }
+                        .pick_file();
+                    dialogs::run_in(w, c, response, |s, path, w, c| {
+                        if let Some(path) = path {
+                            s.open_files(&[path.path().into()], w, c);
+                        }
+                    });
                 }
                 Command::Close if s.startup_pending => {
                     s.restore_workspace(w, c);

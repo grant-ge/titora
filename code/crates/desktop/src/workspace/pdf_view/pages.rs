@@ -1,4 +1,5 @@
 use super::*;
+use std::ops::RangeInclusive;
 
 impl PdfViewer {
     fn export_assembly(&mut self, c: &mut Context<Self>) {
@@ -24,14 +25,27 @@ impl PdfViewer {
         } else {
             format!("{stem}-合订本.pdf")
         };
-        let Some(path) = FileDialog::new()
+        let response = FileDialog::new()
             .add_filter("PDF", &["pdf"])
             .set_directory(self.document.path().parent().unwrap_or(Path::new(".")))
             .set_file_name(filename)
-            .save_file()
-        else {
+            .save_file();
+        dialogs::run(c, response, move |s, path, c| {
+            if let Some(path) = path {
+                s.start_assembly_export(range, path.path().into(), c);
+            }
+        });
+    }
+
+    fn start_assembly_export(
+        &mut self,
+        range: RangeInclusive<usize>,
+        path: PathBuf,
+        c: &mut Context<Self>,
+    ) {
+        if self.editing.assembly_cancel.is_some() {
             return;
-        };
+        }
         let doc = self.document.clone();
         let attachments = self.editing.attachments.clone();
         let token = Arc::new(AtomicBool::new(false));
@@ -72,11 +86,16 @@ impl PdfViewer {
             .gap_1()
             .child("导出当前文件页码")
             .child(div().w(px(95.)).child(Input::new(&self.text.export_range)))
-            .child(self.action("attach-pdf", "追加 PDF…", c, |v, c| {
-                if let Some(files) = FileDialog::new().add_filter("PDF", &["pdf"]).pick_files() {
-                    v.editing.attachments.extend(files);
-                    c.notify();
-                }
+            .child(self.action("attach-pdf", "追加 PDF…", c, |_, c| {
+                let response = FileDialog::new().add_filter("PDF", &["pdf"]).pick_files();
+                dialogs::run(c, response, |v, files, c| {
+                    if let Some(files) = files {
+                        v.editing
+                            .attachments
+                            .extend(files.into_iter().map(|f| f.path().to_owned()));
+                        c.notify();
+                    }
+                });
             }));
         if let Some(token) = self.editing.assembly_cancel.clone() {
             export =

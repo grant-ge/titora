@@ -139,15 +139,16 @@ impl PdfViewer {
                 return;
             }
         };
-        let Some(path) = FileDialog::new()
+        let response = FileDialog::new()
             .add_filter("UTF-8 文本", &["txt"])
             .set_directory(self.document.path().parent().unwrap_or(Path::new(".")))
             .set_file_name(name(&self.document.path().with_extension("txt")))
-            .save_file()
-        else {
-            return;
-        };
-        self.prepare_txt(range, path, c);
+            .save_file();
+        dialogs::run(c, response, move |s, path, c| {
+            if let Some(path) = path {
+                s.prepare_txt(range, path.path().into(), c);
+            }
+        });
     }
 
     fn prepare_txt(&mut self, range: RangeInclusive<usize>, path: PathBuf, c: &mut Context<Self>) {

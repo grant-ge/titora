@@ -108,13 +108,17 @@ impl Workspace {
                     "替换图片",
                     c,
                     move |s, w, c| {
-                        if let Some(path) = FileDialog::new()
+                        let id = s.active.map(|i| s.tabs[i].editor.entity_id());
+                        let response = FileDialog::new()
                             .set_title("选择替换图片")
                             .add_filter("PNG 或 JPEG", &["png", "jpg", "jpeg"])
-                            .pick_file()
-                        {
-                            s.load_word_picture(p, n, path, w, c);
-                        }
+                            .pick_file();
+                        dialogs::run_in(w, c, response, move |s, path, w, c| {
+                            let Some(path) = path else { return };
+                            if s.active.map(|i| s.tabs[i].editor.entity_id()) == id {
+                                s.load_word_picture(p, n, path.path().into(), w, c);
+                            }
+                        });
                     },
                 ));
             row = row.child(item);

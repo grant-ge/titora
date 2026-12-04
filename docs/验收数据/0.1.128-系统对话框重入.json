@@ -1,0 +1,50 @@
+{
+  "version": "0.1.128",
+  "regression": "rfd 同步文件面板的 AppKit 嵌套事件循环在 GPUI 更新期间触发 AppCell::borrow_mut 重入",
+  "sourceDirectory": "~/work2026/titora",
+  "platform": "macOS 26.2 (25C56), Apple Silicon",
+  "systemPanelsFromFinalSignedImage": {
+    "status": "passed",
+    "panels": [
+      "open-file",
+      "open-folder",
+      "save-as",
+      "close-document",
+      "close-window"
+    ],
+    "asyncUpdateWhileVisible": true,
+    "cancelPreservedDocument": true
+  },
+  "rustWorkspaceTestsPassed": 358,
+  "pythonTests": {
+    "passed": 49,
+    "skipped": [
+      "Windows SDK 原生打包"
+    ]
+  },
+  "codeSigning": {
+    "identity": "Developer ID Application: grant ge (3X5DVPNRS7)",
+    "teamId": "3X5DVPNRS7",
+    "hardenedRuntime": true,
+    "cmsSignatureAndCodeHashes": "passed",
+    "resourcesAndExtractedImageMatch": "passed",
+    "secureTimestamp": false,
+    "notarized": false,
+    "nativeTrustCheck": "CSSMERR_TP_NOT_TRUSTED"
+  },
+  "artifacts": {
+    "titora-0.1.128-arm64-signed.dmg": {
+      "sha256": "1c60be3f9bb18186ad64a3c6a47676ce61095320c9b8ba7aeaf4ac554c3acf33",
+      "bytes": 15109972
+    },
+    "titora-0.1.128-aarch64-apple-darwin.pkg": {
+      "sha256": "39175f654f96d8e83e5962f7098629ed66252c561832859cebce55546b61179f",
+      "bytes": 13528811
+    }
+  },
+  "pending": [
+    "所选文件与保存路径的手动正向确认",
+    "macOS 安全时间戳、公证与 Gatekeeper",
+    "Windows x64 图形会话回归"
+  ]
+}

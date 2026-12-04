@@ -444,18 +444,27 @@ impl Workspace {
                 .destination
                 .clone()
                 .unwrap_or_else(|| p.source.with_extension("pdf"));
-            let Some(path) = FileDialog::new()
+            let owner = p.range.entity_id();
+            let response = FileDialog::new()
                 .set_title("导出预览中的 PDF")
                 .set_directory(filename.parent().unwrap_or(Path::new(".")))
                 .set_file_name(name(&filename))
                 .add_filter("PDF", &["pdf"])
-                .save_file()
-            else {
-                return;
-            };
-            if !self.set_paper_target(path, w, c) {
-                return;
-            }
+                .save_file();
+            dialogs::run_in(w, c, response, move |s, path, w, c| {
+                let Some(path) = path else { return };
+                if !s
+                    .paper
+                    .as_ref()
+                    .is_some_and(|p| p.range.entity_id() == owner)
+                {
+                    return;
+                }
+                if s.set_paper_target(path.path().into(), w, c) && export {
+                    s.export_paper(path.path().into(), None, open, c);
+                }
+            });
+            return;
         }
         if export && let Some(path) = self.paper.as_ref().and_then(|p| p.destination.clone()) {
             self.export_paper(path, None, open, c);

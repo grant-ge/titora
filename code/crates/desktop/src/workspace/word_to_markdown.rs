@@ -61,14 +61,18 @@ impl Workspace {
                 format!("图片目录　{parent}"),
                 c,
                 move |s, _, c| {
-                    if let Some(path) = FileDialog::new()
+                    let id = s.tabs[index].editor.entity_id();
+                    let response = FileDialog::new()
                         .set_title("选择图片子目录的存放位置")
-                        .pick_folder()
-                        && let Some(o) = &mut s.tabs[index].markdown_export
-                    {
-                        o.media_parent = Some(path);
-                        c.notify();
-                    }
+                        .pick_folder();
+                    dialogs::run(c, response, move |s, path, c| {
+                        let Some(path) = path else { return };
+                        let Some(index) = s.tab_index(id) else { return };
+                        if let Some(o) = &mut s.tabs[index].markdown_export {
+                            o.media_parent = Some(path.path().into());
+                            c.notify();
+                        }
+                    });
                 },
             ));
         if options.media_parent.is_some() {
@@ -100,16 +104,18 @@ impl Workspace {
             return;
         }
         let target = self.tabs[index].doc.path().with_extension("md");
-        let Some(path) = FileDialog::new()
+        let id = self.tabs[index].editor.entity_id();
+        let response = FileDialog::new()
             .set_title("导出 Markdown")
             .add_filter("Markdown", &["md"])
             .set_directory(target.parent().unwrap_or(Path::new(".")))
             .set_file_name(name(&target))
-            .save_file()
-        else {
-            return;
-        };
-        self.export_word_markdown_to(index, path, c);
+            .save_file();
+        dialogs::run(c, response, move |s, path, c| {
+            let Some(path) = path else { return };
+            let Some(index) = s.tab_index(id) else { return };
+            s.export_word_markdown_to(index, path.path().into(), c);
+        });
     }
 
     pub(super) fn export_word_markdown_to(
