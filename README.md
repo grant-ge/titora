@@ -1,25 +1,25 @@
 # Titora
 
-简体中文 · [English](README.en.md) · [产品主页](https://grant-ge.github.io/titora/)
+[简体中文](README.zh-CN.md) · English · [Product website](https://grant-ge.github.io/titora/)
 
-Titora 是一款本地桌面文档工作台。打开一个项目文件夹，就能把 Word 合同和 Excel 报价放在双栏里核对，写下 Markdown 会议记录，再打开随附的 PDF 查阅原文。文件仍按项目原有的目录组织。
+Titora is a local desktop workspace for project documents. Open a folder to review a Word contract beside an Excel quote, keep meeting notes in Markdown and look up the original wording in a PDF attachment. Your files stay in their existing folder structure.
 
-![Titora 桌面预览，段落工具位于合同正文上方](site/assets/word-zh.webp)
+![Titora desktop preview with paragraph tools above a sample contract](site/assets/word-en.webp)
 
-## 在一个项目里工作
+## Work across a project folder
 
-| 文件 | 可以做什么 |
+| File | What you can do |
 | --- | --- |
-| Word（.docx） | 修改正文、段落样式和对齐方式，插入或删除表格行。 |
-| Excel（.xlsx） | 查看单元格和公式，筛选报价明细，将工作表导出为 CSV 或 PDF。 |
-| Markdown（.md） | 撰写笔记，对照源码与排版预览。 |
-| PDF（.pdf） | 阅读附件，搜索可选取的文字并定位到对应页面。 |
+| Word (.docx) | Edit text, change paragraph styles and alignment, and insert or delete table rows. |
+| Excel (.xlsx) | Inspect cells and formulas, filter quote line items and export a sheet to CSV or PDF. |
+| Markdown (.md) | Write notes with the source and rendered preview side by side. |
+| PDF (.pdf) | Read attachments, search selectable text and jump to the matching page. |
 
-例如，客户调整了设备数量。把合同和报价并排打开，通过工作区正文搜索找到设备名称，对照修改合同和报价，再预览要交付的 PDF。桌面预览版提供简体中文和 English，可在「设置 → 外观 → 界面语言」切换。
+When a customer changes an equipment quantity, open the contract beside the quote. Search the folder for the item name, update the two files and preview the PDF you plan to send. The desktop preview includes English and Simplified Chinese under **Settings → Appearance → Interface language**.
 
-## 从源码构建
+## Build from source
 
-Titora 使用 Rust 和 GPUI。构建目标为 Apple Silicon Mac 和 Windows x64。准备 Rust、Python 3.11 或更高版本及相应平台 SDK。在 Windows 上打开 Visual Studio x64 开发者终端，并把下文的 `python3` 替换为 `py -3`。
+Titora uses Rust and GPUI and targets Apple Silicon Macs and Windows x64. Install Rust, Python 3.11 or later, and the platform SDK. On Windows, use the Visual Studio x64 developer terminal and replace `python3` below with `py -3`.
 
 ```sh
 git clone https://github.com/grant-ge/titora.git
@@ -28,11 +28,13 @@ python3 scripts/build_desktop.py prepare
 python3 scripts/build_desktop.py package --offline
 ```
 
-首次准备会下载并校验锁定的依赖。打包脚本运行工作区测试、生成原生安装包，并使用图形会话验收文档操作。输出目录为 `code/target/packages/`。发行包信息见 [GitHub Releases](https://github.com/grant-ge/titora/releases)。
+The preparation step downloads and verifies the locked dependencies. Packaging runs the workspace tests, creates a native installer and checks document workflows in a graphical session. Packages are written to `code/target/packages/`. See [GitHub Releases](https://github.com/grant-ge/titora/releases) for published builds.
 
-## 工程资料
+## Engineering notes
 
-- [产品需求](docs/产品需求.md) · [交互原型](code/demo/index.html) · [桌面视觉规范](docs/桌面视觉规范.md)
-- [构建、安装和验收](docs/原生工程包复核.md) · [GitHub 构建与发行](docs/GitHub发布.md) · [迭代计划](docs/迭代计划.md)
+The following project documents are in Chinese.
 
-修改 Rust 代码后，在 `code/` 下运行 `cargo fmt --all -- --check`。提交变更时请注明验证过的格式、平台和操作。
+- [Product requirements](docs/产品需求.md) · [Interaction prototype](code/demo/index.html) · [Desktop visual guidelines](docs/桌面视觉规范.md)
+- [Build and installation checks](docs/原生工程包复核.md) · [GitHub release process](docs/GitHub发布.md) · [Iteration plan](docs/迭代计划.md)
+
+After editing Rust code, run `cargo fmt --all -- --check` from `code/`. When submitting changes, include the file formats, platforms and workflows you tested.

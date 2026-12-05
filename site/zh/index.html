@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Titora — 本地文档工作台</title>
+    <meta
+      name="description"
+      content="打开本地项目文件夹，并排修改文档、核对报价、查阅原始资料。"
+    />
+    <link rel="canonical" href="https://grant-ge.github.io/titora/zh/" />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://grant-ge.github.io/titora/"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://grant-ge.github.io/titora/"
+    />
+    <link
+      rel="alternate"
+      hreflang="zh-CN"
+      href="https://grant-ge.github.io/titora/zh/"
+    />
+    <meta property="og:title" content="Titora — 本地文档工作台" />
+    <meta
+      property="og:description"
+      content="打开本地项目文件夹，并排修改文档、核对报价、查阅原始资料。"
+    />
+    <meta
+      property="og:image"
+      content="https://grant-ge.github.io/titora/assets/split-zh.webp"
+    />
+    <link rel="icon" href="../assets/icon.svg" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到正文</a>
+    <header class="wrap">
+      <a href="./" aria-label="Titora"
+        ><img src="../assets/wordmark.svg" width="94" height="30" alt="Titora"
+      /></a>
+      <nav aria-label="主导航">
+        <a class="formats-link" href="#formats">文件格式</a
+        ><a href="https://github.com/grant-ge/titora">GitHub</a
+        ><a class="locale" href="../" lang="en" hreflang="en">English</a>
+      </nav>
+    </header>
+    <main id="main" class="wrap">
+      <section class="intro">
+        <h1>项目文档，<br /><i>并排查看。</i></h1>
+        <div class="lead">
+          <p>
+            用 Titora 打开本地文件夹，把合同和报价并排放好，随时翻阅会议笔记和
+            PDF 附件。
+          </p>
+          <a
+            class="button"
+            href="https://github.com/grant-ge/titora/blob/main/README.zh-CN.md#从源码构建"
+            >从源码构建</a
+          >
+        </div>
+      </section>
+      <fieldset id="workspace">
+        <legend class="sr">查看工作台</legend>
+        <input class="sr" type="radio" name="view" id="split" checked /><input
+          class="sr"
+          type="radio"
+          name="view"
+          id="word"
+        /><input class="sr" type="radio" name="view" id="sheet" />
+        <div class="switch">
+          <label for="split">双栏对照</label><label for="word">文档</label
+          ><label for="sheet">表格</label>
+        </div>
+        <figure class="split">
+          <div class="mat">
+            <a
+              href="../assets/split-zh.webp"
+              aria-label="查看完整截图 · 双栏对照"
+              ><picture
+                ><source
+                  media="(max-width:520px)"
+                  srcset="../assets/split-zh-detail.webp" />
+                <img
+                  width="1800"
+                  height="789"
+                  src="../assets/split-zh.webp"
+                  alt="左侧是采购合同，右侧是对应的项目报价。" /></picture
+            ></a>
+          </div>
+          <figcaption>
+            左侧是采购合同，右侧是对应的项目报价。
+            <a href="../assets/split-zh.webp">查看大图</a>
+          </figcaption>
+        </figure>
+        <figure class="word">
+          <div class="mat">
+            <a href="../assets/word-zh.webp" aria-label="查看完整截图 · 文档"
+              ><picture
+                ><source
+                  media="(max-width:520px)"
+                  srcset="../assets/word-zh-detail.webp" />
+                <img
+                  width="1800"
+                  height="789"
+                  src="../assets/word-zh.webp"
+                  alt="段落样式和对齐工具位于当前合同正文上方。" /></picture
+            ></a>
+          </div>
+          <figcaption>
+            段落样式和对齐工具位于当前合同正文上方。
+            <a href="../assets/word-zh.webp">查看大图</a>
+          </figcaption>
+        </figure>
+        <figure class="sheet">
+          <div class="mat">
+            <a href="../assets/sheet-zh.webp" aria-label="查看完整截图 · 表格"
+              ><picture
+                ><source
+                  media="(max-width:520px)"
+                  srcset="../assets/sheet-zh-detail.webp" />
+                <img
+                  width="1800"
+                  height="789"
+                  src="../assets/sheet-zh.webp"
+                  alt="在项目报价单中核对数量、单价和公式。" /></picture
+            ></a>
+          </div>
+          <figcaption>
+            在项目报价单中核对数量、单价和公式。
+            <a href="../assets/sheet-zh.webp">查看大图</a>
+          </figcaption>
+        </figure>
+      </fieldset>
+      <section id="formats" class="formats">
+        <div>
+          <h2>文件夹里</h2>
+          <p>在项目内搜索正文，可以直接定位到段落、单元格或页面。</p>
+        </div>
+        <ul>
+          <li>
+            <strong>Word</strong><code>.docx</code>
+            <p>修改段落、调整样式，插入或删除表格行。</p>
+          </li>
+          <li>
+            <strong>Excel</strong><code>.xlsx</code>
+            <p>核对公式、筛选明细，将工作表导出为 CSV 或 PDF。</p>
+          </li>
+          <li>
+            <strong>Markdown</strong><code>.md</code>
+            <p>撰写项目笔记，并排查看源码和排版效果。</p>
+          </li>
+          <li>
+            <strong>PDF</strong><code>.pdf</code>
+            <p>阅读附件，搜索可选取的文字并跳转到匹配页。</p>
+          </li>
+        </ul>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>Titora</span>
+      <div>
+        <a href="https://github.com/grant-ge/titora/blob/main/README.zh-CN.md"
+          >项目介绍</a
+        ><a href="https://github.com/grant-ge/titora/releases">版本记录</a>
+      </div>
+    </footer>
+  </body>
+</html>

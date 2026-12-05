@@ -1,173 +1,184 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Titora · 本地文档工作台</title>
+    <title>Titora — A local workspace for documents</title>
     <meta
       name="description"
-      content="在一个本地文件夹里对照 Word 合同与 Excel 报价，整理 Markdown 笔记，查阅 PDF 附件。"
+      content="Open a project folder to edit documents, check spreadsheets and read the source material side by side."
     />
     <link rel="canonical" href="https://grant-ge.github.io/titora/" />
     <link
       rel="alternate"
-      hreflang="zh-CN"
+      hreflang="x-default"
       href="https://grant-ge.github.io/titora/"
     />
     <link
       rel="alternate"
       hreflang="en"
-      href="https://grant-ge.github.io/titora/en/"
+      href="https://grant-ge.github.io/titora/"
     />
-    <meta property="og:title" content="Titora · 本地文档工作台" />
+    <link
+      rel="alternate"
+      hreflang="zh-CN"
+      href="https://grant-ge.github.io/titora/zh/"
+    />
+    <meta
+      property="og:title"
+      content="Titora — A local workspace for documents"
+    />
     <meta
       property="og:description"
-      content="在一个本地文件夹里对照 Word 合同与 Excel 报价，整理 Markdown 笔记，查阅 PDF 附件。"
+      content="Open a project folder to edit documents, check spreadsheets and read the source material side by side."
+    />
+    <meta
+      property="og:image"
+      content="https://grant-ge.github.io/titora/assets/split-en.webp"
     />
     <link rel="icon" href="./assets/icon.svg" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <a class="skip" href="#main">跳到正文</a>
+    <a class="skip" href="#main">Skip to content</a>
     <header class="wrap">
       <a href="./" aria-label="Titora"
-        ><img width="92" height="30" src="./assets/wordmark.svg" alt="Titora"
+        ><img src="./assets/wordmark.svg" width="94" height="30" alt="Titora"
       /></a>
-      <nav aria-label="主导航">
-        <a class="nav-features" href="#workspace">工作台</a
+      <nav aria-label="Main navigation">
+        <a class="formats-link" href="#formats">File formats</a
         ><a href="https://github.com/grant-ge/titora">GitHub</a
-        ><a class="locale" hreflang="en" lang="en" href="en/">English</a>
+        ><a class="locale" href="./zh/" lang="zh-CN" hreflang="zh-CN">中文</a>
       </nav>
     </header>
-    <main id="main">
-      <section class="hero">
-        <div class="hero-inner wrap">
-          <div class="intro">
-            <h1>一个项目，<br /><em>一个文件夹。</em></h1>
-            <p>
-              在一个本地文件夹里对照 Word 合同与 Excel 报价，整理 Markdown
-              笔记，查阅 PDF 附件。
-            </p>
-            <div class="actions">
-              <a class="primary" href="#workspace">看看工作台</a
-              ><a
-                class="quiet"
-                href="https://github.com/grant-ge/titora/blob/main/README.md#从源码构建"
-                >从源码构建</a
-              >
-            </div>
-          </div>
-          <div class="still" aria-hidden="true">
-            <div class="shadow"></div>
-            <div class="back"></div>
-            <div class="paper quote">
-              <small>XLSX</small><b>报价单</b>
-              <div class="gridpaper"></div>
-            </div>
-            <div class="paper contract">
-              <small>DOCX</small><b>采购合同</b>
-              <div class="rules"></div>
-            </div>
-            <div class="folder">
-              <img src="./assets/wordmark.svg" alt="" /><span>项目文档</span>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="wrap workspace" id="workspace">
-        <div class="sectionhead">
-          <h2>从合同到报价</h2>
+    <main id="main" class="wrap">
+      <section class="intro">
+        <h1>Documents,<br /><i>side by side.</i></h1>
+        <div class="lead">
           <p>
-            打开项目文件夹，把合同和报价放在双栏里。改完合同中的交付数量，就能对照报价表里的数量和单价。
+            Titora puts your contracts, spreadsheets, notes and PDFs in one
+            local workspace. Open a folder and work on the files together.
           </p>
-        </div>
-        <fieldset class="viewer">
-          <legend class="sr">选择产品截图</legend>
-          <input
-            type="radio"
-            name="screen"
-            id="word"
-            checked
-            aria-label="Word 合同"
-          /><input
-            type="radio"
-            name="screen"
-            id="sheet"
-            aria-label="Excel 报价"
-          />
-          <div class="switch">
-            <label for="word">Word 合同</label
-            ><label for="sheet">Excel 报价</label>
-          </div>
-          <figure class="word">
-            <img
-              width="1550"
-              height="646"
-              src="./assets/word-zh.webp"
-              alt="Titora 的合同编辑器，正文上方显示段落样式和对齐工具"
-            />
-            <figcaption>
-              选中正文段落，即可修改文字、样式和对齐方式。
-            </figcaption>
-          </figure>
-          <figure class="sheet">
-            <img
-              width="1550"
-              height="646"
-              src="./assets/sheet-zh.webp"
-              alt="Titora 的报价表编辑器，上方有公式栏，下方显示项目数量和单价"
-            />
-            <figcaption>
-              选中报价单元格，在公式栏核对它的值或计算方式。
-            </figcaption>
-          </figure>
-        </fieldset>
-      </section>
-      <section class="formats wrap">
-        <h2>文件各有用处</h2>
-        <div class="formatgrid">
-          <div>
-            <span>DOCX</span>
-            <h3>修改合同</h3>
-            <p>编辑段落和表格行，调整样式与对齐。</p>
-          </div>
-          <div>
-            <span>XLSX</span>
-            <h3>核对报价</h3>
-            <p>检查单元格公式，筛选明细，导出 CSV 或 PDF。</p>
-          </div>
-          <div>
-            <span>MD</span>
-            <h3>整理笔记</h3>
-            <p>边写边预览 Markdown，把决定和待办留在项目目录里。</p>
-          </div>
-          <div>
-            <span>PDF</span>
-            <h3>查阅附件</h3>
-            <p>搜索可选取的文字，跳到匹配页核对原文。</p>
-          </div>
-        </div>
-      </section>
-      <section class="start">
-        <div class="wrap">
-          <div>
-            <h2>在你的桌面上运行 Titora</h2>
-            <p>在 Apple Silicon Mac 或 Windows x64 上从源码构建。</p>
-          </div>
           <a
-            class="primary"
-            href="https://github.com/grant-ge/titora/blob/main/README.md#从源码构建"
-            >查看构建步骤</a
+            class="button"
+            href="https://github.com/grant-ge/titora/blob/main/README.md#build-from-source"
+            >Build from source</a
           >
         </div>
       </section>
+      <fieldset id="workspace">
+        <legend class="sr">Explore the workspace</legend>
+        <input class="sr" type="radio" name="view" id="split" checked /><input
+          class="sr"
+          type="radio"
+          name="view"
+          id="word"
+        /><input class="sr" type="radio" name="view" id="sheet" />
+        <div class="switch">
+          <label for="split">Side by side</label
+          ><label for="word">Document</label
+          ><label for="sheet">Spreadsheet</label>
+        </div>
+        <figure class="split">
+          <div class="mat">
+            <a
+              href="./assets/split-en.webp"
+              aria-label="Open full-size screenshot · Side by side"
+              ><picture
+                ><source
+                  media="(max-width:520px)"
+                  srcset="./assets/split-en-detail.webp" />
+                <img
+                  width="1800"
+                  height="789"
+                  src="./assets/split-en.webp"
+                  alt="A supply agreement beside its itemized estimate." /></picture
+            ></a>
+          </div>
+          <figcaption>
+            A supply agreement beside its itemized estimate.
+            <a href="./assets/split-en.webp">Full size</a>
+          </figcaption>
+        </figure>
+        <figure class="word">
+          <div class="mat">
+            <a
+              href="./assets/word-en.webp"
+              aria-label="Open full-size screenshot · Document"
+              ><picture
+                ><source
+                  media="(max-width:520px)"
+                  srcset="./assets/word-en-detail.webp" />
+                <img
+                  width="1800"
+                  height="789"
+                  src="./assets/word-en.webp"
+                  alt="Paragraph styles and alignment, above the open agreement." /></picture
+            ></a>
+          </div>
+          <figcaption>
+            Paragraph styles and alignment, above the open agreement.
+            <a href="./assets/word-en.webp">Full size</a>
+          </figcaption>
+        </figure>
+        <figure class="sheet">
+          <div class="mat">
+            <a
+              href="./assets/sheet-en.webp"
+              aria-label="Open full-size screenshot · Spreadsheet"
+              ><picture
+                ><source
+                  media="(max-width:520px)"
+                  srcset="./assets/sheet-en-detail.webp" />
+                <img
+                  width="1800"
+                  height="789"
+                  src="./assets/sheet-en.webp"
+                  alt="Quantities, unit prices and formulas in the project estimate." /></picture
+            ></a>
+          </div>
+          <figcaption>
+            Quantities, unit prices and formulas in the project estimate.
+            <a href="./assets/sheet-en.webp">Full size</a>
+          </figcaption>
+        </figure>
+      </fieldset>
+      <section id="formats" class="formats">
+        <div>
+          <h2>Inside the folder</h2>
+          <p>
+            Search across the project and jump to a paragraph, cell or page.
+          </p>
+        </div>
+        <ul>
+          <li>
+            <strong>Word</strong><code>.docx</code>
+            <p>Revise paragraphs, adjust styles and edit table rows.</p>
+          </li>
+          <li>
+            <strong>Excel</strong><code>.xlsx</code>
+            <p>
+              Check formulas, filter line items and export a sheet to CSV or
+              PDF.
+            </p>
+          </li>
+          <li>
+            <strong>Markdown</strong><code>.md</code>
+            <p>Write project notes with the source and preview in view.</p>
+          </li>
+          <li>
+            <strong>PDF</strong><code>.pdf</code>
+            <p>Read attachments and jump to matches in selectable text.</p>
+          </li>
+        </ul>
+      </section>
     </main>
     <footer class="wrap">
-      <img width="76" height="24" src="./assets/wordmark.svg" alt="Titora" />
+      <span>Titora</span>
       <div>
         <a href="https://github.com/grant-ge/titora/blob/main/README.md"
-          >项目介绍</a
-        ><a href="https://github.com/grant-ge/titora/releases">版本记录</a>
+          >Project README</a
+        ><a href="https://github.com/grant-ge/titora/releases">Releases</a>
       </div>
     </footer>
   </body>

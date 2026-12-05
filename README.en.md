@@ -1,40 +1,7 @@
 # Titora
 
-[简体中文](README.md) · English · [Product website](https://grant-ge.github.io/titora/en/)
-
-Titora is a local desktop workspace for project documents. Open a folder to review a Word contract beside an Excel quote, keep meeting notes in Markdown and look up the original wording in a PDF attachment. Your files stay in their existing folder structure.
-
-![Titora desktop preview with paragraph tools above a sample contract](site/assets/word-en.webp)
-
-## Work across a project folder
-
-| File | What you can do |
-| --- | --- |
-| Word (.docx) | Edit text, change paragraph styles and alignment, and insert or delete table rows. |
-| Excel (.xlsx) | Inspect cells and formulas, filter quote line items and export a sheet to CSV or PDF. |
-| Markdown (.md) | Write notes with the source and rendered preview side by side. |
-| PDF (.pdf) | Read attachments, search selectable text and jump to the matching page. |
-
-When a customer changes an equipment quantity, open the contract beside the quote. Search the folder for the item name, update the two files and preview the PDF you plan to send. The desktop preview includes English and Simplified Chinese under **Settings → Appearance → Interface language**.
+[English product introduction](README.md) · [简体中文](README.zh-CN.md)
 
 ## Build from source
 
-Titora uses Rust and GPUI and targets Apple Silicon Macs and Windows x64. Install Rust, Python 3.11 or later, and the platform SDK. On Windows, use the Visual Studio x64 developer terminal and replace `python3` below with `py -3`.
-
-```sh
-git clone https://github.com/grant-ge/titora.git
-cd titora/code
-python3 scripts/build_desktop.py prepare
-python3 scripts/build_desktop.py package --offline
-```
-
-The preparation step downloads and verifies the locked dependencies. Packaging runs the workspace tests, creates a native installer and checks document workflows in a graphical session. Packages are written to `code/target/packages/`. See [GitHub Releases](https://github.com/grant-ge/titora/releases) for published builds.
-
-## Engineering notes
-
-The following project documents are in Chinese.
-
-- [Product requirements](docs/产品需求.md) · [Interaction prototype](code/demo/index.html) · [Desktop visual guidelines](docs/桌面视觉规范.md)
-- [Build and installation checks](docs/原生工程包复核.md) · [GitHub release process](docs/GitHub发布.md) · [Iteration plan](docs/迭代计划.md)
-
-After editing Rust code, run `cargo fmt --all -- --check` from `code/`. When submitting changes, include the file formats, platforms and workflows you tested.
+[Read the build instructions](README.md#build-from-source).
