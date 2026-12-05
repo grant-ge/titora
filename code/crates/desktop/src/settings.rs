@@ -1,7 +1,7 @@
-pub use docone_core::preferences::{Appearance, Settings, Typeface};
 use gpui::{App, Global, Hsla, SharedString, Window};
 use gpui_component::{Colorize, Theme, ThemeConfig, ThemeMode};
 use std::rc::Rc;
+pub use titora_core::preferences::{Appearance, Settings, Typeface};
 
 pub fn install_themes(cx: &mut App) {
     let [mut light, mut dark]: [ThemeConfig; 2] =
@@ -54,4 +54,11 @@ impl Global for UiSize {}
 
 pub fn control_size(cx: &App) -> f32 {
     f32::from(cx.global::<UiSize>().0)
+}
+
+pub fn apply_language(language: titora_core::preferences::Language, cx: &mut App) {
+    let english = language == titora_core::preferences::Language::English;
+    titora_core::i18n::set_language(language);
+    gpui_component::set_locale(if english { "en" } else { "zh-CN" });
+    crate::install_menus(cx);
 }

@@ -44,10 +44,15 @@ impl GroupsCheck {
             if let Some(deadline) = self.click_deadline {
                 // AppKit and Win32 queue the physical click independently of GPUI frame callbacks.
                 let ws = view.read(c);
-                let arrived = ws
-                    .active
-                    .and_then(|i| ws.tabs[i].grid.as_ref())
-                    .is_some_and(|grid| grid.selected.as_deref() == Some("B2"));
+                let arrived = if self.step == 1 {
+                    ws.show_delivery
+                        && ws.edit_groups.is_some()
+                        && w.is_action_available(&crate::FindWord, c)
+                } else {
+                    ws.active
+                        .and_then(|i| ws.tabs[i].grid.as_ref())
+                        .is_some_and(|grid| grid.selected.as_deref() == Some("B2"))
+                };
                 if !arrived && std::time::Instant::now() < deadline {
                     self.run(view, w);
                     return;
@@ -56,7 +61,7 @@ impl GroupsCheck {
             }
             match self.advance(&view, w, c) {
                 Ok(false) => {
-                    if self.step == 3 && !self.reopen {
+                    if matches!(self.step, 0 | 3) && !self.reopen {
                         self.click_deadline =
                             Some(std::time::Instant::now() + Duration::from_secs(1));
                     }
@@ -121,10 +126,20 @@ impl GroupsCheck {
             return Ok(true);
         }
         match self.step {
-            0 => key("secondary-alt-2", w, c),
+            0 => {
+                super::composition_check::native_click(
+                    point(w.viewport_size().width - px(25.), px(20.)),
+                    false,
+                    w,
+                )?;
+                key("secondary-alt-2", w, c);
+            }
             1 => {
-                if !group_is(false) {
+                if !ws.show_delivery || !group_is(false) {
                     return Err(io::Error::other("打开双栏后合同位置错误"));
+                }
+                if !w.is_action_available(&crate::FindWord, c) {
+                    return Err(io::Error::other("合同缺少正文查找命令"));
                 }
                 view.update(c, |s, c| s.edit_paragraph(word, 1, w, c));
             }
@@ -170,6 +185,10 @@ impl GroupsCheck {
                 }
             }
             5 => {
+                if !ws.show_delivery || w.is_action_available(&crate::FindWord, c) {
+                    return Err(io::Error::other("切换报价后交付面板或系统菜单状态错误"));
+                }
+                let ws = view.read(c);
                 ws.tabs[sheet]
                     .editor
                     .clone()

@@ -1,6 +1,6 @@
-use docone_core::{Document, DraftStore, SavedTab, Session, Tree};
 use std::fs;
 use tempfile::tempdir;
+use titora_core::{Document, DraftStore, SavedTab, Session, Tree};
 
 #[test]
 fn restart_merges_clean_files_and_drafts_without_overwriting_external_edits() {
@@ -210,7 +210,7 @@ fn shared_source_session_keeps_one_draft_and_two_byte_selections() {
     let drafts = DraftStore::new(root.join("drafts")).unwrap();
     let text = "新合同📄";
     let id = drafts.checkpoint(None, &doc, text).unwrap();
-    let mark = |anchor, caret| docone_core::TextBookmark {
+    let mark = |anchor, caret| titora_core::TextBookmark {
         paragraph: None,
         bytes: text.len(),
         anchor,

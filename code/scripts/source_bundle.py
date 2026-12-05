@@ -1,4 +1,4 @@
-"""Create a portable source snapshot for native DocOne installer acceptance."""
+"""Create a portable source snapshot for native Titora installer acceptance."""
 import argparse
 import hashlib
 import os

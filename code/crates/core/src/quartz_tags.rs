@@ -19,7 +19,12 @@ pub(crate) fn index(
     tagged: bool,
     check: &dyn Fn() -> io::Result<()>,
 ) -> io::Result<()> {
-    let invalid = || io::Error::new(io::ErrorKind::InvalidData, "无法建立排印文字标记索引");
+    let invalid = || {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            crate::i18n::tr("无法建立排印文字标记索引"),
+        )
+    };
     let mut pdf = Objects::open(file)?;
     let cancelled = || check().is_err();
     for (id, font) in crate::quartz_subset::patches(&mut pdf, &cancelled)? {

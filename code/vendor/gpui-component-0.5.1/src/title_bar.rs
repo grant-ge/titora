@@ -300,6 +300,7 @@ impl RenderOnce for TitleBar {
                 .child(
                     h_flex()
                         .id("bar")
+                        .min_w_0()
                         .window_control_area(WindowControlArea::Drag)
                         .when(window.is_fullscreen(), |this| this.pl_3())
                         .h_full()

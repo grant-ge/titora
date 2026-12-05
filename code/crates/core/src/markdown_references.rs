@@ -15,12 +15,12 @@ pub(crate) fn output_file_url(path: &Path) -> io::Result<Url> {
     let path = std::path::absolute(path)?;
     let parent = path
         .parent()
-        .ok_or_else(|| io::Error::other("缺少输出目录"))?;
+        .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少输出目录")))?;
     let name = path
         .file_name()
-        .ok_or_else(|| io::Error::other("缺少文件名"))?;
+        .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少文件名")))?;
     Url::from_file_path(parent.canonicalize()?.join(name))
-        .map_err(|_| io::Error::other("输出路径无效"))
+        .map_err(|_| io::Error::other(crate::i18n::tr("输出路径无效")))
 }
 
 /// Encode a local address relative to the delivered file when it can round-trip.
@@ -64,15 +64,19 @@ impl Document {
     ) -> io::Result<Vec<MarkdownReferenceIssue>> {
         let check = || {
             if cancelled() {
-                Err(io::Error::new(io::ErrorKind::Interrupted, "引用检查已取消"))
+                Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    crate::i18n::tr("引用检查已取消"),
+                ))
             } else {
                 Ok(())
             }
         };
         check()?;
+        self.require_markdown()?;
         let tree = Tree::parse(text)?;
-        let base =
-            Url::from_file_path(self.path()).map_err(|_| io::Error::other("Markdown 路径无效"))?;
+        let base = Url::from_file_path(self.path())
+            .map_err(|_| io::Error::other(crate::i18n::tr("Markdown 路径无效")))?;
         let mut issues = Vec::new();
         let mut headings = HashMap::new();
         let mut pending = vec![tree.root()];
@@ -94,7 +98,7 @@ impl Document {
                             if p.metadata()?.is_file() {
                                 Ok(())
                             } else {
-                                Err(io::Error::other("图片必须是普通文件"))
+                                Err(io::Error::other(crate::i18n::tr("图片必须是普通文件")))
                             }
                         })
                         .err()
@@ -109,7 +113,7 @@ impl Document {
                 }
                 let path = match url.to_file_path() {
                     Ok(p) => p,
-                    Err(()) => return Some((false, "本地路径无效".into())),
+                    Err(()) => return Some((false, crate::i18n::tr("本地路径无效").into())),
                 };
                 let internal = target.starts_with('#');
                 check_target(
@@ -152,7 +156,7 @@ fn check_target(
     if !same {
         fs::metadata(path).map_err(|err| {
             if err.kind() == io::ErrorKind::NotFound {
-                io::Error::new(err.kind(), "本地目标不存在")
+                io::Error::new(err.kind(), crate::i18n::tr("本地目标不存在"))
             } else {
                 err
             }
@@ -176,7 +180,7 @@ fn check_target(
                 Ok(current_outline())
             } else {
                 if !key.is_file() {
-                    return Err("标题目标必须是普通文件".into());
+                    return Err(crate::i18n::tr("标题目标必须是普通文件").into());
                 }
                 let disk = fs::read_to_string(&key).map_err(|e| e.to_string())?;
                 MarkdownOutline::parse(disk.strip_prefix('\u{feff}').unwrap_or(&disk))
@@ -193,6 +197,9 @@ fn check_target(
     if anchors.contains(slug.as_ref()) {
         Ok(())
     } else {
-        Err(io::Error::other(format!("找不到标题「{slug}」")))
+        Err(io::Error::other(crate::ui_format!(
+            "找不到标题「{slug}」",
+            "Heading “{slug}” not found"
+        )))
     }
 }

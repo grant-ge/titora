@@ -1,11 +1,11 @@
 use super::*;
-use docone_core::{MarkdownExportOptions, MarkdownListMode, MarkdownTableMode};
+use titora_core::{MarkdownExportOptions, MarkdownListMode, MarkdownTableMode};
 pub(super) struct Review {
     source: PathBuf,
     owner: Watcher,
     revision: u64,
     target: PathBuf,
-    plan: docone_core::PreparedMarkdown,
+    plan: titora_core::PreparedMarkdown,
     pub(super) notes: SharedString,
 }
 
@@ -17,18 +17,18 @@ impl Workspace {
         c: &Context<Self>,
     ) -> Div {
         let list = match options.lists {
-            MarkdownListMode::Preserve => "列表　保留编号",
-            MarkdownListMode::Bullets => "列表　统一圆点",
+            MarkdownListMode::Preserve => crate::tr("列表　保留编号"),
+            MarkdownListMode::Bullets => crate::tr("列表　统一圆点"),
         };
         let table = match options.tables {
-            MarkdownTableMode::Pipe => "表格　Markdown 表格",
-            MarkdownTableMode::Rows => "表格　逐行字段",
+            MarkdownTableMode::Pipe => crate::tr("表格　Markdown 表格"),
+            MarkdownTableMode::Rows => crate::tr("表格　逐行字段"),
         };
         let parent = options
             .media_parent
             .as_deref()
             .map(|p| p.display().to_string())
-            .unwrap_or_else(|| "随 Markdown 文件".into());
+            .unwrap_or_else(|| crate::tr("随 Markdown 文件").into());
         let mut row = div()
             .flex()
             .flex_wrap()
@@ -58,12 +58,12 @@ impl Workspace {
             }))
             .child(self.button(
                 "md-media",
-                format!("图片目录　{parent}"),
+                ui_format!("图片目录　{parent}", "Image folder　{parent}"),
                 c,
                 move |s, _, c| {
                     let id = s.tabs[index].editor.entity_id();
                     let response = FileDialog::new()
-                        .set_title("选择图片子目录的存放位置")
+                        .set_title(crate::tr("选择图片子目录的存放位置"))
                         .pick_folder();
                     dialogs::run(c, response, move |s, path, c| {
                         let Some(path) = path else { return };
@@ -76,28 +76,35 @@ impl Workspace {
                 },
             ));
         if options.media_parent.is_some() {
-            row = row.child(
-                self.button("md-media-reset", "随文件存放", c, move |s, _, c| {
+            row = row.child(self.button(
+                "md-media-reset",
+                crate::tr("随文件存放"),
+                c,
+                move |s, _, c| {
                     if let Some(o) = &mut s.tabs[index].markdown_export {
                         o.media_parent = None;
                         c.notify();
                     }
-                }),
-            );
+                },
+            ));
         }
         if self.document_export_cancel.is_none() {
-            row = row.child(
-                self.button("md-export-save", "导出 .md…", c, move |s, _, c| {
-                    s.start_markdown_export(index, c)
-                }),
-            );
+            row = row.child(self.button(
+                "md-export-save",
+                crate::tr("导出 .md…"),
+                c,
+                move |s, _, c| s.start_markdown_export(index, c),
+            ));
         }
-        row.child(
-            self.button("md-export-close", "返回编辑", c, move |s, _, c| {
+        row.child(self.button(
+            "md-export-close",
+            crate::tr("返回编辑"),
+            c,
+            move |s, _, c| {
                 s.tabs[index].markdown_export = None;
                 c.notify();
-            }),
-        )
+            },
+        ))
     }
     fn start_markdown_export(&mut self, index: usize, c: &mut Context<Self>) {
         if self.document_export_cancel.is_some() {
@@ -106,7 +113,7 @@ impl Workspace {
         let target = self.tabs[index].doc.path().with_extension("md");
         let id = self.tabs[index].editor.entity_id();
         let response = FileDialog::new()
-            .set_title("导出 Markdown")
+            .set_title(crate::tr("导出 Markdown"))
             .add_filter("Markdown", &["md"])
             .set_directory(target.parent().unwrap_or(Path::new(".")))
             .set_file_name(name(&target))
@@ -129,7 +136,10 @@ impl Workspace {
         }
         let tab = &mut self.tabs[index];
         if let Err(err) = tab.sync_editor(c) {
-            self.status = format!("无法读取当前编辑内容：{err}");
+            self.status = ui_format!(
+                "无法读取当前编辑内容：{err}",
+                "Could not read current edits: {err}"
+            );
             c.notify();
             return;
         }
@@ -150,7 +160,7 @@ impl Workspace {
         let options = tab.markdown_export.clone().unwrap_or_default();
         let token = Arc::new(AtomicBool::new(false));
         self.document_export_cancel = Some(token.clone());
-        self.status = "正在转换 Word 正文和图片…".into();
+        self.status = crate::tr("正在转换 Word 正文和图片…").into();
         c.notify();
         let check = token.clone();
         let task = c.background_executor().spawn(async move {
@@ -182,7 +192,7 @@ impl Workspace {
                         plan,
                         notes: notes.into(),
                     });
-                    s.status = "请核对 Word 转 Markdown 的格式差异".into();
+                    s.status = crate::tr("请核对 Word 转 Markdown 的格式差异").into();
                 } else {
                     s.publish_word_markdown(plan, path, token, c);
                 }
@@ -194,7 +204,7 @@ impl Workspace {
 
     fn publish_word_markdown(
         &mut self,
-        plan: docone_core::PreparedMarkdown,
+        plan: titora_core::PreparedMarkdown,
         path: PathBuf,
         token: Arc<AtomicBool>,
         c: &mut Context<Self>,
@@ -223,15 +233,15 @@ impl Workspace {
                 .any(|t| Arc::ptr_eq(&t.watch, &review.owner) && t.local_edits == review.revision)
         {
             self.document_export_cancel = None;
-            self.status = "原文版本或标签已改变，请重新导出并核对格式差异".into();
+            self.status = crate::tr("原文版本或标签已改变，请重新导出并核对格式差异").into();
         } else if accept {
             if let Some(token) = self.document_export_cancel.clone() {
-                self.status = "正在写入 Markdown 及附件…".into();
+                self.status = crate::tr("正在写入 Markdown 及附件…").into();
                 self.publish_word_markdown(review.plan, review.target, token, c);
             }
         } else {
             self.document_export_cancel = None;
-            self.status = "已取消 Markdown 导出".into();
+            self.status = crate::tr("已取消 Markdown 导出").into();
         }
         c.notify();
     }
@@ -242,29 +252,40 @@ impl Workspace {
             .flex_wrap()
             .items_center()
             .gap_2()
-            .child(format!(
+            .child(ui_format!(
                 "导出前检查 · {} → {}",
+                "Export review · {} → {}",
                 name(&review.source),
                 name(&review.target)
             ))
             .child(div().flex_1())
             .child(
-                self.keyboard_button("word-markdown-back", "返回编辑", c, |s, w, c| {
-                    s.answer_word_markdown(false, c);
-                    s.focus_document(w, c);
-                })
+                self.keyboard_button(
+                    "word-markdown-back",
+                    crate::tr("返回编辑"),
+                    c,
+                    |s, w, c| {
+                        s.answer_word_markdown(false, c);
+                        s.focus_document(w, c);
+                    },
+                )
                 .tab_index(0),
             )
             .child(
-                self.keyboard_button("word-markdown-accept", "继续导出", c, |s, w, c| {
-                    s.answer_word_markdown(true, c);
-                    s.focus_document(w, c);
-                })
+                self.keyboard_button(
+                    "word-markdown-accept",
+                    crate::tr("继续导出"),
+                    c,
+                    |s, w, c| {
+                        s.answer_word_markdown(true, c);
+                        s.focus_document(w, c);
+                    },
+                )
                 .tab_index(0),
             );
         div()
             .tab_group()
-            .key_context("DocOneReference")
+            .key_context("TitoraReference")
             .flex()
             .flex_col()
             .gap_1()

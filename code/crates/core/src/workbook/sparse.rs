@@ -193,7 +193,8 @@ pub(super) fn write_cells<'a>(
                 let parent = path.last().map(Vec::as_slice);
                 match (parent, tag) {
                     (Some(b"worksheet"), b"dimension") if grows_extent && path.len() == 1 => {
-                        let bounds = attr(&e, b"ref")?.ok_or_else(|| invalid("缺少已用范围"))?;
+                        let bounds = attr(&e, b"ref")?
+                            .ok_or_else(|| invalid(crate::i18n::tr("缺少已用范围")))?;
                         let (from, to) = bounds.split_once(':').unwrap_or((&bounds, &bounds));
                         for point in [from, to]
                             .into_iter()
@@ -223,7 +224,7 @@ pub(super) fn write_cells<'a>(
                             .transpose()?
                             .unwrap_or(previous_row + 1);
                         if n <= previous_row || n > Workbook::MAX_ROWS {
-                            return Err(invalid("工作表行顺序无效"));
+                            return Err(invalid(crate::i18n::tr("工作表行顺序无效")));
                         }
                         previous_row = n;
                         previous_col = 0;
@@ -246,11 +247,13 @@ pub(super) fn write_cells<'a>(
                         }
                     }
                     (Some(b"row"), b"c") if path.len() == 3 && path[1] == b"sheetData" => {
-                        let addr =
-                            address(&attr(&e, b"r")?.ok_or_else(|| invalid("缺少单元格坐标"))?)?;
+                        let addr = address(
+                            &attr(&e, b"r")?
+                                .ok_or_else(|| invalid(crate::i18n::tr("缺少单元格坐标")))?,
+                        )?;
                         let (col, row) = formula::coordinates(&addr);
                         if row != previous_row || col <= previous_col {
-                            return Err(invalid("单元格顺序无效"));
+                            return Err(invalid(crate::i18n::tr("单元格顺序无效")));
                         }
                         previous_col = col;
                         cells_before(&mut out, &mut row_cells, col, &row_prefix);
@@ -259,7 +262,7 @@ pub(super) fn write_cells<'a>(
                             let original = sheet
                                 .cells
                                 .get(&addr)
-                                .ok_or_else(|| invalid("找不到原单元格"))?;
+                                .ok_or_else(|| invalid(crate::i18n::tr("找不到原单元格")))?;
                             let kind = matches!(edit.value, Edit::Text { .. })
                                 .then_some(("t", "inlineStr"));
                             if replace_values {
@@ -343,7 +346,7 @@ pub(super) fn write_cells<'a>(
         }
     }
     if !rows.is_empty() {
-        return Err(invalid("缺少工作表数据区域"));
+        return Err(invalid(crate::i18n::tr("缺少工作表数据区域")));
     }
     Ok(Some(out))
 }
@@ -374,7 +377,7 @@ fn copy_cell_remainder(
                 out.push_str(&xml[start..reader.buffer_position() as usize]);
                 return Ok(());
             }
-            Event::Eof => return Err(invalid("缺少单元格结束标签")),
+            Event::Eof => return Err(invalid(crate::i18n::tr("缺少单元格结束标签"))),
             _ => {}
         }
         out.push_str(&xml[start..reader.buffer_position() as usize]);

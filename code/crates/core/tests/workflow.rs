@@ -1,6 +1,6 @@
-use docone_core::{Document, DraftStore, Tree};
 use std::fs;
 use tempfile::tempdir;
+use titora_core::{Document, DraftStore, Tree};
 
 #[test]
 fn tree_to_editor_to_disk_preserves_chinese_bom_and_windows_newlines() {

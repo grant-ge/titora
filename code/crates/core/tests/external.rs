@@ -1,4 +1,3 @@
-use docone_core::{DiskContent, Document, DraftStore, FileIndex, Tree, WorkspaceFile};
 use std::{
     fs,
     path::Path,
@@ -7,6 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tempfile::tempdir;
+use titora_core::{DiskContent, Document, DraftStore, FileIndex, Tree, WorkspaceFile};
 fn eventually(mut test: impl FnMut() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(8);
     while !test() {
@@ -177,7 +177,7 @@ fn another_process_edits_moves_and_deletes_an_open_document() {
 #[cfg(target_os = "macos")]
 #[test]
 fn office_edits_and_pdf_page_order_follow_renames_through_save_and_reopen() {
-    use docone_core::CellValue;
+    use titora_core::CellValue;
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
     fs::create_dir(dir.join("归档")).unwrap();

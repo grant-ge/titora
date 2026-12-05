@@ -34,7 +34,7 @@ fn check(cancelled: &impl Fn() -> bool) -> io::Result<()> {
     if cancelled() {
         Err(io::Error::new(
             io::ErrorKind::Interrupted,
-            "PDF 文字读取已取消",
+            crate::i18n::tr("PDF 文字读取已取消"),
         ))
     } else {
         Ok(())
@@ -202,7 +202,9 @@ impl Scopes {
                 && unsafe { FPDFPageObjMark_RemoveParam(object, mark, c"ActualText".as_ptr()) } == 0
                 && replacement(mark).is_some()
             {
-                return Err(io::Error::other("无法读取替代文字对应的字形"));
+                return Err(io::Error::other(crate::i18n::tr(
+                    "无法读取替代文字对应的字形",
+                )));
             }
         }
         Ok(())
@@ -271,7 +273,9 @@ impl TextDocument {
                 if unsafe { FPDF_ImportPagesByIndex(copy.raw(), self.raw.as_ptr(), &index, 1, 0) }
                     == 0
                 {
-                    return Err(io::Error::other("无法创建用于文字读取的页面副本"));
+                    return Err(io::Error::other(crate::i18n::tr(
+                        "无法创建用于文字读取的页面副本",
+                    )));
                 }
                 let page = Handle::new(unsafe { FPDF_LoadPage(copy.raw(), 0) }, FPDF_ClosePage)?;
                 let scopes = Scopes::collect(page.raw(), &mut labels, cancelled)?;
@@ -326,7 +330,7 @@ pub(super) fn bounded(
     }
     let count = unsafe { FPDFText_CountChars(text) };
     if count < 0 {
-        return Err(io::Error::other("无法读取页面字符"));
+        return Err(io::Error::other(crate::i18n::tr("无法读取页面字符")));
     }
     let repairs = combined(text, count, semantic, cancelled)?;
     let whitespace = |u: u16| char::from_u32(u.into()).is_some_and(char::is_whitespace);

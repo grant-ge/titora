@@ -1,8 +1,8 @@
-use docone_core::{
+use std::{cell::Cell, collections::BTreeMap, fs, io, path::PathBuf};
+use titora_core::{
     Workbook, WorkspaceFile,
     folder_search::{Location, SearchDocument, search},
 };
-use std::{cell::Cell, collections::BTreeMap, fs, io, path::PathBuf};
 
 #[test]
 fn normalizes_offsets_skips_unreadable_files_and_limits_by_location() -> io::Result<()> {
@@ -22,7 +22,7 @@ fn normalizes_offsets_skips_unreadable_files_and_limits_by_location() -> io::Res
     let found = search(root, &files, &mut docs, "原价", 2, || false)?;
     assert_eq!(
         (found.skipped, found.truncated, found.hits.len()),
-        (2, false, 2)
+        (2, true, 2)
     );
     let needle = "标题\n😀".len();
     assert_eq!(
@@ -102,7 +102,7 @@ fn pdf_search_uses_saved_page_identity_across_moves() -> io::Result<()> {
     let root = tmp.path().canonicalize()?;
     let path = root.join("附件.pdf");
     fs::write(&path, include_bytes!("fixtures/page-review.pdf"))?;
-    let mut pdf = docone_core::PdfDocument::open(&path)?;
+    let mut pdf = titora_core::PdfDocument::open(&path)?;
     let found = search(
         &root,
         &["附件.pdf".into()],
@@ -165,12 +165,12 @@ fn cancelled_sheet_scan_can_retry_and_find_values_past_the_first_batch() -> io::
 
 #[test]
 fn a_parked_query_can_resume_or_cancel_without_losing_its_file_or_prior_hits() -> io::Result<()> {
-    use docone_core::folder_search::{SearchControl, search_controlled};
     use std::{
         sync::Arc,
         thread,
         time::{Duration, Instant},
     };
+    use titora_core::folder_search::{SearchControl, search_controlled};
 
     let work = tempfile::tempdir()?;
     let root = work.path().canonicalize()?;
@@ -261,7 +261,7 @@ fn checks_inside_long_markdown_lines_and_decodes_split_utf8() -> io::Result<()> 
 
 #[test]
 fn markdown_filter_checks_current_file_version_and_prefers_unsaved_edits() -> io::Result<()> {
-    use docone_core::{FileIndex, folder_search::search_controlled};
+    use titora_core::{FileIndex, folder_search::search_controlled};
     let tmp = tempfile::tempdir()?;
     let root = tmp.path().canonicalize()?;
     let path = root.join("报价.md");
@@ -313,7 +313,7 @@ fn markdown_filter_checks_current_file_version_and_prefers_unsaved_edits() -> io
 #[test]
 fn invalid_markdown_never_populates_cache_and_normalized_hits_keep_exact_offsets() -> io::Result<()>
 {
-    use docone_core::{FileIndex, folder_search::search_controlled};
+    use titora_core::{FileIndex, folder_search::search_controlled};
     let tmp = tempfile::tempdir()?;
     let root = tmp.path();
     fs::write(root.join("合同.md"), "\u{feff}审批\r\n😀合同\r\n")?;
@@ -334,7 +334,7 @@ fn invalid_markdown_never_populates_cache_and_normalized_hits_keep_exact_offsets
             (result.skipped, result.truncated),
             (plain.skipped, plain.truncated)
         );
-        let coords = |r: docone_core::folder_search::Matches| {
+        let coords = |r: titora_core::folder_search::Matches| {
             r.hits
                 .into_iter()
                 .map(|h| (h.relative, h.location, h.snippet))

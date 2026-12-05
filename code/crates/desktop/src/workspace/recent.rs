@@ -102,12 +102,19 @@ impl RecentPanel {
                 match fs::metadata(path) {
                     Ok(m) if m.is_file() => c.emit(Command::Open(path.clone())),
                     Ok(_) => {
-                        self.message = Some("原位置已不是文件，可另选文件或移除这条记录。".into())
+                        self.message =
+                            Some(crate::tr("原位置已不是文件，可另选文件或移除这条记录。").into())
                     }
                     Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                        self.message = Some("原文件已移动或删除，可另选文件或移除这条记录。".into())
+                        self.message =
+                            Some(crate::tr("原文件已移动或删除，可另选文件或移除这条记录。").into())
                     }
-                    Err(e) => self.message = Some(format!("暂时无法打开文件 · {e}")),
+                    Err(e) => {
+                        self.message = Some(ui_format!(
+                            "暂时无法打开文件 · {e}",
+                            "Cannot open file · {e}"
+                        ))
+                    }
                 }
             }
             Control::Close => c.emit(Command::Close),
@@ -154,7 +161,7 @@ impl Render for RecentPanel {
         let controls = self.controls();
         let mut panel = div()
             .id("recent-panel")
-            .key_context("DocOneRecent")
+            .key_context("TitoraRecent")
             .on_action(c.listener(|s, _: &crate::NextFindField, _, c| {
                 s.move_cursor(false);
                 c.notify();
@@ -179,9 +186,9 @@ impl Render for RecentPanel {
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_size(px(size + 2.))
                     .child(if self.startup_drafts.is_some() {
-                        "选择要打开的文档"
+                        crate::tr("选择要打开的文档")
                     } else {
-                        "最近打开"
+                        crate::tr("最近打开")
                     }),
             )
             .on_key_down(c.listener(|s, e: &KeyDownEvent, w, c| {
@@ -214,22 +221,26 @@ impl Render for RecentPanel {
             }));
         if let Some(count) = self.startup_drafts.filter(|n| *n > 0) {
             let label = if self.interrupted {
-                "上次意外退出"
+                crate::tr("上次意外退出")
             } else {
-                "上次编辑"
+                crate::tr("上次编辑")
             };
-            panel = panel.child(format!("{label}留下 {count} 份恢复草稿，可逐份查看。"));
+            panel = panel.child(ui_format!(
+                "{label}留下 {count} 份恢复草稿，可逐份查看。",
+                "{label}: {count} recovery drafts available for review."
+            ));
         }
         if self.confirm {
-            panel = panel.child(format!(
+            panel = panel.child(ui_format!(
                 "清除全部 {} 条打开记录？原件和恢复草稿将保留。",
+                "Clear all {} recent entries? Originals and recovery drafts will be kept.",
                 self.paths.len()
             ));
         } else if self.paths.is_empty() {
             panel = panel.child(
                 div()
                     .text_color(c.theme().muted_foreground)
-                    .child("还没有最近打开的文档"),
+                    .child(crate::tr("还没有最近打开的文档")),
             );
         }
         let mut list = div()
@@ -278,7 +289,7 @@ impl Render for RecentPanel {
                     .hover(|row| row.bg(c.theme().accent))
                     .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default())
                     .on_click(c.listener(move |_, _, _, c| c.emit(Command::Forget(path.clone()))))
-                    .child("移除");
+                    .child(crate::tr("移除"));
                 list = list.child(
                     div()
                         .flex()
@@ -288,14 +299,14 @@ impl Render for RecentPanel {
                 );
             } else {
                 let label = match control {
-                    Control::Browse => "浏览文件…",
-                    Control::Recover => "查看恢复草稿…",
-                    Control::Forget => "移除所选记录",
-                    Control::ReviewClear => "清除记录…",
-                    Control::Clear => "确认清除",
-                    Control::CancelClear => "取消",
-                    Control::Close if self.startup_drafts.is_some() => "恢复上次工作区",
-                    Control::Close => "关闭",
+                    Control::Browse => crate::tr("浏览文件…"),
+                    Control::Recover => crate::tr("查看恢复草稿…"),
+                    Control::Forget => crate::tr("移除所选记录"),
+                    Control::ReviewClear => crate::tr("清除记录…"),
+                    Control::Clear => crate::tr("确认清除"),
+                    Control::CancelClear => crate::tr("取消"),
+                    Control::Close if self.startup_drafts.is_some() => crate::tr("恢复上次工作区"),
+                    Control::Close => crate::tr("关闭"),
                     Control::File(_) => unreachable!(),
                 };
                 footer = footer.child(item.child(label));
@@ -313,7 +324,12 @@ impl Render for RecentPanel {
 impl Workspace {
     fn refresh_recent(&mut self, result: io::Result<()>, c: &mut Context<Self>) {
         self.local_data.refresh();
-        let error = result.err().map(|e| format!("最近打开记录保存失败 · {e}"));
+        let error = result.err().map(|e| {
+            ui_format!(
+                "最近打开记录保存失败 · {e}",
+                "Could not save recent files · {e}"
+            )
+        });
         if let Some(message) = &error {
             self.status = message.clone();
         }
@@ -382,12 +398,7 @@ impl Workspace {
                     s.show_recovery(w, c);
                 }
                 Command::Browse => {
-                    let response = FileDialog::new()
-                        .add_filter(
-                            "titora 文档",
-                            &["md", "markdown", "mdown", "docx", "xlsx", "pdf"],
-                        )
-                        .pick_file();
+                    let response = document_dialog().pick_file();
                     dialogs::run_in(w, c, response, |s, path, w, c| {
                         if let Some(path) = path {
                             s.open_files(&[path.path().into()], w, c);

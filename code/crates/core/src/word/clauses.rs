@@ -172,22 +172,22 @@ enum Change {
 impl Change {
     fn info(&self) -> (usize, &'static str) {
         match self {
-            Self::Text(s) => (s.index, "段落文字"),
-            Self::Picture(s) => (s.paragraph, "替换图片"),
+            Self::Text(s) => (s.index, crate::i18n::tr("段落文字")),
+            Self::Picture(s) => (s.paragraph, crate::i18n::tr("替换图片")),
             Self::Paragraph(s) => (
                 s.index,
                 if s.deletion {
-                    "删除条款"
+                    crate::i18n::tr("删除段落")
                 } else {
-                    "插入条款"
+                    crate::i18n::tr("插入段落")
                 },
             ),
             Self::Row(s) => (
                 s.index,
                 if s.deletion {
-                    "删除表格行"
+                    crate::i18n::tr("删除表格行")
                 } else {
-                    "插入表格行"
+                    crate::i18n::tr("插入表格行")
                 },
             ),
         }
@@ -282,9 +282,9 @@ impl WordDocument {
     }
     pub fn insert_clause_after(&mut self, anchor: usize) -> io::Result<usize> {
         if !self.can_insert_clause_after(anchor) {
-            return Err(invalid(
-                "请选择可编辑的普通正文段落。表格、受保护段落和分节符段落暂不支持插入条款",
-            ));
+            return Err(invalid(crate::i18n::tr(
+                "请选择可编辑的普通正文段落。表格、受保护段落和分节符段落暂不支持插入段落",
+            )));
         }
         let p = &self.paragraphs[anchor];
         self.commit_clause(Splice {
@@ -306,9 +306,9 @@ impl WordDocument {
 
     pub fn delete_clause(&mut self, index: usize) -> io::Result<usize> {
         if !self.can_delete_clause(index) {
-            return Err(invalid(
-                "请选择普通正文条款。表格、修订、书签端点、图片和分节符段落暂不支持整段删除",
-            ));
+            return Err(invalid(crate::i18n::tr(
+                "请选择普通正文段落。表格、修订、书签端点、图片和分节符段落暂不支持整段删除",
+            )));
         }
         let p = &self.paragraphs[index];
         // Leave a writable body when the remaining content consists only of
@@ -371,7 +371,9 @@ impl WordDocument {
                 if self.edits.get(&s.index) != s.expected.as_ref()
                     || !self.paragraphs.get(s.index).is_some_and(|p| p.editable())
                 {
-                    return Err(invalid("此段文字已更改，无法重放之前的输入"));
+                    return Err(invalid(crate::i18n::tr(
+                        "此段文字已更改，无法重放之前的输入",
+                    )));
                 }
                 if let Some(edit) = &s.restore {
                     self.edits.insert(s.index, edit.clone());
@@ -450,7 +452,7 @@ impl WordDocument {
             self.paragraphs
                 .get(i)
                 .filter(|p| p.span.start == s.offset)
-                .ok_or_else(|| invalid("条款位置已变化"))?
+                .ok_or_else(|| invalid(crate::i18n::tr("段落位置已变化")))?
                 .span
                 .clone()
         } else {
@@ -562,12 +564,12 @@ impl WordDocument {
         mut slots: BTreeMap<usize, ClauseSlot>,
     ) -> io::Result<()> {
         if !legacy.is_empty() && !slots.is_empty() {
-            return Err(invalid("草稿条款结构重复"));
+            return Err(invalid(crate::i18n::tr("草稿段落结构重复")));
         }
         for (prior, at) in legacy.into_iter().enumerate() {
             let i = at
                 .checked_sub(prior + 1)
-                .ok_or_else(|| invalid("草稿中的新增条款位置无效"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr("草稿中的新增段落位置无效")))?;
             slots.entry(i).or_default().blanks.push(false);
         }
         if slots.is_empty() {
@@ -586,7 +588,7 @@ impl WordDocument {
                 if slot.removed && !self.can_delete_clause(i)
                     || !slot.blanks.is_empty() && !self.can_insert_clause_after(i)
                 {
-                    return Err(invalid("草稿包含无法安全修改的段落"));
+                    return Err(invalid(crate::i18n::tr("草稿包含无法安全修改的段落")));
                 }
                 xml.push_str(&self.xml[copied..p.span.start]);
                 if !slot.removed {
@@ -607,7 +609,7 @@ impl WordDocument {
             }
         }
         if origins.is_empty() || restored != slots.len() {
-            return Err(invalid("草稿段落位置无效"));
+            return Err(invalid(crate::i18n::tr("草稿段落位置无效")));
         }
         xml.push_str(&self.xml[copied..]);
         self.replace_clause_body(xml)?;

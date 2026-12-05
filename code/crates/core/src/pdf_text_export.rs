@@ -32,8 +32,9 @@ impl PreparedPdfText {
             }
             ranges.push(page_span(first, last));
         }
-        Some(format!(
+        Some(crate::ui_format!(
             "第 {} 页没有可提取文字。TXT 将保留这些页的分页位置。",
+            "Pages {} contain no extractable text. The TXT file will keep their page breaks.",
             ranges.join("、")
         ))
     }
@@ -62,7 +63,10 @@ pub(crate) fn prepare(
 ) -> io::Result<PreparedPdfText> {
     let check = || {
         if cancelled() {
-            Err(io::Error::new(io::ErrorKind::Interrupted, "文字提取已取消"))
+            Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                crate::i18n::tr("文字提取已取消"),
+            ))
         } else {
             Ok(())
         }
@@ -71,22 +75,22 @@ pub(crate) fn prepare(
     if !copyable {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "PDF 限制文字复制",
+            crate::i18n::tr("PDF 限制文字复制"),
         ));
     }
     if pages.is_empty() || *pages.start() == 0 || *pages.end() > count {
-        return Err(io::Error::other("无效的导出页码范围"));
+        return Err(io::Error::other(crate::i18n::tr("无效的导出页码范围")));
     }
     if !path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("txt"))
     {
-        return Err(io::Error::other("请使用 .txt 扩展名"));
+        return Err(io::Error::other(crate::i18n::tr("请使用 .txt 扩展名")));
     }
     let path = std::path::absolute(path)?;
     let mut out = NamedTempFile::new_in(
         path.parent()
-            .ok_or_else(|| io::Error::other("缺少输出目录"))?,
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少输出目录")))?,
     )?;
     let (first, total) = (*pages.start(), pages.clone().count());
     let last = *pages.end();
@@ -104,8 +108,9 @@ pub(crate) fn prepare(
     }
     check()?;
     if missing.len() == total {
-        return Err(io::Error::other(format!(
+        return Err(io::Error::other(crate::ui_format!(
             "第 {} 页没有可提取文字，无法生成 TXT。",
+            "Pages {} contain no extractable text. Cannot generate TXT.",
             page_span(first, last)
         )));
     }

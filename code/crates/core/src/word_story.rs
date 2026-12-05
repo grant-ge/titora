@@ -51,7 +51,7 @@ impl SectionStories {
             }
             b"pgNumType" => {
                 if val(b"fmt")?.is_some_and(|s| s != "decimal") || val(b"chapStyle")?.is_some() {
-                    return Err(invalid("暂不支持该分节页码格式"));
+                    return Err(invalid(crate::i18n::tr("暂不支持该分节页码格式")));
                 }
                 self.start = val(b"start")?
                     .map(|s| s.parse::<u32>().map(|n| n as usize).map_err(invalid))
@@ -67,7 +67,7 @@ impl SectionStories {
                     Some("default") => Variant::Default,
                     Some("first") => Variant::First,
                     Some("even") => Variant::Even,
-                    _ => return Err(invalid("页眉页脚类型无效")),
+                    _ => return Err(invalid(crate::i18n::tr("页眉页脚类型无效"))),
                 };
                 for a in el.attributes() {
                     let a = a.map_err(invalid)?;
@@ -83,12 +83,12 @@ impl SectionStories {
                             )
                             .is_some()
                         {
-                            return Err(invalid("页眉页脚重复引用"));
+                            return Err(invalid(crate::i18n::tr("页眉页脚重复引用")));
                         }
                         return Ok(());
                     }
                 }
-                return Err(invalid("页眉页脚缺少关系标识"));
+                return Err(invalid(crate::i18n::tr("页眉页脚缺少关系标识")));
             }
             _ => {}
         }
@@ -155,20 +155,26 @@ impl Value {
             .map(str::to_ascii_uppercase)
             .collect();
         let Some((name, rest)) = words.split_first() else {
-            return Err(invalid("空页码域"));
+            return Err(invalid(crate::i18n::tr("空页码域")));
         };
         if rest.chunks(2).any(|s| {
             s.len() != 2
                 || s[0] != "\\*"
                 || !matches!(s[1].as_str(), "MERGEFORMAT" | "ARABIC" | "CHARFORMAT")
         }) {
-            return Err(invalid(format!("暂不支持页眉页脚域指令：{code}")));
+            return Err(invalid(crate::ui_format!(
+                "暂不支持页眉页脚域指令：{code}",
+                "Unsupported header or footer field instruction: {code}"
+            )));
         }
         match name.as_str() {
             "PAGE" => Ok(Self::Page),
             "NUMPAGES" => Ok(Self::Total),
             "SECTIONPAGES" => Ok(Self::SectionTotal),
-            _ => Err(invalid(format!("暂不支持页眉页脚中的 {name} 域"))),
+            _ => Err(invalid(crate::ui_format!(
+                "暂不支持页眉页脚中的 {name} 域",
+                "Unsupported {name} field in header or footer"
+            ))),
         }
     }
 }
@@ -255,13 +261,13 @@ pub(crate) fn parse(kind: &str, bytes: &[u8]) -> io::Result<Vec<StoryParagraph>>
                 let attr = |k: &[u8]| attribute(&r, &e, k);
                 if stack.is_empty() {
                     if root || tag != if kind == "header" { b"hdr" } else { b"ftr" } {
-                        return Err(invalid("页眉页脚部件类型无效"));
+                        return Err(invalid(crate::i18n::tr("页眉页脚部件类型无效")));
                     }
                     root = true;
                 } else if stack.iter().any(|s| s == b"sdtPr") {
                 } else if tag == b"p" {
                     if p.is_some() {
-                        return Err(invalid("嵌套的页眉段落"));
+                        return Err(invalid(crate::i18n::tr("嵌套的页眉段落")));
                     }
                     p = Some(StoryParagraph::default());
                 } else if matches!(
@@ -279,7 +285,9 @@ pub(crate) fn parse(kind: &str, bytes: &[u8]) -> io::Result<Vec<StoryParagraph>>
                         | b"ptab"
                         | b"vanish"
                 ) {
-                    return Err(invalid("页眉页脚含暂不支持的表格、图形或格式"));
+                    return Err(invalid(crate::i18n::tr(
+                        "页眉页脚含暂不支持的表格、图形或格式",
+                    )));
                 } else if let Some(para) = &mut p {
                     if parent == Some(b"rPr") {
                         run.font.property(tag, &attr)?;
@@ -324,7 +332,11 @@ pub(crate) fn parse(kind: &str, bytes: &[u8]) -> io::Result<Vec<StoryParagraph>>
                                             f.cache_style.unwrap_or(f.style),
                                         ));
                                     }
-                                    _ => return Err(invalid("页眉页脚域嵌套或不完整")),
+                                    _ => {
+                                        return Err(invalid(crate::i18n::tr(
+                                            "页眉页脚域嵌套或不完整",
+                                        )));
+                                    }
                                 }
                             }
                             b"t" | b"instrText" | b"tab" | b"br" | b"cr" => {
@@ -343,7 +355,7 @@ pub(crate) fn parse(kind: &str, bytes: &[u8]) -> io::Result<Vec<StoryParagraph>>
                                         f.cache_style.get_or_insert_with(|| run.clone());
                                     }
                                 } else if tag == b"instrText" {
-                                    return Err(invalid("孤立的页码域指令"));
+                                    return Err(invalid(crate::i18n::tr("孤立的页码域指令")));
                                 } else {
                                     para.parts.push((Value::Text(text), run.clone()));
                                 }
@@ -362,16 +374,18 @@ pub(crate) fn parse(kind: &str, bytes: &[u8]) -> io::Result<Vec<StoryParagraph>>
                 close(tag, &mut p, &mut field, &mut out)?;
             }
             Event::End(_) => {
-                let tag = stack.pop().ok_or_else(|| invalid("页眉页脚 XML 不完整"))?;
+                let tag = stack
+                    .pop()
+                    .ok_or_else(|| invalid(crate::i18n::tr("页眉页脚 XML 不完整")))?;
                 close(&tag, &mut p, &mut field, &mut out)?;
             }
-            Event::DocType(_) => return Err(invalid("页眉页脚包含 DTD")),
+            Event::DocType(_) => return Err(invalid(crate::i18n::tr("页眉页脚包含 DTD"))),
             Event::Eof => break,
             _ => {}
         }
     }
     if !root || !stack.is_empty() {
-        return Err(invalid("页眉页脚 XML 不完整"));
+        return Err(invalid(crate::i18n::tr("页眉页脚 XML 不完整")));
     }
     Ok(out)
 }
@@ -385,17 +399,20 @@ fn close(
         let f = field
             .take()
             .filter(|f| f.simple)
-            .ok_or_else(|| invalid("页码域不完整"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("页码域不完整")))?;
         p.as_mut()
-            .ok_or_else(|| invalid("缺少页眉页脚段落"))?
+            .ok_or_else(|| invalid(crate::i18n::tr("缺少页眉页脚段落")))?
             .parts
             .push((Value::field(&f.code)?, f.cache_style.unwrap_or(f.style)));
     }
     if tag == b"p" {
         if field.is_some() {
-            return Err(invalid("跨段页码域暂不支持"));
+            return Err(invalid(crate::i18n::tr("跨段页码域暂不支持")));
         }
-        out.push(p.take().ok_or_else(|| invalid("页眉页脚段落不完整"))?);
+        out.push(
+            p.take()
+                .ok_or_else(|| invalid(crate::i18n::tr("页眉页脚段落不完整")))?,
+        );
     }
     Ok(())
 }

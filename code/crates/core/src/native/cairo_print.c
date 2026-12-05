@@ -18,7 +18,7 @@ static cairo_status_t read_png(void *closure, unsigned char *dst, unsigned int s
     return CAIRO_STATUS_SUCCESS;
 }
 
-cairo_surface_t *docone_image(const unsigned char *data, size_t size) {
+cairo_surface_t *titora_image(const unsigned char *data, size_t size) {
     cairo_surface_t *image = NULL;
     if (size >= 8 && memcmp(data, "\x89PNG\r\n\x1a\n", 8) == 0) {
         Bytes bytes = { data, size };
@@ -46,9 +46,9 @@ cairo_surface_t *docone_image(const unsigned char *data, size_t size) {
     }
     return image;
 }
-size_t docone_image_width(cairo_surface_t *image) { return cairo_image_surface_get_width(image); }
-size_t docone_image_height(cairo_surface_t *image) { return cairo_image_surface_get_height(image); }
-void docone_image_release(cairo_surface_t *image) { cairo_surface_destroy(image); }
+size_t titora_image_width(cairo_surface_t *image) { return cairo_image_surface_get_width(image); }
+size_t titora_image_height(cairo_surface_t *image) { return cairo_image_surface_get_height(image); }
+void titora_image_release(cairo_surface_t *image) { cairo_surface_destroy(image); }
 
 typedef struct {
     int start, end;
@@ -68,7 +68,7 @@ typedef struct {
     GArray *inlines;
     PangoRectangle bounds;
 } Line;
-void docone_line_release(Line *line) {
+void titora_line_release(Line *line) {
     g_object_unref(line->layout);
     g_array_unref(line->inlines);
     g_free(line);
@@ -116,7 +116,7 @@ static void finish_justification(PangoLayoutLine *line, const char *text, int li
     g_ptr_array_unref(spaces);
 }
 
-int docone_shape(const DocOneSpan *spans, size_t count, double width, bool worksheet, DocOneJustification justify, void *output,
+int titora_shape(const TitoraSpan *spans, size_t count, double width, bool worksheet, TitoraJustification justify, void *output,
                   void (*emit)(void *, Line *, double, double, double, size_t)) {
     int limit = -1; // Pango uses -1 to keep only explicit line breaks.
     if (width != INFINITY && !units(width, &limit)) return false;
@@ -134,7 +134,7 @@ int docone_shape(const DocOneSpan *spans, size_t count, double width, bool works
     g_array_set_clear_func(inlines, free_inline);
     int status = 0;
     for (size_t i = 0; i < count; i++) {
-        const DocOneSpan *s = &spans[i];
+        const TitoraSpan *s = &spans[i];
         bool picture = s->width > 0;
         size_t n = picture ? 3 : s->length;
         if (n > (size_t)G_MAXINT - text->len) goto done;
@@ -443,7 +443,7 @@ static void print_renderer_class_init(PrintRendererClass *klass) {
 
 typedef struct {
     void *output;
-    DocOneWrite write;
+    TitoraWrite write;
     cairo_surface_t *surface;
     cairo_t *cr;
     double height;
@@ -456,7 +456,7 @@ static cairo_status_t write_pdf(void *closure, const unsigned char *bytes, unsig
     PDF *pdf = closure;
     return pdf->write(pdf->output, bytes, length) ? CAIRO_STATUS_SUCCESS : CAIRO_STATUS_WRITE_ERROR;
 }
-PDF *docone_pdf_create(void *output, DocOneWrite write) {
+PDF *titora_pdf_create(void *output, TitoraWrite write) {
     PDF *pdf = g_new0(PDF, 1);
     pdf->output = output;
     pdf->write = write;
@@ -464,7 +464,7 @@ PDF *docone_pdf_create(void *output, DocOneWrite write) {
     pdf->cr = cairo_create(pdf->surface);
     return pdf;
 }
-void docone_pdf_page(PDF *pdf, double width, double height, double scale) {
+void titora_pdf_page(PDF *pdf, double width, double height, double scale) {
     if (pdf->started) {
         if (pdf->renderer) G_LOCK(color_pdf_fonts);
         cairo_show_page(pdf->cr);
@@ -480,12 +480,12 @@ void docone_pdf_page(PDF *pdf, double width, double height, double scale) {
     pdf->height = height / scale;
     cairo_tag_begin(pdf->cr, "Sect", NULL);
 }
-void docone_pdf_fill(PDF *pdf, double x, double bottom, double w, double h, uint32_t rgb) {
+void titora_pdf_fill(PDF *pdf, double x, double bottom, double w, double h, uint32_t rgb) {
     cairo_set_source_rgb(pdf->cr, ((rgb>>16)&255)/255., ((rgb>>8)&255)/255., (rgb&255)/255.);
     cairo_rectangle(pdf->cr, x, pdf->height - bottom - h, w, h);
     cairo_fill(pdf->cr);
 }
-void docone_pdf_cell(PDF *pdf, double x, double bottom, double w, double h) {
+void titora_pdf_cell(PDF *pdf, double x, double bottom, double w, double h) {
     cairo_set_line_width(pdf->cr, .5);
     cairo_set_source_rgb(pdf->cr, .6, .6, .6);
     cairo_rectangle(pdf->cr, x, pdf->height - bottom - h, w, h);
@@ -508,7 +508,7 @@ static void number(GString *out, const char *prefix, double n) {
     g_string_append(out, prefix);
     g_string_append(out, g_ascii_dtostr(buf, sizeof(buf), n));
 }
-void docone_pdf_destination(PDF *pdf, const unsigned char *name, size_t size, double x, double y) {
+void titora_pdf_destination(PDF *pdf, const unsigned char *name, size_t size, double x, double y) {
     GString *s = string_attr("name", (const char *)name, size);
     number(s, " x=", x); number(s, " y=", pdf->height - y);
     cairo_tag_begin(pdf->cr, CAIRO_TAG_DEST, s->str);
@@ -525,11 +525,11 @@ static void link_rect(cairo_t *cr, const char *link, double x, double y, double 
     cairo_tag_end(cr, CAIRO_TAG_LINK);
     g_string_free(s, TRUE);
 }
-void docone_pdf_cluster_labels(PDF *pdf, void *context, ClusterLabel label) {
+void titora_pdf_cluster_labels(PDF *pdf, void *context, ClusterLabel label) {
     pdf->label_context = context;
     pdf->label = label;
 }
-void docone_pdf_text(PDF *pdf, Line *row, double x, double baseline, double clip_x, double clip_y,
+void titora_pdf_text(PDF *pdf, Line *row, double x, double baseline, double clip_x, double clip_y,
                      double clip_width, double clip_height) {
     cairo_t *cr = pdf->cr;
     double y = pdf->height - baseline;
@@ -572,10 +572,10 @@ void docone_pdf_text(PDF *pdf, Line *row, double x, double baseline, double clip
             if (item->image) {
                 cairo_save(cr);
                 cairo_translate(cr, left, y - item->height);
-                cairo_scale(cr, item->width / docone_image_width(item->image),
-                                item->height / docone_image_height(item->image));
+                cairo_scale(cr, item->width / titora_image_width(item->image),
+                                item->height / titora_image_height(item->image));
                 cairo_set_source_surface(cr, item->image, 0, 0);
-                cairo_rectangle(cr, 0, 0, docone_image_width(item->image), docone_image_height(item->image));
+                cairo_rectangle(cr, 0, 0, titora_image_width(item->image), titora_image_height(item->image));
                 cairo_fill(cr);
                 cairo_restore(cr);
             }
@@ -594,10 +594,10 @@ void docone_pdf_text(PDF *pdf, Line *row, double x, double baseline, double clip
     cairo_tag_end(cr, "P");
     cairo_restore(cr);
 }
-void docone_pdf_end_page(PDF *pdf) {
+void titora_pdf_end_page(PDF *pdf) {
     cairo_tag_end(pdf->cr, "Sect");
 }
-bool docone_pdf_close(PDF *pdf) {
+bool titora_pdf_close(PDF *pdf) {
     bool color = pdf->renderer != NULL;
     if (color) G_LOCK(color_pdf_fonts);
     if (pdf->started) {

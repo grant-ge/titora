@@ -1,10 +1,10 @@
-use docone_core::FileIndex;
 use std::{
     fs,
     path::PathBuf,
     time::{Duration, Instant},
 };
 use tempfile::tempdir;
+use titora_core::FileIndex;
 
 fn wait_for_index(index: &FileIndex) {
     let deadline = Instant::now() + Duration::from_secs(5);
@@ -125,8 +125,8 @@ fn measure_fifty_thousand_files() {
 
 #[test]
 fn content_scope_survives_restart_and_preserves_filename_catalog() -> std::io::Result<()> {
-    use docone_core::{folder_search, preferences::Settings};
     use std::path::Path;
+    use titora_core::{folder_search, preferences::Settings};
 
     let temp = tempdir()?;
     let root = temp.path().canonicalize()?.join("合同");
@@ -181,7 +181,7 @@ fn content_scope_survives_restart_and_preserves_filename_catalog() -> std::io::R
 #[test]
 fn workspace_usage_counts_supported_paths_without_reading_or_sizing_the_documents()
 -> std::io::Result<()> {
-    use docone_core::preferences::Settings;
+    use titora_core::preferences::Settings;
     let workspace = tempdir()?;
     let root = workspace.path().canonicalize()?;
     let archive = root.join("归档");

@@ -90,7 +90,7 @@ impl BatchCheck {
         fs::write(&original, AGREEMENT)?;
         fs::write(directory.join("registration.png"), STAMP)?;
         let contract = scope.join("合同.docx");
-        docone_core::Document::open(&original)?.0.export_docx(
+        titora_core::Document::open(&original)?.0.export_docx(
             AGREEMENT,
             &contract,
             Default::default(),

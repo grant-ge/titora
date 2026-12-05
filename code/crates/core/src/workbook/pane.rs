@@ -69,10 +69,12 @@ impl Workbook {
         selection: CellRange,
     ) -> io::Result<bool> {
         if rows >= Self::MAX_ROWS || columns >= Self::MAX_COLUMNS {
-            return Err(invalid("冻结区必须保留至少一行和一列可滚动单元格"));
+            return Err(invalid(crate::i18n::tr(
+                "冻结区必须保留至少一行和一列可滚动单元格",
+            )));
         }
         if self.protected || self.load(index)?.protected {
-            return Err(invalid("工作簿或工作表已受保护"));
+            return Err(invalid(crate::i18n::tr("工作簿或工作表已受保护")));
         }
         let counts = |p: Option<FrozenPane>| p.map_or((0, 0), |p| (p.rows, p.columns));
         let original = self.load(index)?;
@@ -191,7 +193,7 @@ pub(super) fn rewrite(xml: &str, edit: PaneEdit) -> io::Result<String> {
                     return Ok(out);
                 }
             }
-            Event::Eof => return Err(invalid("工作表缺少窗格插入位置")),
+            Event::Eof => return Err(invalid(crate::i18n::tr("工作表缺少窗格插入位置"))),
             _ => (),
         }
     }
@@ -247,7 +249,7 @@ pub(super) fn ensure_book_view(xml: &str) -> io::Result<Option<String>> {
                     return Ok(Some(out));
                 }
             }
-            Event::Eof => return Err(invalid("工作簿缺少视图插入位置")),
+            Event::Eof => return Err(invalid(crate::i18n::tr("工作簿缺少视图插入位置"))),
             _ => (),
         }
     }

@@ -3,7 +3,7 @@
 #import <ImageIO/ImageIO.h>
 #import <math.h>
 
-void *docone_reader_open(const char *path, size_t *count, bool *locked, bool *copyable) {
+void *titora_reader_open(const char *path, size_t *count, bool *locked, bool *copyable) {
     @autoreleasepool {
         NSURL *url = [NSURL fileURLWithFileSystemRepresentation:path isDirectory:NO relativeToURL:nil];
         PDFDocument *document = [[PDFDocument alloc] initWithURL:url];
@@ -16,7 +16,7 @@ void *docone_reader_open(const char *path, size_t *count, bool *locked, bool *co
     }
 }
 
-CFDataRef docone_reader_text(void *reader, size_t index) {
+CFDataRef titora_reader_text(void *reader, size_t index) {
     @autoreleasepool {
         PDFDocument *doc = (__bridge PDFDocument *)reader;
         PDFPage *page = [doc pageAtIndex:index];
@@ -25,7 +25,7 @@ CFDataRef docone_reader_text(void *reader, size_t index) {
     }
 }
 
-bool docone_reader_find(void *reader, size_t index, const uint8_t *bytes, size_t length,
+bool titora_reader_find(void *reader, size_t index, const uint8_t *bytes, size_t length,
                         bool *has_text, void *context, bool (*hit)(void *, size_t, size_t)) {
     @autoreleasepool {
         PDFPage *page = [(__bridge PDFDocument *)reader pageAtIndex:index];
@@ -45,7 +45,7 @@ bool docone_reader_find(void *reader, size_t index, const uint8_t *bytes, size_t
     }
 }
 
-CFDataRef docone_reader_png(void *reader, size_t index, size_t edge, size_t start, size_t length,
+CFDataRef titora_reader_png(void *reader, size_t index, size_t edge, size_t start, size_t length,
                            size_t *pixel_width, size_t *pixel_height, bool *has_text,
                            const void *cancel, bool (*cancelled)(const void *)) {
     @autoreleasepool {
@@ -108,7 +108,7 @@ CFDataRef docone_reader_png(void *reader, size_t index, size_t edge, size_t star
 }
 
 // Enumerate local destinations only. External links remain inert in the outline.
-bool docone_reader_outline(void *reader, void *ctx,
+bool titora_reader_outline(void *reader, void *ctx,
                             void (*emit)(void *, size_t, size_t, const uint8_t *, size_t)) {
     @autoreleasepool {
         PDFDocument *doc = (__bridge PDFDocument *)reader;

@@ -85,7 +85,10 @@ impl WordFindIndex {
         }
         for (paragraph, (text, _)) in self.paragraphs.iter().enumerate() {
             if cancelled() {
-                return Err(io::Error::new(io::ErrorKind::Interrupted, "查找已取消"));
+                return Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    crate::i18n::tr("查找已取消"),
+                ));
             }
             let count = text.matches(needle).count();
             if count > 0 {
@@ -148,17 +151,17 @@ impl WordDocument {
         let mut last = None;
         for group in hits.chunk_by(|a, b| a.paragraph == b.paragraph) {
             if last.is_some_and(|p| group[0].paragraph <= p) {
-                return Err(invalid("匹配顺序无效"));
+                return Err(invalid(crate::i18n::tr("匹配顺序无效")));
             }
             last = Some(group[0].paragraph);
             let i = group[0].paragraph;
             let text = self
                 .text(i)
-                .ok_or_else(|| invalid("段落已变化，请重新查找"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr("段落已变化，请重新查找")))?;
             let mut end = 0;
             for hit in group {
                 if hit.range.start < end || text.get(hit.range.clone()) != Some(needle) {
-                    return Err(invalid("正文已变化，请重新查找"));
+                    return Err(invalid(crate::i18n::tr("正文已变化，请重新查找")));
                 }
                 end = hit.range.end;
             }
@@ -182,7 +185,7 @@ impl WordDocument {
         if !Arc::ptr_eq(&self.identity, &matches.index.owner)
             || self.text_version != matches.index.version
         {
-            return Err(invalid("正文已变化，请重新查找"));
+            return Err(invalid(crate::i18n::tr("正文已变化，请重新查找")));
         }
         let mut operation = self.begin_replacement(&matches.needle, replacement)?;
         for row in &matches.rows {
@@ -208,7 +211,7 @@ impl WordDocument {
                 .chars()
                 .any(|ch| ch < ' ' || matches!(ch, '\u{fffe}' | '\u{ffff}' | '\u{fffc}'))
         {
-            return Err(invalid("请使用单段普通文字作为替换内容"));
+            return Err(invalid(crate::i18n::tr("请使用单段普通文字作为替换内容")));
         }
         Ok(WordReplacement {
             owner: self.identity.clone(),
@@ -260,7 +263,7 @@ impl WordDocument {
         forward: bool,
     ) -> io::Result<()> {
         if !Arc::ptr_eq(&self.identity, &operation.owner) {
-            return Err(invalid("替换记录属于其他文档"));
+            return Err(invalid(crate::i18n::tr("替换记录属于其他文档")));
         }
         if let Some(reason) = self.read_only {
             return Err(invalid(reason));
@@ -272,7 +275,7 @@ impl WordDocument {
                 Some(&change.after)
             };
             if self.edits.get(&change.paragraph) != expected {
-                return Err(invalid("段落已更改，无法重放替换操作"));
+                return Err(invalid(crate::i18n::tr("段落已更改，无法重放替换操作")));
             }
         }
         for change in &operation.changes {
@@ -344,7 +347,7 @@ fn replace_runs(
         source_end = node.offset + node.text.len();
     }
     if hits.next().is_some() {
-        return Err(invalid("匹配包含不可修改的内容"));
+        return Err(invalid(crate::i18n::tr("匹配包含不可修改的内容")));
     }
     Ok((result, count))
 }

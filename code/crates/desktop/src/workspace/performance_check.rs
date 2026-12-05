@@ -65,11 +65,11 @@ fn cancel_search(source: &Path) -> io::Result<serde_json::Value> {
         let signal = &cancel;
         let worker = scope.spawn(move || {
             let started = std::cell::Cell::new(false);
-            let result = docone_core::folder_search::search(
+            let result = titora_core::folder_search::search(
                 root,
                 &[path],
                 &mut Default::default(),
-                "DocOne absent search term",
+                "Titora absent search term",
                 1,
                 || {
                     if !started.replace(true) {

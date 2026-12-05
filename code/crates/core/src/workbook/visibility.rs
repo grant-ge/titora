@@ -156,16 +156,20 @@ impl ValuePreview {
     fn describe(self) -> String {
         let mut parts = self.first;
         if self.count > parts.len() {
-            parts.push(format!("等 {} 个值", self.count));
+            parts.push(crate::ui_format!(
+                "等 {} 个值",
+                " and {} values",
+                self.count
+            ));
         }
         if self.blanks {
-            parts.push("空白".into());
+            parts.push(crate::i18n::tr("空白").into());
         }
         if self.dates {
-            parts.push("日期组".into());
+            parts.push(crate::i18n::tr("日期组").into());
         }
         if self.other || parts.is_empty() {
-            parts.push("值筛选".into());
+            parts.push(crate::i18n::tr("值筛选").into());
         }
         parts.join("、")
     }
@@ -205,13 +209,13 @@ impl Builder {
                             and: enabled(e, b"and")?,
                             comparisons: Vec::new(),
                         });
-                        "自定义筛选"
+                        crate::i18n::tr("自定义筛选")
                     }
-                    b"dynamicFilter" => "动态筛选",
-                    b"colorFilter" => "颜色筛选",
-                    b"iconFilter" => "图标筛选",
-                    b"top10" => "排名筛选",
-                    b"extLst" | b"?" => "扩展条件",
+                    b"dynamicFilter" => crate::i18n::tr("动态筛选"),
+                    b"colorFilter" => crate::i18n::tr("颜色筛选"),
+                    b"iconFilter" => crate::i18n::tr("图标筛选"),
+                    b"top10" => crate::i18n::tr("排名筛选"),
+                    b"extLst" | b"?" => crate::i18n::tr("扩展条件"),
                     _ => return Ok(()),
                 };
                 self.filter_columns
@@ -290,7 +294,7 @@ impl Builder {
     }
     pub fn row(&mut self, e: &BytesStart<'_>, n: usize) -> io::Result<()> {
         if n == 0 || n > Workbook::MAX_ROWS {
-            return Err(invalid("行号超出工作表范围"));
+            return Err(invalid(crate::i18n::tr("行号超出工作表范围")));
         }
         let hidden = enabled(e, b"hidden")? || zero(e, b"ht")?;
         if hidden != self.default_hidden {
@@ -312,7 +316,7 @@ impl Builder {
             let first = index(e, b"min")?.unwrap_or(0);
             let last = index(e, b"max")?.unwrap_or(0);
             if first == 0 || last < first || last > Workbook::MAX_COLUMNS {
-                return Err(invalid("列范围无效"));
+                return Err(invalid(crate::i18n::tr("列范围无效")));
             }
             let columns = self
                 .columns

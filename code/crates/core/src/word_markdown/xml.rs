@@ -118,7 +118,7 @@ fn visit_nodes(
         match event {
             Event::Start(e) | Event::Empty(e) => {
                 if depth > 256 {
-                    return Err(invalid("Word XML 嵌套过深"));
+                    return Err(invalid(crate::i18n::tr("Word XML 嵌套过深")));
                 }
                 let name = key(&ns, e.local_name().as_ref());
                 if inside.is_some() {
@@ -172,7 +172,10 @@ fn visit_nodes(
                 return if found && stack.is_empty() && inside.is_none() {
                     Ok(())
                 } else {
-                    Err(invalid(format!("无法读取 Word 部件 {container}")))
+                    Err(invalid(crate::ui_format!(
+                        "无法读取 Word 部件 {container}",
+                        "Could not read Word part {container}"
+                    )))
                 };
             }
             _ => {}

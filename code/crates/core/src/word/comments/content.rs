@@ -19,7 +19,9 @@ impl CommentBody {
         match node.name.as_str() {
             "annotationRef" | "bookmarkStart" | "bookmarkEnd" | "proofErr" | "pPr" => {}
             "rPr" if node.enabled("vanish") => {
-                return Err(invalid("批注包含隐藏文字，无法生成批注附录"));
+                return Err(invalid(crate::i18n::tr(
+                    "批注包含隐藏文字，无法生成批注附录",
+                )));
             }
             "rPr" => {}
             "comment" | "p" | "r" | "hyperlink" => {
@@ -50,8 +52,13 @@ impl CommentBody {
             "drawing" => {
                 let pic = (*node
                     .picture
-                    .ok_or_else(|| invalid("批注中的 drawing 缺少图像"))?)
-                .map_err(|reason| invalid(format!("批注图片：{reason}")))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr("批注中的 drawing 缺少图像")))?)
+                .map_err(|reason| {
+                    invalid(crate::ui_format!(
+                        "批注图片：{reason}",
+                        "Comment image: {reason}"
+                    ))
+                })?;
                 let image = pic.image;
                 self.line()?.push_str(&drawing(
                     pic.ordinal,
@@ -62,8 +69,9 @@ impl CommentBody {
                 ));
             }
             kind => {
-                return Err(invalid(format!(
-                    "批注包含暂不支持的内容（{kind}），可仅导出正文"
+                return Err(invalid(crate::ui_format!(
+                    "批注包含暂不支持的内容（{kind}），可仅导出正文",
+                    "Comment contains unsupported content ({kind}). Export the body only."
                 )));
             }
         }
@@ -73,7 +81,7 @@ impl CommentBody {
     fn line(&mut self) -> io::Result<&mut String> {
         self.paragraphs
             .last_mut()
-            .ok_or_else(|| invalid("批注文字或图片缺少所属段落"))
+            .ok_or_else(|| invalid(crate::i18n::tr("批注文字或图片缺少所属段落")))
     }
 
     pub fn write(&self, out: &mut String, namespace: &str) {

@@ -1,6 +1,3 @@
-use docone_core::{
-    Document, MarkdownExportOptions, MarkdownListMode, MarkdownTableMode, WordDocument,
-};
 use std::{
     cell::Cell,
     fs,
@@ -9,6 +6,9 @@ use std::{
     process::Command,
 };
 use tempfile::tempdir;
+use titora_core::{
+    Document, MarkdownExportOptions, MarkdownListMode, MarkdownTableMode, WordDocument,
+};
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 const SOURCE: &str = include_str!("fixtures/markdown-quote.md");
 const PNG: &[u8] = include_bytes!("fixtures/registration.png");

@@ -39,9 +39,9 @@ impl Values {
             CellValue::Blank => Ok(self.blank),
             CellValue::Text(s) if s.is_empty() => Ok(self.blank),
             CellValue::Text(s) => Ok(self.items.contains(&s.to_lowercase())),
-            _ => Err(invalid(
+            _ => Err(invalid(crate::i18n::tr(
                 "此列含数字、日期或公式；当前仅支持文本和空白的值筛选",
-            )),
+            ))),
         }
     }
 }
@@ -93,7 +93,12 @@ fn matches_row(
             Criterion::Number(rule) => match value {
                 CellValue::Number(n) if n.is_finite() => rule.matches(*n),
                 CellValue::Formula { cached, .. } => {
-                    let unavailable = || invalid(format!("{addr} 的公式缺少可靠数值，未更改筛选"));
+                    let unavailable = || {
+                        invalid(crate::ui_format!(
+                            "{addr} 的公式缺少可靠数值，未更改筛选",
+                            "Formula at {addr} has no reliable numeric result. Filter unchanged."
+                        ))
+                    };
                     if changed.is_none()
                         && sheet
                             .cells
@@ -248,7 +253,7 @@ impl Edit {
         if let Some(created) = self.created_range {
             area::validate_range(created)?;
             if range.is_some_and(|r| r != created) {
-                return Err(invalid("筛选草稿的区域不一致"));
+                return Err(invalid(crate::i18n::tr("筛选草稿的区域不一致")));
             }
             self.rows.validate(None)?;
         } else {
@@ -287,7 +292,7 @@ impl CriteriaEdit {
             if !(self.range.top_left().1..=self.range.bottom_right().1).contains(column)
                 || !seen.insert(column)
             {
-                return Err(invalid("筛选草稿的列重复或超出范围"));
+                return Err(invalid(crate::i18n::tr("筛选草稿的列重复或超出范围")));
             }
             match values {
                 Criterion::Text(v) => {
@@ -296,7 +301,7 @@ impl CriteriaEdit {
                     }
                 }
                 Criterion::Number(v) if !v.valid() => {
-                    return Err(invalid("筛选草稿的数值条件无效"));
+                    return Err(invalid(crate::i18n::tr("筛选草稿的数值条件无效")));
                 }
                 _ => {}
             }
@@ -313,7 +318,7 @@ impl CriteriaEdit {
             || !self.uncertain.is_disjoint(&self.manual)
             || self.hidden.iter().any(|n| *n <= header || *n > last)
         {
-            return Err(invalid("筛选草稿超出工作表区域"));
+            return Err(invalid(crate::i18n::tr("筛选草稿超出工作表区域")));
         }
         Ok(())
     }
@@ -394,7 +399,9 @@ struct Layout {
 }
 
 fn ordinary_only() -> io::Error {
-    invalid("此筛选包含暂不支持的设置，已保留原条件。当前支持文本、空白和数值比较筛选")
+    invalid(crate::i18n::tr(
+        "此筛选包含暂不支持的设置，已保留原条件。当前支持文本、空白和数值比较筛选",
+    ))
 }
 
 impl Layout {
@@ -423,10 +430,12 @@ impl Layout {
     fn read(xml: &str) -> io::Result<Self> {
         let out = Self::scan(xml, true)?;
         if out.tables {
-            return Err(invalid("含结构化表的工作表暂时保留文件中的筛选视图"));
+            return Err(invalid(crate::i18n::tr(
+                "含结构化表的工作表暂时保留文件中的筛选视图",
+            )));
         }
         if out.range.is_none() || out.filter.is_none() {
-            return Err(invalid("请先打开带工作表筛选区域的报价单"));
+            return Err(invalid(crate::i18n::tr("请先打开带工作表筛选区域的报价单")));
         }
         Ok(out)
     }
@@ -564,7 +573,9 @@ impl Layout {
                     {
                         out.default_hidden = true;
                         if read_filter {
-                            return Err(invalid("工作表默认隐藏全部行，保留文件中的筛选视图"));
+                            return Err(invalid(crate::i18n::tr(
+                                "工作表默认隐藏全部行，保留文件中的筛选视图",
+                            )));
                         }
                     }
                     if depth == 0 && tag == b"table" {
@@ -577,7 +588,7 @@ impl Layout {
                         && tag == b"tablePart"
                         && !out.table_ids.insert(super::relationship(&reader, &e)?)
                     {
-                        return Err(invalid("工作表中的结构化表标识重复"));
+                        return Err(invalid(crate::i18n::tr("工作表中的结构化表标识重复")));
                     }
                     if depth == 1 && tag == b"tableParts" {
                         out.tables = true;
@@ -588,7 +599,7 @@ impl Layout {
                             .transpose()?
                             .unwrap_or(previous + 1);
                         if n <= previous || n > Workbook::MAX_ROWS {
-                            return Err(invalid("工作表行序无效"));
+                            return Err(invalid(crate::i18n::tr("工作表行序无效")));
                         }
                         previous = n;
                         let zero = attr(&e, b"ht")?.is_some_and(|v| v.parse::<f64>() == Ok(0.));
@@ -693,7 +704,7 @@ impl Layout {
                         &mut out.filter_sort
                     };
                     if slot.replace(node).is_some() {
-                        return Err(invalid("结构化表排序记录重复"));
+                        return Err(invalid(crate::i18n::tr("结构化表排序记录重复")));
                     }
                 }
                 (1, b"sheetData") => out.sheet_data = Some(node),
@@ -731,7 +742,7 @@ impl Layout {
                 }
                 (2, b"ext") if in_table_manual => {
                     if out.manual_marker.replace(node).is_some() {
-                        return Err(invalid("手动行显隐记录重复"));
+                        return Err(invalid(crate::i18n::tr("手动行显隐记录重复")));
                     }
                     in_table_manual = false;
                 }
@@ -743,10 +754,10 @@ impl Layout {
             }
         }
         if root == b"table" && (out.root.is_none() || out.table_range.is_none()) {
-            return Err(invalid("结构化表缺少有效的单元格范围"));
+            return Err(invalid(crate::i18n::tr("结构化表缺少有效的单元格范围")));
         }
         if root == b"worksheet" && (out.root.is_none() || out.sheet_data.is_none()) {
-            return Err(invalid("工作表缺少行数据"));
+            return Err(invalid(crate::i18n::tr("工作表缺少行数据")));
         }
         if let Some(summary) = summary {
             out.table_conditions = summary.finish().filter_columns;
@@ -771,7 +782,7 @@ impl Workbook {
         column: usize,
     ) -> io::Result<TextFilterOptions> {
         if self.protected || self.load(index)?.protected {
-            return Err(invalid("工作簿或工作表已受保护"));
+            return Err(invalid(crate::i18n::tr("工作簿或工作表已受保护")));
         }
         let layout = Layout::read(&self.filter_source(index)?)?;
         let columns = self
@@ -792,7 +803,7 @@ impl Workbook {
         let (header, first) = range.top_left();
         let (last, end) = range.bottom_right();
         if !(first..=end).contains(&column) {
-            return Err(invalid("请选择筛选区域内的列"));
+            return Err(invalid(crate::i18n::tr("请选择筛选区域内的列")));
         }
         let criteria = columns
             .iter()
@@ -864,7 +875,7 @@ impl Workbook {
         restore_unknown: bool,
     ) -> io::Result<bool> {
         if self.protected || self.load(index)?.protected {
-            return Err(invalid("工作簿或工作表已受保护"));
+            return Err(invalid(crate::i18n::tr("工作簿或工作表已受保护")));
         }
         let xml = self.filter_source(index)?;
         let layout = Layout::read(&xml)?;
@@ -904,7 +915,7 @@ impl Workbook {
         let (header, first) = range.top_left();
         let (last, end) = range.bottom_right();
         if !(first..=end).contains(&column) {
-            return Err(invalid("请选择筛选区域内的列"));
+            return Err(invalid(crate::i18n::tr("请选择筛选区域内的列")));
         }
         let old_columns = prev.map_or(&layout.columns, |e| &e.columns);
         let old = old_columns
@@ -916,11 +927,11 @@ impl Workbook {
             TextFilter::Clear => None,
             TextFilter::Reapply => Some(
                 old.cloned()
-                    .ok_or_else(|| invalid("此列没有可重新应用的条件"))?,
+                    .ok_or_else(|| invalid(crate::i18n::tr("此列没有可重新应用的条件")))?,
             ),
             TextFilter::Selected { values, blank } => {
                 if values.is_empty() && !blank {
-                    return Err(invalid("请勾选至少一个值或空白"));
+                    return Err(invalid(crate::i18n::tr("请勾选至少一个值或空白")));
                 }
                 Some(Criterion::Text(Values {
                     items: values,
@@ -933,7 +944,9 @@ impl Workbook {
             })),
             TextFilter::Equals(s) => {
                 if s.is_empty() || s.chars().any(|c| c.is_control()) {
-                    return Err(invalid("请输入完整文本，筛选空白请勾选“空白”"));
+                    return Err(invalid(crate::i18n::tr(
+                        "请输入完整文本，筛选空白请勾选“空白”",
+                    )));
                 }
                 Some(Criterion::Text(Values {
                     items: BTreeSet::from([s]),
@@ -1095,7 +1108,7 @@ fn rewrite_filter(xml: &str, edit: &CriteriaEdit) -> io::Result<String> {
 fn rewrite_criteria(xml: &str, edit: &CriteriaEdit, part: &[u8]) -> io::Result<String> {
     let layout = Layout::scan_part(xml, true, part)?;
     if layout.range != Some(edit.range) || layout.filter.is_none() {
-        return Err(invalid("筛选区域与原工作表不一致"));
+        return Err(invalid(crate::i18n::tr("筛选区域与原工作表不一致")));
     }
     let root = layout.root.unwrap();
     let filter = layout.filter.unwrap();
@@ -1243,7 +1256,7 @@ fn apply_patches(xml: &str, mut patches: Patches) -> io::Result<String> {
     let mut previous = 0;
     for (span, value) in patches {
         if span.start < previous {
-            return Err(invalid("筛选与工作表结构冲突"));
+            return Err(invalid(crate::i18n::tr("筛选与工作表结构冲突")));
         }
         out.push_str(&xml[previous..span.start]);
         out.push_str(&value);

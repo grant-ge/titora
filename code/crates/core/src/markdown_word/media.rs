@@ -12,7 +12,7 @@ pub struct Picture {
 impl Picture {
     pub fn open(path: &Path) -> io::Result<Self> {
         if !path.metadata()?.is_file() {
-            return Err(io::Error::other("图片必须是普通文件"));
+            return Err(io::Error::other(crate::i18n::tr("图片必须是普通文件")));
         }
         let mut r = BufReader::new(File::open(path)?);
         let mut sig = [0; 24];
@@ -29,17 +29,19 @@ impl Picture {
                 let (w, h) = jpeg_size(&mut r)?;
                 ("jpeg", w, h)
             } else {
-                return Err(io::Error::other("仅支持本地 PNG 和 JPEG 图片"));
+                return Err(io::Error::other(crate::i18n::tr(
+                    "仅支持本地 PNG 和 JPEG 图片",
+                )));
             };
         if width == 0 || height == 0 {
-            return Err(io::Error::other("图片尺寸无效"));
+            return Err(io::Error::other(crate::i18n::tr("图片尺寸无效")));
         }
         if ext == "png" {
             r.seek(SeekFrom::End(-12))?;
             let mut end = [0; 12];
             r.read_exact(&mut end)?;
             if &end != b"\0\0\0\0IEND\xae\x42\x60\x82" {
-                return Err(io::Error::other("PNG 缺少结束块"));
+                return Err(io::Error::other(crate::i18n::tr("PNG 缺少结束块")));
             }
         }
         let mut file = r.into_inner();
@@ -86,7 +88,7 @@ fn jpeg_size(r: &mut BufReader<File>) -> io::Result<(u32, u32)> {
         }
         r.seek_relative(i64::from(len) - 2)?;
     }
-    Err(io::Error::other("无法读取 JPEG 尺寸"))
+    Err(io::Error::other(crate::i18n::tr("无法读取 JPEG 尺寸")))
 }
 pub fn drawing(id: usize, rel: &str, alt: &str, cx: u64, cy: u64) -> String {
     format!(

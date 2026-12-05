@@ -238,7 +238,7 @@ fn enabled(element: &BytesStart<'_>, key: &[u8]) -> io::Result<bool> {
     match attr(element, key)?.as_deref() {
         None | Some("0" | "false") => Ok(false),
         Some("1" | "true") => Ok(true),
-        _ => Err(invalid("保护设置的开关无效")),
+        _ => Err(invalid(crate::i18n::tr("保护设置的开关无效"))),
     }
 }
 fn relationship(reader: &NsReader<&[u8]>, e: &BytesStart<'_>) -> io::Result<String> {
@@ -257,7 +257,7 @@ fn relationship(reader: &NsReader<&[u8]>, e: &BytesStart<'_>) -> io::Result<Stri
             return Ok(a.unescape_value().map_err(invalid)?.into_owned());
         }
     }
-    Err(invalid("工作表缺少关联标识"))
+    Err(invalid(crate::i18n::tr("工作表缺少关联标识")))
 }
 fn address(raw: &str) -> io::Result<String> {
     parse_address(raw.to_owned()).map(|(address, _, _)| address)
@@ -272,7 +272,7 @@ fn parse_address(mut raw: String) -> io::Result<(String, usize, usize)> {
         || row.starts_with('0')
         || !row.bytes().all(|c| c.is_ascii_digit())
     {
-        return Err(invalid("无效单元格地址"));
+        return Err(invalid(crate::i18n::tr("无效单元格地址")));
     }
     let col = col
         .bytes()
@@ -281,9 +281,9 @@ fn parse_address(mut raw: String) -> io::Result<(String, usize, usize)> {
         .parse::<usize>()
         .ok()
         .filter(|v| (1..=Workbook::MAX_ROWS).contains(v))
-        .ok_or_else(|| invalid("单元格地址超出范围"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr("单元格地址超出范围")))?;
     if col > Workbook::MAX_COLUMNS as u32 {
-        return Err(invalid("单元格地址超出范围"));
+        return Err(invalid(crate::i18n::tr("单元格地址超出范围")));
     }
     Ok((raw, row, col as usize))
 }
@@ -302,7 +302,7 @@ fn xml_text(r: &mut NsReader<&[u8]>, e: &BytesStart<'_>, empty: bool) -> io::Res
             }
             Event::End(end) if end.name() == e.name() => return Ok(text),
             Event::Comment(_) | Event::PI(_) => {}
-            _ => return Err(invalid("单元格值 XML 无效")),
+            _ => return Err(invalid(crate::i18n::tr("单元格值 XML 无效"))),
         }
     }
 }
@@ -330,7 +330,7 @@ impl RawCell {
                 ("b", Some(raw)) if !raw.is_empty() => Some(match raw.as_str() {
                     "true" | "1" => "TRUE".to_owned(),
                     "false" | "0" => "FALSE".to_owned(),
-                    _ => return Err(invalid("无效的布尔公式结果")),
+                    _ => return Err(invalid(crate::i18n::tr("无效的布尔公式结果"))),
                 }),
                 ("str", raw) => raw.map(|s| text::decode(&s)),
                 (_, raw) => raw.filter(|s| !s.is_empty()),
@@ -344,7 +344,7 @@ impl RawCell {
                     let id = s.parse::<usize>().map_err(invalid)?;
                     let item = strings
                         .get(id)
-                        .ok_or_else(|| invalid("无效共享字符串索引"))?;
+                        .ok_or_else(|| invalid(crate::i18n::tr("无效共享字符串索引")))?;
                     shared = Some(id);
                     locked_text = !item.layout.editable();
                     CellValue::Text(item.text.clone())
@@ -354,11 +354,11 @@ impl RawCell {
                 "b" => CellValue::Boolean(match s.as_str() {
                     "1" | "true" => true,
                     "0" | "false" => false,
-                    _ => return Err(invalid("无效布尔值")),
+                    _ => return Err(invalid(crate::i18n::tr("无效布尔值"))),
                 }),
                 "e" => CellValue::Error(s),
                 "d" => CellValue::Date(s),
-                _ => return Err(invalid("不支持的单元格类型")),
+                _ => return Err(invalid(crate::i18n::tr("不支持的单元格类型"))),
             }
         } else if matches!(self.kind.as_str(), "inlineStr" | "str") {
             CellValue::Text(String::new())
@@ -524,7 +524,7 @@ impl Sheet {
                     }
                     if path.is_empty() {
                         if worksheet_seen || tag != b"worksheet" {
-                            return Err(invalid("工作表根节点无效"));
+                            return Err(invalid(crate::i18n::tr("工作表根节点无效")));
                         }
                         worksheet_seen = true;
                     }
@@ -538,7 +538,7 @@ impl Sheet {
                             .transpose()?
                             .unwrap_or(row_no + 1);
                         if row_no > Workbook::MAX_ROWS {
-                            return Err(invalid("行号超过工作表范围"));
+                            return Err(invalid(crate::i18n::tr("行号超过工作表范围")));
                         }
                         visibility.row(&e, row_no)?;
                         sheet.styles.row(&e, row_no)?;
@@ -557,8 +557,8 @@ impl Sheet {
                         sheet.protected |= enabled(&e, b"sheet")?;
                     }
                     if tag == b"mergeCell" && parent == Some(b"mergeCells") && path.len() == 2 {
-                        let reference =
-                            attr(&e, b"ref")?.ok_or_else(|| invalid("缺少合并单元格范围"))?;
+                        let reference = attr(&e, b"ref")?
+                            .ok_or_else(|| invalid(crate::i18n::tr("缺少合并单元格范围")))?;
                         let (first, last) = reference
                             .split_once(':')
                             .unwrap_or((&reference, &reference));
@@ -572,9 +572,10 @@ impl Sheet {
                         && path.len() == 3
                         && path[1] == b"sheetData"
                     {
-                        let (addr, row, column) = parse_address(
-                            attr(&e, b"r")?.ok_or_else(|| invalid("当前需要显式单元格坐标"))?,
-                        )?;
+                        let (addr, row, column) =
+                            parse_address(attr(&e, b"r")?.ok_or_else(|| {
+                                invalid(crate::i18n::tr("当前需要显式单元格坐标"))
+                            })?)?;
                         sheet.styles.cell(&e, &addr)?;
                         sheet.rows = sheet.rows.max(row);
                         sheet.columns = sheet.columns.max(column);
@@ -613,9 +614,10 @@ impl Sheet {
                                 });
                                 cell.formula_end = r.buffer_position() as usize;
                                 if !empty {
-                                    let len = xml[open_end..cell.formula_end]
-                                        .rfind("</")
-                                        .ok_or_else(|| invalid("缺少公式结束标签"))?;
+                                    let len =
+                                        xml[open_end..cell.formula_end].rfind("</").ok_or_else(
+                                            || invalid(crate::i18n::tr("缺少公式结束标签")),
+                                        )?;
                                     cell.formula_body = Some(open_end..open_end + len);
                                 }
                                 continue;
@@ -626,9 +628,10 @@ impl Sheet {
                                 let end = r.buffer_position() as usize;
                                 cell.cache = Some(start..end);
                                 if !empty {
-                                    let close = xml[open_end..end]
-                                        .rfind("</")
-                                        .ok_or_else(|| invalid("缺少单元格结束标签"))?;
+                                    let close =
+                                        xml[open_end..end].rfind("</").ok_or_else(|| {
+                                            invalid(crate::i18n::tr("缺少单元格结束标签"))
+                                        })?;
                                     cell.slot = Some(open_end..open_end + close);
                                 }
                                 continue;
@@ -665,18 +668,18 @@ impl Sheet {
                 }
                 Event::Eof => {
                     if !worksheet_seen || !path.is_empty() {
-                        return Err(invalid("工作表不完整"));
+                        return Err(invalid(crate::i18n::tr("工作表不完整")));
                     }
                     sheet.visibility = visibility.finish();
                     return Ok(sheet);
                 }
-                Event::DocType(_) => return Err(invalid("不支持 DTD")),
+                Event::DocType(_) => return Err(invalid(crate::i18n::tr("不支持 DTD"))),
                 _ => continue,
             }
             if let Some(cell) = current.take() {
                 let (addr, c) = cell.finish(strings)?;
                 if sheet.cells.insert(addr, c).is_some() {
-                    return Err(invalid("工作表单元格坐标重复"));
+                    return Err(invalid(crate::i18n::tr("工作表单元格坐标重复")));
                 }
             }
         }
@@ -715,7 +718,7 @@ impl Workbook {
                     let tag = if valid { name.as_ref() } else { b"?" };
                     if path.is_empty() {
                         if tag != b"workbook" {
-                            return Err(invalid("缺少工作簿根元素"));
+                            return Err(invalid(crate::i18n::tr("缺少工作簿根元素")));
                         }
                         if let Some(p) = e.name().prefix() {
                             prefix =
@@ -723,9 +726,10 @@ impl Workbook {
                         }
                     }
                     if path.len() == 2 && path[1] == b"sheets" && tag == b"sheet" {
-                        let name = attr(&e, b"name")?.ok_or_else(|| invalid("工作表没有名称"))?;
+                        let name = attr(&e, b"name")?
+                            .ok_or_else(|| invalid(crate::i18n::tr("工作表没有名称")))?;
                         if !names.insert(name.to_lowercase()) {
-                            return Err(invalid("工作表名称重复"));
+                            return Err(invalid(crate::i18n::tr("工作表名称重复")));
                         }
                         links.push(relationship(&r, &e)?);
                         sheets.push(SheetInfo {
@@ -743,7 +747,7 @@ impl Workbook {
                             }
                             b"calcPr" => {
                                 if calc.is_some() {
-                                    return Err(invalid("计算配置重复"));
+                                    return Err(invalid(crate::i18n::tr("计算配置重复")));
                                 }
                                 let mut element = e.to_owned();
                                 element.clear_attributes();
@@ -761,7 +765,7 @@ impl Workbook {
                                 if !empty
                                     && !r.read_text(e.name()).map_err(invalid)?.trim().is_empty()
                                 {
-                                    return Err(invalid("不支持该计算配置"));
+                                    return Err(invalid(crate::i18n::tr("不支持该计算配置")));
                                 }
                                 calc = Some((
                                     pos..r.buffer_position() as usize,
@@ -794,12 +798,12 @@ impl Workbook {
                     insert.get_or_insert(pos);
                 }
                 Event::Eof => break,
-                Event::DocType(_) => return Err(invalid("不支持 DTD")),
+                Event::DocType(_) => return Err(invalid(crate::i18n::tr("不支持 DTD"))),
                 _ => {}
             }
         }
         if sheets.is_empty() || !path.is_empty() {
-            return Err(invalid("工作簿结构不完整"));
+            return Err(invalid(crate::i18n::tr("工作簿结构不完整")));
         }
         let ids = links.iter().map(|id| (id.as_str(), "worksheet")).collect();
         let targets = package.targets(&ids)?;
@@ -807,7 +811,7 @@ impl Workbook {
         for (sheet, id) in sheets.iter_mut().zip(links) {
             sheet.part = targets[&id].clone();
             if !seen.insert(sheet.part.clone()) {
-                return Err(invalid("工作表重复引用同一部件"));
+                return Err(invalid(crate::i18n::tr("工作表重复引用同一部件")));
             }
         }
         let style_xml = package.related_xml(
@@ -847,7 +851,7 @@ impl Workbook {
             Some((part, xml)) => (Some(part), text::shared_strings(&xml, check)?),
             None => (None, vec![]),
         };
-        let at = insert.ok_or_else(|| invalid("工作簿缺少结束标签"))?;
+        let at = insert.ok_or_else(|| invalid(crate::i18n::tr("工作簿缺少结束标签")))?;
         let (calc, calc_tag) = calc.unwrap_or_else(|| {
             (
                 at..at,
@@ -959,7 +963,7 @@ impl Workbook {
         }
         for (index, columns) in draft.column_edits {
             if book.protected || book.load(index)?.protected {
-                return Err(invalid("列显示草稿涉及受保护的工作表"));
+                return Err(invalid(crate::i18n::tr("列显示草稿涉及受保护的工作表")));
             }
             book.column_edits.insert(index, columns);
             book.clear_sheet_cache();
@@ -971,7 +975,7 @@ impl Workbook {
         for (index, filter) in draft.filters {
             filter.validate()?;
             if index >= book.sheets.len() {
-                return Err(invalid("筛选草稿找不到工作表"));
+                return Err(invalid(crate::i18n::tr("筛选草稿找不到工作表")));
             }
             book.filters.insert(index, filter);
             book.clear_sheet_cache();
@@ -1103,7 +1107,7 @@ impl Workbook {
         }
         if self.current.as_ref().is_none_or(|(i, _)| *i != index) {
             if index >= self.sheets.len() {
-                return Err(invalid("工作表不存在"));
+                return Err(invalid(crate::i18n::tr("工作表不存在")));
             }
             let mut parsed = if let Some(check) = check {
                 let xml = self
@@ -1172,7 +1176,9 @@ impl Workbook {
             kind = sheet.cells.get(addr).map(|cell| cell.formula_type);
             if dirty || (cached.is_none() && sheet.can_fill_cache(addr)) {
                 if sheet.grouped {
-                    return Err(invalid("工作表含组合公式，无法可靠更新公式缓存"));
+                    return Err(invalid(crate::i18n::tr(
+                        "工作表含组合公式，无法可靠更新公式缓存",
+                    )));
                 }
                 if sheet.evaluation.is_none() {
                     sheet.evaluation = Some(Box::new(formula::EvaluationCache::new(
@@ -1192,11 +1198,11 @@ impl Workbook {
     }
     pub fn set_number(&mut self, index: usize, addr: &str, value: f64) -> io::Result<()> {
         if self.protected || !value.is_finite() {
-            return Err(invalid("工作簿受保护或数值无效"));
+            return Err(invalid(crate::i18n::tr("工作簿受保护或数值无效")));
         }
         let addr = address(addr)?;
         if !self.number_editable(index, &addr)? {
-            return Err(invalid("请选择可编辑的空白或数值单元格"));
+            return Err(invalid(crate::i18n::tr("请选择可编辑的空白或数值单元格")));
         }
         self.record_edit(index, addr, Edit::Number(value))
     }
@@ -1204,7 +1210,7 @@ impl Workbook {
         let addr = address(addr)?;
         text::validate(value)?;
         if !self.input_editable(index, &addr)? || !self.load(index)?.text_editable(&addr) {
-            return Err(invalid("请选择可编辑的文本或空白单元格"));
+            return Err(invalid(crate::i18n::tr("请选择可编辑的文本或空白单元格")));
         }
         let shared = self.load(index)?.cells.get(&addr).and_then(|c| c.shared);
         self.record_edit(
@@ -1243,7 +1249,9 @@ impl Workbook {
     pub fn set_formula(&mut self, index: usize, addr: &str, expression: &str) -> io::Result<()> {
         let addr = address(addr)?;
         if !self.formula_editable(index, &addr)? {
-            return Err(invalid("请选择可编辑的数值、普通公式或空白单元格"));
+            return Err(invalid(crate::i18n::tr(
+                "请选择可编辑的数值、普通公式或空白单元格",
+            )));
         }
         let original = self
             .current
@@ -1329,7 +1337,7 @@ impl Workbook {
             || !sheet.writable_location(addr)
             || matches!(old, Some(Edit::Formula { .. }))
         {
-            return Err(invalid("此单元格为只读"));
+            return Err(invalid(crate::i18n::tr("此单元格为只读")));
         }
         let effective = old.map(Edit::value);
         match effective.as_ref().unwrap_or(original) {
@@ -1343,7 +1351,7 @@ impl Workbook {
         let shared = cell.and_then(|c| c.shared);
         let text = |value: &str| -> io::Result<Edit> {
             if !sheet.text_editable(addr) {
-                return Err(invalid("请选择可编辑的文本单元格"));
+                return Err(invalid(crate::i18n::tr("请选择可编辑的文本单元格")));
             }
             text::validate(value)?;
             Ok(Edit::Text {
@@ -1354,7 +1362,7 @@ impl Workbook {
         let style = sheet.styles.at(addr);
         let edit = if raw.is_empty() && (clipboard || matches!(original, CellValue::Blank)) {
             if !sheet.number_editable(addr) && !sheet.text_editable(addr) {
-                return Err(invalid("此单元格为只读"));
+                return Err(invalid(crate::i18n::tr("此单元格为只读")));
             }
             Edit::Blank {
                 cleared_shared: shared.is_some(),
@@ -1365,7 +1373,7 @@ impl Workbook {
                     let n = self
                         .formats
                         .parse_input(style, raw.trim())
-                        .ok_or_else(|| invalid("请输入有效数值"))?;
+                        .ok_or_else(|| invalid(crate::i18n::tr("请输入有效数值")))?;
                     Edit::Number(n)
                 }
                 CellValue::Text(_) => text(raw)?,
@@ -1394,7 +1402,7 @@ impl Workbook {
                         text(raw)?
                     }
                 }
-                _ => return Err(invalid("此单元格为只读")),
+                _ => return Err(invalid(crate::i18n::tr("此单元格为只读"))),
             }
         };
         let change = (edit.value() != *original).then_some(edit);
@@ -1465,7 +1473,7 @@ impl Workbook {
                 .get(&addr)
                 .is_some_and(|c| c.value != CellValue::Blank)
         {
-            return Err(invalid("请输入有效数值"));
+            return Err(invalid(crate::i18n::tr("请输入有效数值")));
         }
         if self
             .edits
@@ -1485,14 +1493,17 @@ impl Workbook {
             .extension()
             .is_some_and(|s| s.eq_ignore_ascii_case("xlsx"))
         {
-            return Err(invalid("请使用 .xlsx 扩展名"));
+            return Err(invalid(crate::i18n::tr("请使用 .xlsx 扩展名")));
         }
         let path = std::path::absolute(path)?;
         let target = path
             .parent()
-            .ok_or_else(|| invalid("缺少输出目录"))?
+            .ok_or_else(|| invalid(crate::i18n::tr("缺少输出目录")))?
             .canonicalize()?
-            .join(path.file_name().ok_or_else(|| invalid("缺少输出文件名"))?);
+            .join(
+                path.file_name()
+                    .ok_or_else(|| invalid(crate::i18n::tr("缺少输出文件名")))?,
+            );
         self.write(&target, false)
     }
     fn write(&mut self, target: &Path, replace: bool) -> io::Result<()> {
@@ -1623,7 +1634,9 @@ impl Workbook {
                     sheet = Sheet::parse(&xml, &self.strings)?;
                 }
                 if sheet.grouped {
-                    return Err(invalid("工作簿含组合公式，无法可靠更新全部公式缓存"));
+                    return Err(invalid(crate::i18n::tr(
+                        "工作簿含组合公式，无法可靠更新全部公式缓存",
+                    )));
                 }
                 let mut patches = vec![];
                 let mut computed = sheet.recalculate(
@@ -1651,7 +1664,7 @@ impl Workbook {
                         patches.push((
                             cell.formula_body
                                 .clone()
-                                .ok_or_else(|| invalid("缺少公式正文"))?,
+                                .ok_or_else(|| invalid(crate::i18n::tr("缺少公式正文")))?,
                             quick_xml::escape::escape(formula::spelling(expression, true))
                                 .into_owned(),
                         ));
@@ -1667,7 +1680,8 @@ impl Workbook {
                             Edit::Text { shared: None, .. } | Edit::Blank { .. } => continue,
                         };
                         patches.push((
-                            cell.slot.ok_or_else(|| invalid("缺少单元格值节点"))?,
+                            cell.slot
+                                .ok_or_else(|| invalid(crate::i18n::tr("缺少单元格值节点")))?,
                             replacement,
                         ));
                     } else if matches!(cell.value, CellValue::Formula { .. }) {
@@ -1680,7 +1694,7 @@ impl Workbook {
                                     quick_xml::Reader::from_str(&xml[cell.opening.clone()]);
                                 let Event::Start(tag) = reader.read_event().map_err(invalid)?
                                 else {
-                                    return Err(invalid("公式单元格缺少起始标签"));
+                                    return Err(invalid(crate::i18n::tr("公式单元格缺少起始标签")));
                                 };
                                 patches.push((
                                     cell.opening,

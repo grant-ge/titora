@@ -140,7 +140,7 @@ fn check_objects(
                     if e.local_name().as_ref() == b"Relationship"
                         && !attr(&e, b"Type")?.is_some_and(|t| t.ends_with("/hyperlink") || (table && (t=="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" || t=="http://purl.oclc.org/ooxml/officeDocument/relationships/table"))) =>
                 {
-                    return Err(invalid("工作表关联了批注、表格或图形，暂不移动明细"));
+                    return Err(invalid(crate::i18n::tr("工作表关联了批注、表格或图形，暂不移动明细")));
                 }
                 Event::Eof => break,
                 _ => {}
@@ -168,7 +168,9 @@ fn check_objects(
                         a.is_ok_and(|a| a.key.as_ref() == b"t" && a.value.as_ref() == b"normal")
                     })
                 {
-                    return Err(invalid("明细含带额外计算属性的公式，无法保留其行语义"));
+                    return Err(invalid(crate::i18n::tr(
+                        "明细含带额外计算属性的公式，无法保留其行语义",
+                    )));
                 }
                 let attr_name = match local.as_ref() {
                     b"row" => {
@@ -187,7 +189,9 @@ fn check_objects(
                             Some(super::filter::EXT | super::filter::TABLE_MANUAL_EXT)
                         ) =>
                     {
-                        return Err(invalid("工作表含扩展对象，无法核实其行位置，已保留原顺序"));
+                        return Err(invalid(crate::i18n::tr(
+                            "工作表含扩展对象，无法核实其行位置，已保留原顺序",
+                        )));
                     }
 
                     b"hyperlink" | b"mergeCell" | b"sortState" => b"ref".as_slice(),
@@ -206,8 +210,9 @@ fn check_objects(
                 {
                     let bounds = s.replace('$', "").parse::<CellRange>()?;
                     if overlaps(area, bounds) {
-                        return Err(invalid(format!(
-                            "{bounds} 含合并区域、链接、规则或已记录的排序，暂不移动明细"
+                        return Err(invalid(crate::ui_format!(
+                            "{bounds} 含合并区域、链接、规则或已记录的排序，暂不移动明细",
+                            "Cannot move rows in {bounds} containing merges, links, rules or recorded sorts"
                         )));
                     }
                 }
@@ -247,16 +252,16 @@ impl Workbook {
         cells: BTreeMap<String, SortedCell>,
     ) -> io::Result<()> {
         if self.protected || self.load(index)?.protected {
-            return Err(invalid("排序草稿涉及受保护的工作表"));
+            return Err(invalid(crate::i18n::tr("排序草稿涉及受保护的工作表")));
         }
         let area = self
             .visibility(index)?
             .filter
-            .ok_or_else(|| invalid("排序草稿缺少原筛选区域"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("排序草稿缺少原筛选区域")))?;
         for (addr, edit) in &cells {
             let (r, c) = Self::cell_position(addr)?;
             if !area.contains(r, c) || r == area.top_left().0 || super::address(addr)? != *addr {
-                return Err(invalid("排序草稿超出明细区域"));
+                return Err(invalid(crate::i18n::tr("排序草稿超出明细区域")));
             }
             match edit.value() {
                 Edit::Formula { expression } => formula::validate(expression, index, &self.sheets)?,
@@ -279,7 +284,7 @@ impl Workbook {
         let range = self
             .visibility(index)?
             .filter
-            .ok_or_else(|| invalid("请选择带筛选区域的明细表"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("请选择带筛选区域的明细表")))?;
         self.sort_range(index, range, column, descending, false)
     }
 
@@ -292,13 +297,13 @@ impl Workbook {
         table: bool,
     ) -> io::Result<usize> {
         if self.protected || self.load(index)?.protected {
-            return Err(invalid("工作簿或工作表已受保护"));
+            return Err(invalid(crate::i18n::tr("工作簿或工作表已受保护")));
         }
         let view = self.visibility(index)?;
         let (header, left) = range.top_left();
         let (last, right) = range.bottom_right();
         if !(left..=right).contains(&column) {
-            return Err(invalid("请选择筛选区域内的排序列"));
+            return Err(invalid(crate::i18n::tr("请选择筛选区域内的排序列")));
         }
         if last == header {
             return Ok(0);
@@ -307,7 +312,9 @@ impl Workbook {
         let heights = check_objects(self, index, area, table)?;
         let sheet = &self.current.as_ref().unwrap().1;
         if sheet.grouped {
-            return Err(invalid("工作表含组合公式，无法安全移动明细"));
+            return Err(invalid(crate::i18n::tr(
+                "工作表含组合公式，无法安全移动明细",
+            )));
         }
         let edits = self.edits.get(&index);
         let mut calculated = None;
@@ -328,7 +335,10 @@ impl Workbook {
                     .is_some_and(|id| !self.strings[id].layout.is_plain())
                 || cell.locked_text
             {
-                return Err(invalid(format!("{addr} 含富文本或附加信息，暂不移动")));
+                return Err(invalid(crate::ui_format!(
+                    "{addr} 含富文本或附加信息，暂不移动",
+                    "{addr} contains rich text or extra metadata and cannot be moved"
+                )));
             }
             let key = match &value {
                 CellValue::Blank if sheet.styles.explicit(addr).is_none() => continue,
@@ -345,7 +355,10 @@ impl Workbook {
                 CellValue::Formula { expression, .. } => {
                     let base_formula = matches!(cell.value, CellValue::Formula { .. });
                     if base_formula && (cell.formula_body.is_none() || cell.value_tag.is_empty()) {
-                        return Err(invalid(format!("{addr} 不是普通数值公式")));
+                        return Err(invalid(crate::ui_format!(
+                            "{addr} 不是普通数值公式",
+                            "{addr} is not a simple numeric formula"
+                        )));
                     }
                     formula::validate(expression, index, &self.sheets)
                         .map_err(|e| invalid(format!("{addr}：{e}")))?;
@@ -361,21 +374,35 @@ impl Workbook {
                             .and_then(|m| m.get(addr))
                             .cloned()
                             .flatten()
-                            .ok_or_else(|| invalid(format!("{addr} 的排序公式无法算出数值")))?;
+                            .ok_or_else(|| {
+                                invalid(crate::ui_format!(
+                                    "{addr} 的排序公式无法算出数值",
+                                    "Sort formula at {addr} has no numeric result"
+                                ))
+                            })?;
                         match key {
                             formula::Calculated::Number(n) => Key::Number(n),
                             formula::Calculated::Text(t) => Key::Text(t.to_lowercase()),
                             formula::Calculated::Boolean(_) => {
-                                return Err(invalid(format!("{addr} 含布尔结果，暂不移动该明细")));
+                                return Err(invalid(crate::ui_format!(
+                                    "{addr} 含布尔结果，暂不移动该明细",
+                                    "Row at {addr} has a Boolean result and cannot be moved"
+                                )));
                             }
                             formula::Calculated::Error(_) => {
-                                return Err(invalid(format!("{addr} 的排序公式出错 · {key}")));
+                                return Err(invalid(crate::ui_format!(
+                                    "{addr} 的排序公式出错 · {key}",
+                                    "Sort formula error at {addr} · {key}"
+                                )));
                             }
                         }
                     }
                 }
                 _ => {
-                    return Err(invalid(format!("{addr} 含日期或特殊类型，暂不移动该明细")));
+                    return Err(invalid(crate::ui_format!(
+                        "{addr} 含日期或特殊类型，暂不移动该明细",
+                        "Row at {addr} has a date or special type and cannot be moved"
+                    )));
                 }
             };
             if c == column {
@@ -403,8 +430,9 @@ impl Workbook {
             let dest_cells = records.get(&dest);
             let src_cells = records.get(&src);
             if heights.get(&dest) != heights.get(&src) {
-                return Err(invalid(format!(
-                    "第 {src} 行和第 {dest} 行的行高不同，暂不移动"
+                return Err(invalid(crate::ui_format!(
+                    "第 {src} 行和第 {dest} 行的行高不同，暂不移动",
+                    "Rows {src} and {dest} have different heights and cannot be moved"
                 )));
             }
             let previous_count = changes.len();

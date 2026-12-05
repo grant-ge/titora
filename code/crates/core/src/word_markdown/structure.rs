@@ -118,7 +118,7 @@ impl Styles {
         let mut seen = HashSet::new();
         while let Some((s, parent)) = self.characters.get(id) {
             if !seen.insert(id) {
-                return Err(invalid("Word 字符样式继承成环"));
+                return Err(invalid(crate::i18n::tr("Word 字符样式继承成环")));
             }
             // These Word properties toggle inherited values in a style definition.
             style.bold ^= s.bold;
@@ -155,7 +155,7 @@ impl Styles {
         let mut out = ParaStyle::default();
         while let Some((s, parent)) = self.paragraphs.get(id) {
             if !seen.insert(id) {
-                return Err(invalid("Word 段落样式继承成环"));
+                return Err(invalid(crate::i18n::tr("Word 段落样式继承成环")));
             }
             out.heading = out.heading.or(s.heading);
             out.code |= s.code;
@@ -253,13 +253,13 @@ impl Lists {
         let inst = self
             .instances
             .get(&num)
-            .ok_or_else(|| invalid("文档缺少列表编号定义"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("文档缺少列表编号定义")))?;
         let spec = |index: usize| {
             inst.overrides
                 .get(&index)
                 .or_else(|| self.abstracts.get(&(inst.base, index)))
         };
-        let lvl = spec(level).ok_or_else(|| invalid("文档缺少列表层级定义"))?;
+        let lvl = spec(level).ok_or_else(|| invalid(crate::i18n::tr("文档缺少列表层级定义")))?;
         self.counts.retain(|&(id, at), _| {
             id != num
                 || at <= level

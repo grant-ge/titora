@@ -1,9 +1,9 @@
 use super::*;
-use docone_core::batch::{
-    self, BatchRevision, Collision, Entry, Inventory, Progress, Request, ReviewChoice, Route,
-};
 use gpui_component::button::Button;
 use std::sync::mpsc::{self, Sender, TryRecvError};
+use titora_core::batch::{
+    self, BatchRevision, Collision, Entry, Inventory, Progress, Request, ReviewChoice, Route,
+};
 
 #[cfg(any(windows, target_os = "macos"))]
 mod native_check;
@@ -84,7 +84,9 @@ impl Workspace {
         if let Some(scope) = self.tree.as_ref().map(|t| t.root.clone()) {
             self.begin_batch(scope, c);
         } else {
-            let response = FileDialog::new().set_title("选择待转换目录").pick_folder();
+            let response = FileDialog::new()
+                .set_title(crate::tr("选择待转换目录"))
+                .pick_folder();
             dialogs::run(c, response, |s, scope, c| {
                 if let Some(scope) = scope {
                     s.begin_batch(scope.path().into(), c);
@@ -232,8 +234,11 @@ impl Workspace {
             let response = self
                 .message_dialog
                 .clone()
-                .set_title("确认覆盖已有文件")
-                .set_description(format!("将替换预览中标记为覆盖的 {count} 个文件。"))
+                .set_title(crate::tr("确认覆盖已有文件"))
+                .set_description(ui_format!(
+                    "将替换预览中标记为覆盖的 {count} 个文件。",
+                    "This will replace the {count} files marked for replacement in the preview."
+                ))
                 .set_buttons(MessageButtons::OkCancel)
                 .show();
             dialogs::run(c, response, move |s, choice, c| {
@@ -261,7 +266,9 @@ impl Workspace {
             if self.tabs.iter().any(|t| t.doc.path() == e.target()) {
                 revisions.insert(
                     e.source().into(),
-                    Err(io::Error::other("目标已在标签中打开，请重新预览")),
+                    Err(io::Error::other(crate::tr(
+                        "目标已在标签中打开，请重新预览",
+                    ))),
                 );
                 continue;
             }
@@ -357,15 +364,20 @@ impl Workspace {
             match event {
                 Event::Review(path, notes, alternate, reply) => {
                     if !b.token.load(Ordering::Relaxed) {
-                        self.status = format!("等待核对转换内容 · {}", name(&path));
+                        self.status = ui_format!(
+                            "等待核对转换内容 · {}",
+                            "Waiting for review · {}",
+                            name(&path)
+                        );
                         b.visible = true;
                         b.review = Some((path, notes.into(), alternate, reply));
                     }
                 }
                 Event::Row(i, state) => {
                     if state == Progress::Started {
-                        self.status = format!(
+                        self.status = ui_format!(
                             "批量转换 {}/{} · {}",
+                            "Converting {}/{} · {}",
                             i + 1,
                             b.entries.len(),
                             name(b.entries[i].source())
@@ -387,7 +399,10 @@ impl Workspace {
         if let Some(tree) = &mut self.tree {
             for parent in parents {
                 if let Err(e) = tree.refresh_directory(&parent) {
-                    b.issues.push(format!("目录刷新失败：{e}"));
+                    b.issues.push(ui_format!(
+                        "目录刷新失败：{e}",
+                        "Could not refresh the folder: {e}"
+                    ));
                 }
             }
         }
@@ -400,7 +415,7 @@ impl Workspace {
                 .iter()
                 .filter(|r| matches!(r, Some(Progress::Written(_))))
                 .count();
-            let mut summary = vec![format!("已导出 {written} 项")];
+            let mut summary = vec![ui_format!("已导出 {written} 项", "{written} exported")];
             let counts = b
                 .rows
                 .iter()
@@ -414,12 +429,19 @@ impl Workspace {
                     }
                     counts
                 });
-            for (label, count) in ["失败", "跳过", "取消"].into_iter().zip(counts) {
+            for (label, count) in [crate::tr("失败"), crate::tr("跳过"), crate::tr("取消")]
+                .into_iter()
+                .zip(counts)
+            {
                 if count > 0 {
-                    summary.push(format!("{label} {count} 项"));
+                    summary.push(ui_format!("{label} {count} 项", "{label}: {count}"));
                 }
             }
-            self.status = format!("批量转换结束 · {}", summary.join("，"));
+            self.status = ui_format!(
+                "批量转换结束 · {}",
+                "Batch conversion finished · {}",
+                summary.join("，")
+            );
         }
         c.notify();
     }
@@ -446,9 +468,11 @@ impl Workspace {
         let b = self.batch.as_ref().expect("visible batch");
         let locked = b.loading || b.running || b.finished;
         let mut controls = div().flex().flex_wrap().items_center().gap_2().child(
-            div()
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(format!("批量转换 · {}", name(&b.scope))),
+            div().font_weight(FontWeight::SEMIBOLD).child(ui_format!(
+                "批量转换 · {}",
+                "Batch Convert · {}",
+                name(&b.scope)
+            )),
         );
         if !b.running {
             controls = controls.child(
@@ -456,14 +480,14 @@ impl Workspace {
                     "batch-folder",
                     b.output
                         .as_ref()
-                        .map(|p| format!("输出到 {}", p.display()))
-                        .unwrap_or_else(|| "输出到源文件旁".into()),
+                        .map(|p| ui_format!("输出到 {}", "Output to {}", p.display()))
+                        .unwrap_or_else(|| crate::tr("输出到源文件旁").into()),
                     c,
                     |s, _, c| {
                         let Some(batch) = &s.batch else { return };
                         let owner = batch.token.clone();
                         let response = FileDialog::new()
-                            .set_title("选择集中输出目录")
+                            .set_title(crate::tr("选择集中输出目录"))
                             .pick_folder();
                         dialogs::run(c, response, move |s, folder, c| {
                             let Some(folder) = folder else { return };
@@ -481,7 +505,7 @@ impl Workspace {
             if b.output.is_some() {
                 controls = controls.child(self.button(
                     "batch-beside",
-                    "改为源文件旁",
+                    crate::tr("改为源文件旁"),
                     c,
                     |s, _, c| {
                         let b = s.batch.as_mut().unwrap();
@@ -495,9 +519,9 @@ impl Workspace {
                 controls = controls.child(self.button(
                     "batch-version",
                     if b.use_editor {
-                        "已打开文件用编辑版本"
+                        crate::tr("已打开文件用编辑版本")
                     } else {
-                        "全部用磁盘版本"
+                        crate::tr("全部用磁盘版本")
                     },
                     c,
                     |s, _, c| {
@@ -512,7 +536,11 @@ impl Workspace {
             let all = b.requests.iter().all(|r| r.enabled);
             controls = controls.child(self.button(
                 "batch-select-all",
-                if all { "清除选择" } else { "全选" },
+                if all {
+                    crate::tr("清除选择")
+                } else {
+                    crate::tr("全选")
+                },
                 c,
                 move |s, _, c| {
                     for r in &mut s.batch.as_mut().unwrap().requests {
@@ -525,7 +553,7 @@ impl Workspace {
             {
                 controls = controls.child(self.button(
                     "batch-all-pdf",
-                    "所选文档转 PDF",
+                    crate::tr("所选文档转 PDF"),
                     c,
                     |s, _, c| {
                         for r in &mut s.batch.as_mut().unwrap().requests {
@@ -543,16 +571,20 @@ impl Workspace {
             }
         }
         if b.running {
-            controls =
-                controls.child(self.button("batch-stop", "取消剩余任务", c, |s, _, c| {
+            controls = controls.child(self.button(
+                "batch-stop",
+                crate::tr("取消剩余任务"),
+                c,
+                |s, _, c| {
                     s.batch
                         .as_ref()
                         .unwrap()
                         .token
                         .store(true, Ordering::Relaxed);
-                    s.status = "正在取消批量转换…".into();
+                    s.status = crate::tr("正在取消批量转换…").into();
                     c.notify();
-                }));
+                },
+            ));
         } else if b.finished {
             if (0..b.rows.len())
                 .filter(|&i| b.retryable(i))
@@ -562,20 +594,26 @@ impl Workspace {
             {
                 controls = controls.child(self.button(
                     "batch-retry",
-                    "重试失败及取消项",
+                    crate::tr("重试失败及取消项"),
                     c,
                     |s, _, c| s.retry_batch(None, c),
                 ));
             }
-            controls =
-                controls.child(self.button("batch-run-again", "重新预览", c, |s, _, c| {
-                    s.refresh_batch(true, c)
-                }));
+            controls = controls.child(self.button(
+                "batch-run-again",
+                crate::tr("重新预览"),
+                c,
+                |s, _, c| s.refresh_batch(true, c),
+            ));
         } else if !b.loading && b.entries.iter().any(|e| !e.skipped) {
-            controls =
-                controls.child(self.button("batch-start", "开始转换", c, |s, _, c| s.run_batch(c)));
+            controls = controls.child(self.button(
+                "batch-start",
+                crate::tr("开始转换"),
+                c,
+                |s, _, c| s.run_batch(c),
+            ));
         }
-        controls = controls.child(self.button("batch-hide", "收起", c, |s, _, c| {
+        controls = controls.child(self.button("batch-hide", crate::tr("收起"), c, |s, _, c| {
             s.batch.as_mut().unwrap().visible = false;
             c.notify();
         }));
@@ -586,9 +624,9 @@ impl Workspace {
             .flex()
             .flex_col();
         if b.loading {
-            list = list.child("正在读取目录和目标文件…");
+            list = list.child(crate::tr("正在读取目录和目标文件…"));
         } else if b.entries.is_empty() {
-            list = list.child("此范围内没有可转换的文件");
+            list = list.child(crate::tr("此范围内没有可转换的文件"));
         }
         for issue in &b.issues {
             list = list.child(div().child(issue.clone()));
@@ -648,9 +686,9 @@ impl Workspace {
                     .child(self.button(
                         ("batch-conflict", i),
                         match req.collision {
-                            Collision::Rename => "重名改名",
-                            Collision::Skip => "重名跳过",
-                            Collision::Replace => "重名覆盖",
+                            Collision::Rename => crate::tr("重名改名"),
+                            Collision::Skip => crate::tr("重名跳过"),
+                            Collision::Replace => crate::tr("重名覆盖"),
                         },
                         c,
                         move |s, _, c| {
@@ -665,11 +703,11 @@ impl Workspace {
                     ));
             }
             let detail = match b.rows.get(i).and_then(Option::as_ref) {
-                Some(Progress::Started) => "正在转换".into(),
-                Some(Progress::Written(note)) => format!("已导出 {note}"),
-                Some(Progress::Failed(msg)) => format!("失败 · {msg}"),
-                Some(Progress::Skipped(msg)) => format!("跳过 · {msg}"),
-                Some(Progress::Cancelled) => "已取消".into(),
+                Some(Progress::Started) => crate::tr("正在转换").into(),
+                Some(Progress::Written(note)) => ui_format!("已导出 {note}", "Exported {note}"),
+                Some(Progress::Failed(msg)) => ui_format!("失败 · {msg}", "Failed · {msg}"),
+                Some(Progress::Skipped(msg)) => ui_format!("跳过 · {msg}", "Skipped · {msg}"),
+                Some(Progress::Cancelled) => crate::tr("已取消").into(),
                 None => {
                     let tab = self
                         .tabs
@@ -677,9 +715,9 @@ impl Workspace {
                         .find(|t| t.doc.path() == e.source())
                         .filter(|_| b.use_editor);
                     let version = match tab {
-                        Some(t) if t.dirty => "未保存的编辑版本",
-                        Some(_) => "打开的版本",
-                        None => "磁盘版本",
+                        Some(t) if t.dirty => crate::tr("未保存的编辑版本"),
+                        Some(_) => crate::tr("打开的版本"),
+                        None => crate::tr("磁盘版本"),
                     };
                     let options = match e.route() {
                         Route::SheetCsv | Route::SheetPdf => {
@@ -691,18 +729,24 @@ impl Workspace {
                                         None
                                     }
                                 })
-                                .unwrap_or("首张可见表");
+                                .unwrap_or(crate::tr("首张可见表"));
                             if e.route() == Route::SheetCsv {
-                                format!("{sheet} · UTF-8 BOM，逗号 · 导出前检查隐藏数据")
+                                ui_format!(
+                                    "{sheet} · UTF-8 BOM，逗号 · 导出前检查隐藏数据",
+                                    "{sheet} · UTF-8 BOM, comma · check hidden data before export"
+                                )
                             } else {
-                                format!("{sheet} · 原打印区域")
+                                ui_format!("{sheet} · 原打印区域", "{sheet} · original print area")
                             }
                         }
-                        Route::MarkdownPdf | Route::MarkdownWord => "A4 · 22 mm · 标准".into(),
-                        Route::PdfText => "全部页 · UTF-8".into(),
-                        Route::WordPdf => "正文排印".into(),
-                        Route::WordMarkdown => format!(
+                        Route::MarkdownPdf | Route::MarkdownWord => {
+                            crate::tr("A4 · 22 mm · 标准").into()
+                        }
+                        Route::PdfText => crate::tr("全部页 · UTF-8").into(),
+                        Route::WordPdf => crate::tr("正文排印").into(),
+                        Route::WordMarkdown => ui_format!(
                             "保留编号、表格 · 图片 {}",
+                            "Keep numbering and tables · Images: {}",
                             e.media().map(name).unwrap_or_default()
                         ),
                     };
@@ -717,39 +761,56 @@ impl Workspace {
             if b.finished && b.retryable(i) {
                 row = row.child(self.button(
                     ("batch-retry-row", i),
-                    "重试此项",
+                    crate::tr("重试此项"),
                     c,
                     move |s, _, c| s.retry_batch(Some(i), c),
                 ));
             }
             if matches!(b.rows.get(i), Some(Some(Progress::Written(_)))) {
                 let path = e.target().to_owned();
-                row = row.child(self.button(("batch-show", i), "定位", c, move |s, _, c| {
-                    if let Err(e) = tree_menu::reveal(&path) {
-                        s.status = format!("无法定位成品：{e}");
-                        c.notify();
-                    }
-                }));
+                row = row.child(self.button(
+                    ("batch-show", i),
+                    crate::tr("定位"),
+                    c,
+                    move |s, _, c| {
+                        if let Err(e) = tree_menu::reveal(&path) {
+                            s.status =
+                                ui_format!("无法定位成品：{e}", "Could not locate the output: {e}");
+                            c.notify();
+                        }
+                    },
+                ));
             }
             list = list.child(row);
         }
         if b.entries.len() > PAGE {
-            controls = controls.child(div().child(format!(
+            controls = controls.child(div().child(ui_format!(
                 "{} / {} 页",
+                "Page {} of {}",
                 b.page + 1,
                 b.entries.len().div_ceil(PAGE)
             )));
             if b.page > 0 {
-                controls = controls.child(self.button("batch-prev", "上一页", c, |s, _, c| {
-                    s.batch.as_mut().unwrap().page -= 1;
-                    c.notify();
-                }));
+                controls = controls.child(self.button(
+                    "batch-prev",
+                    crate::tr("上一页"),
+                    c,
+                    |s, _, c| {
+                        s.batch.as_mut().unwrap().page -= 1;
+                        c.notify();
+                    },
+                ));
             }
             if (b.page + 1) * PAGE < b.entries.len() {
-                controls = controls.child(self.button("batch-next", "下一页", c, |s, _, c| {
-                    s.batch.as_mut().unwrap().page += 1;
-                    c.notify();
-                }));
+                controls = controls.child(self.button(
+                    "batch-next",
+                    crate::tr("下一页"),
+                    c,
+                    |s, _, c| {
+                        s.batch.as_mut().unwrap().page += 1;
+                        c.notify();
+                    },
+                ));
             }
         }
         div()
@@ -765,7 +826,11 @@ impl Workspace {
                         .flex_col()
                         .gap_1()
                         .py_2()
-                        .child(format!("转换前检查 · {}", path.display()))
+                        .child(ui_format!(
+                            "转换前检查 · {}",
+                            "Review before converting · {}",
+                            path.display()
+                        ))
                         .child(
                             div()
                                 .id("batch-review-notes")
@@ -780,7 +845,7 @@ impl Workspace {
                                 .flex_wrap()
                                 .child(
                                     Button::new("batch-review-skip")
-                                        .label("跳过此文件")
+                                        .label(crate::tr("跳过此文件"))
                                         .on_click(c.listener(|s, _, _, c| {
                                             s.answer_batch_review(false, c)
                                         })),
@@ -788,9 +853,13 @@ impl Workspace {
                                 .child(
                                     Button::new("batch-review-accept")
                                         .label(match alternate {
-                                            Some(ReviewChoice::IncludeComments) => "仅导出正文",
-                                            Some(ReviewChoice::WrapText) => "保留文件排版",
-                                            _ => "继续转换此文件",
+                                            Some(ReviewChoice::IncludeComments) => {
+                                                crate::tr("仅导出正文")
+                                            }
+                                            Some(ReviewChoice::WrapText) => {
+                                                crate::tr("保留文件排版")
+                                            }
+                                            _ => crate::tr("继续转换此文件"),
                                         })
                                         .on_click(
                                             c.listener(|s, _, _, c| s.answer_batch_review(true, c)),
@@ -798,8 +867,8 @@ impl Workspace {
                                 )
                                 .when_some(*alternate, |row, choice| {
                                     let label = match choice {
-                                        ReviewChoice::IncludeComments => "附上批注",
-                                        ReviewChoice::WrapText => "按列宽换行",
+                                        ReviewChoice::IncludeComments => crate::tr("附上批注"),
+                                        ReviewChoice::WrapText => crate::tr("按列宽换行"),
                                         _ => return row,
                                     };
                                     row.child(Button::new("batch-alternate").label(label).on_click(

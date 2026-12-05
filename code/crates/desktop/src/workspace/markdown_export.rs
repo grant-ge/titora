@@ -1,6 +1,6 @@
 use super::*;
-use docone_core::{Document, MarkdownReferenceIssue};
-use docone_core::{WordExportOptions, WordPaper, WordSpacing};
+use titora_core::{Document, MarkdownReferenceIssue};
+use titora_core::{WordExportOptions, WordPaper, WordSpacing};
 
 pub(super) enum Output {
     Word,
@@ -36,12 +36,12 @@ impl Workspace {
         c: &Context<Self>,
     ) -> Div {
         let paper = match options.paper {
-            WordPaper::A4 => "纸张　A4",
-            WordPaper::Letter => "纸张　Letter",
+            WordPaper::A4 => crate::tr("纸张　A4"),
+            WordPaper::Letter => crate::tr("纸张　Letter"),
         };
         let spacing = match options.spacing {
-            WordSpacing::Standard => "段落　标准",
-            WordSpacing::Compact => "段落　紧凑",
+            WordSpacing::Standard => crate::tr("段落　标准"),
+            WordSpacing::Compact => crate::tr("段落　紧凑"),
         };
         let mut row = div()
             .flex()
@@ -63,7 +63,7 @@ impl Workspace {
             }))
             .child(self.button(
                 "word-margin",
-                format!("页边距　{} mm", options.margin_mm),
+                ui_format!("页边距　{} mm", "Margins　{} mm", options.margin_mm),
                 c,
                 move |s, _, c| {
                     if let Some(opt) = &mut s.tabs[index].word_export {
@@ -89,28 +89,35 @@ impl Workspace {
             #[cfg(any(windows, target_os = "macos"))]
             {
                 row = row
-                    .child(
-                        self.button("md-print-preview", "PDF 排印预览", c, |s, w, c| {
-                            s.open_paper(w, c)
-                        }),
-                    )
-                    .child(self.button("md-print-save", "导出 PDF…", c, |s, w, c| {
-                        s.print_pdf(w, c)
-                    }));
+                    .child(self.button(
+                        "md-print-preview",
+                        crate::tr("PDF 排印预览"),
+                        c,
+                        |s, w, c| s.open_paper(w, c),
+                    ))
+                    .child(self.button(
+                        "md-print-save",
+                        crate::tr("导出 PDF…"),
+                        c,
+                        |s, w, c| s.print_pdf(w, c),
+                    ));
             }
             row = row.child(self.button(
                 "word-export-save",
-                "导出 DOCX…",
+                crate::tr("导出 DOCX…"),
                 c,
                 move |s, w, c| s.start_word_export(index, options, w, c),
             ));
         }
-        row.child(
-            self.button("word-export-close", "返回编辑", c, move |s, _, c| {
+        row.child(self.button(
+            "word-export-close",
+            crate::tr("返回编辑"),
+            c,
+            move |s, _, c| {
                 s.tabs[index].word_export = None;
                 c.notify();
-            }),
-        )
+            },
+        ))
     }
     fn start_word_export(
         &mut self,
@@ -129,10 +136,10 @@ impl Workspace {
         let target = doc.path().with_extension("docx");
         let id = self.tabs[index].editor.entity_id();
         let response = FileDialog::new()
-            .set_title("导出可编辑 Word 文档")
+            .set_title(crate::tr("导出可编辑 Word 文档"))
             .set_directory(target.parent().unwrap_or(Path::new(".")))
             .set_file_name(name(&target))
-            .add_filter("Word 文档", &["docx"])
+            .add_filter(crate::tr("Word 文档"), &["docx"])
             .save_file();
         dialogs::run_in(w, c, response, move |s, path, w, c| {
             let Some(path) = path else { return };
@@ -168,7 +175,7 @@ impl Workspace {
         };
         let token = Arc::new(AtomicBool::new(false));
         self.document_export_cancel = Some(token.clone());
-        self.status = "正在检查 Markdown 引用…".into();
+        self.status = crate::tr("正在检查 Markdown 引用…").into();
         let task = c.background_executor().spawn(async move {
             let result = job
                 .document
@@ -186,7 +193,7 @@ impl Workspace {
                             .is_none_or(|t| t.load(Ordering::Relaxed)) =>
                     {
                         s.document_export_cancel = None;
-                        s.status = "已取消文档导出".into();
+                        s.status = crate::tr("已取消文档导出").into();
                     }
                     #[cfg(any(windows, target_os = "macos"))]
                     Ok(_)
@@ -194,11 +201,15 @@ impl Workspace {
                             && !s.current_print_source(&job) =>
                     {
                         s.document_export_cancel = None;
-                        s.status = "原文或活动标签已改变，请重新打开预览".into();
+                        s.status = crate::tr("原文或活动标签已改变，请重新打开预览").into();
                     }
                     Ok(issues) if issues.is_empty() => s.write_markdown_export(job, w, c),
                     Ok(issues) => {
-                        s.status = format!("{} 处引用需要核对", issues.len());
+                        s.status = ui_format!(
+                            "{} 处引用需要核对",
+                            "{} references need review",
+                            issues.len()
+                        );
                         s.reference_review = Some(Review {
                             job,
                             issues,
@@ -246,9 +257,9 @@ impl Workspace {
                     .child(format!(
                         "{} · {issue}",
                         if issue.required {
-                            "需修复"
+                            crate::tr("需修复")
                         } else {
-                            "可保留"
+                            crate::tr("可保留")
                         }
                     ))
                     .on_click(c.listener(move |s, _, w, c| s.locate_reference(line, w, c))),
@@ -259,8 +270,9 @@ impl Workspace {
             .flex_wrap()
             .items_center()
             .gap_2()
-            .child(format!(
+            .child(ui_format!(
                 "导出前检查 · {} · {} 处",
+                "Export review · {} · {} items",
                 name(review.job.document.path()),
                 review.issues.len()
             ))
@@ -269,28 +281,34 @@ impl Workspace {
                 let pages = review.issues.len().div_ceil(REFERENCES_PER_PAGE);
                 if review.page > 0 {
                     bar = bar.child(
-                        self.keyboard_button("reference-prev", "上一页", c, |s, _, c| {
-                            s.reference_page(-1, c)
-                        })
+                        self.keyboard_button(
+                            "reference-prev",
+                            crate::tr("上一页"),
+                            c,
+                            |s, _, c| s.reference_page(-1, c),
+                        )
                         .tab_index(0),
                     );
                 }
                 bar = bar.child(format!("{}/{}", review.page + 1, pages));
                 if review.page + 1 < pages {
                     bar = bar.child(
-                        self.keyboard_button("reference-next", "下一页", c, |s, _, c| {
-                            s.reference_page(1, c)
-                        })
+                        self.keyboard_button(
+                            "reference-next",
+                            crate::tr("下一页"),
+                            c,
+                            |s, _, c| s.reference_page(1, c),
+                        )
                         .tab_index(0),
                     );
                 }
                 bar
             })
             .child(
-                self.keyboard_button("reference-back", "返回编辑", c, |s, w, c| {
+                self.keyboard_button("reference-back", crate::tr("返回编辑"), c, |s, w, c| {
                     s.reference_review = None;
                     s.document_export_cancel = None;
-                    s.status = "已返回编辑".into();
+                    s.status = crate::tr("已返回编辑").into();
                     s.focus_document(w, c);
                     c.notify();
                 })
@@ -301,7 +319,7 @@ impl Workspace {
             actions = actions.child(
                 self.keyboard_button(
                     "reference-continue",
-                    "保留链接并继续",
+                    crate::tr("保留链接并继续"),
                     c,
                     |s, w, c| {
                         s.focus_document(w, c);
@@ -314,7 +332,7 @@ impl Workspace {
             );
         }
         div()
-            .key_context("DocOneReference")
+            .key_context("TitoraReference")
             .tab_group()
             .flex()
             .flex_col()
@@ -349,7 +367,7 @@ impl Workspace {
         }) {
             if self.tabs[i].editor.read(c).is_composing() {
                 self.reference_review = Some(review);
-                self.status = "请先完成当前输入，再定位引用".into();
+                self.status = crate::tr("请先完成当前输入，再定位引用").into();
                 c.notify();
                 return;
             }
@@ -365,9 +383,9 @@ impl Workspace {
                 )
             });
             self.save_session(c);
-            self.status = format!("已定位第 {line} 行");
+            self.status = ui_format!("已定位第 {line} 行", "Moved to line {line}");
         } else {
-            self.status = "原文已关闭或已更改，请重新检查引用".into();
+            self.status = crate::tr("原文已关闭或已更改，请重新检查引用").into();
         }
         self.document_export_cancel = None;
         c.notify();
@@ -388,7 +406,7 @@ impl Workspace {
                 && tab.doc.path() == review.job.document.path()
         }) {
             self.document_export_cancel = None;
-            self.status = "原文已关闭或已更改，请重新检查引用".into();
+            self.status = crate::tr("原文已关闭或已更改，请重新检查引用").into();
             c.notify();
             return;
         }
@@ -421,11 +439,12 @@ impl Workspace {
                     WordPaper::Letter => "Letter",
                 };
                 let spacing = match job.options.spacing {
-                    WordSpacing::Standard => "标准",
-                    WordSpacing::Compact => "紧凑",
+                    WordSpacing::Standard => crate::tr("标准"),
+                    WordSpacing::Compact => crate::tr("紧凑"),
                 };
-                let layout = format!(
+                let layout = ui_format!(
                     "{paper} · {} mm 页边距 · {spacing}段距",
+                    "{paper} · {} mm margins · {spacing} spacing",
                     job.options.margin_mm
                 );
                 let revision = Arc::new(
@@ -441,7 +460,7 @@ impl Workspace {
                     c,
                 );
             } else {
-                self.status = "原文或活动标签已改变，请重新打开预览".into();
+                self.status = crate::tr("原文或活动标签已改变，请重新打开预览").into();
             }
             c.notify();
             return;
@@ -449,7 +468,7 @@ impl Workspace {
         let Some(token) = self.document_export_cancel.clone() else {
             return;
         };
-        self.status = "正在导出 Markdown…".into();
+        self.status = crate::tr("正在导出 Markdown…").into();
         let task = c.background_executor().spawn(async move {
             let cancel = || token.load(Ordering::Relaxed);
             let result = match &job.output {
@@ -474,7 +493,8 @@ impl Workspace {
                     #[cfg(any(windows, target_os = "macos"))]
                     (Output::Pdf(folder), Ok(pages)) => {
                         s.document_export_cancel = None;
-                        if let Err(e) = s.finish_pdf("Markdown 排印", &job.target, folder, pages)
+                        if let Err(e) =
+                            s.finish_pdf(crate::tr("Markdown 排印"), &job.target, folder, pages)
                         {
                             s.status = e.to_string();
                         }
@@ -501,12 +521,16 @@ impl Workspace {
                     .map(|tree| tree.file_created(path))
                     .transpose()
                 {
-                    Ok(_) => format!("已导出 {}", path.display()),
-                    Err(err) => format!("已导出 {}，目录刷新失败：{err}", path.display()),
+                    Ok(_) => ui_format!("已导出 {}", "Exported {}", path.display()),
+                    Err(err) => ui_format!(
+                        "已导出 {}，目录刷新失败：{err}",
+                        "Exported {}, but the folder could not be refreshed: {err}",
+                        path.display()
+                    ),
                 }
             }
             Err(err) if err.kind() == io::ErrorKind::Interrupted => err.to_string(),
-            Err(err) => format!("文档导出失败：{err}"),
+            Err(err) => ui_format!("文档导出失败：{err}", "Document export failed: {err}"),
         };
     }
 }

@@ -9,18 +9,18 @@ use std::{
 use tempfile::NamedTempFile;
 
 unsafe extern "C" {
-    fn docone_has_mapping_fonts(
+    fn titora_has_mapping_fonts(
         reader: *mut c_void,
         context: *const c_void,
         cancelled: extern "C" fn(*const c_void) -> bool,
     ) -> bool;
-    fn docone_source_type1_fonts(
+    fn titora_source_type1_fonts(
         reader: *mut c_void,
         context: *const c_void,
         cancelled: extern "C" fn(*const c_void) -> bool,
     ) -> *const c_void;
-    fn docone_empty_pdf() -> *mut c_void;
-    fn docone_append_pages(
+    fn titora_empty_pdf() -> *mut c_void;
+    fn titora_append_pages(
         out: *mut c_void,
         source: *mut c_void,
         start: usize,
@@ -89,17 +89,17 @@ impl PdfDocument {
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
         {
-            return Err(io::Error::other("请使用 .pdf 扩展名"));
+            return Err(io::Error::other(crate::i18n::tr("请使用 .pdf 扩展名")));
         }
         if pages.is_empty()
             || self.index(*pages.start()).is_err()
             || self.index(*pages.end()).is_err()
         {
-            return Err(io::Error::other("无效的导出页码范围"));
+            return Err(io::Error::other(crate::i18n::tr("无效的导出页码范围")));
         }
         let output = Reader(
-            NonNull::new(unsafe { docone_empty_pdf() })
-                .ok_or_else(|| io::Error::other("无法创建 PDF"))?,
+            NonNull::new(unsafe { titora_empty_pdf() })
+                .ok_or_else(|| io::Error::other(crate::i18n::tr("无法创建 PDF")))?,
         );
         let mut expected = pages.clone().count();
         self.append_to(&output, *pages.start() - 1, expected, &cancelled)?;
@@ -108,20 +108,22 @@ impl PdfDocument {
             let attachment = Self::open(file)?;
             expected = expected
                 .checked_add(attachment.pages)
-                .ok_or_else(|| io::Error::other("总页数过大"))?;
+                .ok_or_else(|| io::Error::other(crate::i18n::tr("总页数过大")))?;
             attachment.append_to(&output, 0, attachment.pages, &cancelled)?;
         }
         let target = std::path::absolute(path)?;
         let parent = target
             .parent()
-            .ok_or_else(|| io::Error::other("缺少输出目录"))?;
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少输出目录")))?;
         let staged = NamedTempFile::new_in(parent)?.into_temp_path();
         check()?;
         output.write_for_delivery(&staged, &cancelled)?;
         check()?;
         let (saved, count, _) = Reader::open(&staged)?;
         if count != expected || saved.outline()? != output.outline()? {
-            return Err(io::Error::other("输出 PDF 的页数或目录目标发生变化"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "输出 PDF 的页数或目录目标发生变化",
+            )));
         }
         for index in 0..count {
             check()?;
@@ -142,12 +144,16 @@ impl PdfDocument {
         if !self.allows_page_management() || !self.allows_text_export() {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                format!("此文件限制页面提取：{}", self.path.display()),
+                crate::ui_format!(
+                    "此文件限制页面提取：{}",
+                    "Page extraction restricted: {}",
+                    self.path.display()
+                ),
             ));
         }
         let source = self.ordered_reader(cancelled)?;
         match unsafe {
-            docone_append_pages(
+            titora_append_pages(
                 output.0.as_ptr(),
                 source.0.as_ptr(),
                 start,
@@ -158,20 +164,25 @@ impl PdfDocument {
         } {
             1 => Ok(()),
             -2 => Err(cancel_error()),
-            -1 => Err(io::Error::other("所选页面含交互表单，暂时无法保留字段关系")),
-            _ => Err(io::Error::other("复制页面或批注失败")),
+            -1 => Err(io::Error::other(crate::i18n::tr(
+                "所选页面含交互表单，暂时无法保留字段关系",
+            ))),
+            _ => Err(io::Error::other(crate::i18n::tr("复制页面或批注失败"))),
         }
     }
 }
 
 fn cancel_error() -> io::Error {
-    io::Error::new(io::ErrorKind::Interrupted, "PDF 导出已取消")
+    io::Error::new(
+        io::ErrorKind::Interrupted,
+        crate::i18n::tr("PDF 导出已取消"),
+    )
 }
 
 impl Reader {
     fn has_mapping_fonts<F: Fn() -> bool>(&self, cancelled: &F) -> bool {
         unsafe {
-            docone_has_mapping_fonts(
+            titora_has_mapping_fonts(
                 self.0.as_ptr(),
                 (cancelled as *const F).cast(),
                 is_cancelled::<F>,
@@ -184,7 +195,7 @@ impl Reader {
         cancelled: &F,
     ) -> io::Result<()> {
         let bytes = unsafe {
-            docone_source_type1_fonts(
+            titora_source_type1_fonts(
                 self.0.as_ptr(),
                 (cancelled as *const F).cast(),
                 is_cancelled::<F>,

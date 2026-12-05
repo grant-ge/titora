@@ -94,7 +94,7 @@ impl InlineFormat {
     }
 
     pub fn toggle(self, source: &str, selected: Range<usize>) -> io::Result<FormatEdit> {
-        let invalid = || io::Error::other("请选择可设置格式的 Markdown 正文");
+        let invalid = || io::Error::other(crate::i18n::tr("请选择可设置格式的 Markdown 正文"));
         if source.get(selected.clone()).is_none_or(str::is_empty) {
             return Err(invalid());
         }
@@ -206,9 +206,9 @@ impl InlineFormat {
                 selection: selection.start - start..selection.end - start,
             });
         }
-        Err(io::Error::other(
+        Err(io::Error::other(crate::i18n::tr(
             "此选区跨越 Markdown 语法边界，请选择正文文字",
-        ))
+        )))
     }
 }
 

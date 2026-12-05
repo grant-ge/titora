@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
-int docone_trash(const char *path, char *message, size_t capacity) {
+int titora_trash(const char *path, char *message, size_t capacity) {
     @autoreleasepool {
         NSFileManager *manager = NSFileManager.defaultManager;
         NSString *name = [manager stringWithFileSystemRepresentation:path length:strlen(path)];

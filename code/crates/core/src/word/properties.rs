@@ -138,7 +138,7 @@ impl ParagraphProperties {
                         out.push((insert..insert, node));
                     }
                 }
-                (None, None) => return Err(invalid("段落没有可移除的属性")),
+                (None, None) => return Err(invalid(crate::i18n::tr("段落没有可移除的属性"))),
             }
         }
         if children.is_empty() {
@@ -177,7 +177,7 @@ impl WordDocument {
     pub fn paragraph_style_label(&self, i: usize) -> &str {
         self.paragraph_style(i)
             .or_else(|| self.styles.default_id())
-            .map_or("默认段落", |id| {
+            .map_or(crate::i18n::tr("默认段落"), |id| {
                 self.styles
                     .label(id)
                     .filter(|n| !n.is_empty())
@@ -193,7 +193,7 @@ impl WordDocument {
     }
     pub fn set_paragraph_style(&mut self, i: usize, style: Option<&str>) -> io::Result<()> {
         if !self.can_style(i) {
-            return Err(invalid("此段落无法可靠修改样式"));
+            return Err(invalid(crate::i18n::tr("此段落无法可靠修改样式")));
         }
         if style == self.paragraphs[i].style.as_deref() {
             self.style_edits.remove(&i);
@@ -201,7 +201,7 @@ impl WordDocument {
             return Ok(());
         }
         if style.is_some_and(|id| !self.styles.has_paragraph(id)) {
-            return Err(invalid("文档中没有此段落样式"));
+            return Err(invalid(crate::i18n::tr("文档中没有此段落样式")));
         }
         self.styles.paragraph(style, self.paragraph_format(i))?;
         self.style_edits.insert(i, style.map(str::to_owned));
@@ -246,7 +246,7 @@ impl WordDocument {
     ) -> io::Result<crate::word_style::Formatting> {
         self.paragraphs
             .get(index)
-            .ok_or_else(|| invalid("段落不存在"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("段落不存在")))?;
         self.styles
             .paragraph(self.paragraph_style(index), self.paragraph_format(index))
     }
@@ -261,7 +261,7 @@ impl WordDocument {
     /// None removes direct formatting so the paragraph inherits its style.
     pub fn set_alignment(&mut self, index: usize, value: Option<Alignment>) -> io::Result<()> {
         if !self.can_align(index) {
-            return Err(invalid("此段落的对齐属性无法可靠修改"));
+            return Err(invalid(crate::i18n::tr("此段落的对齐属性无法可靠修改")));
         }
         if value == self.paragraphs[index].format.alignment {
             self.alignments.remove(&index);

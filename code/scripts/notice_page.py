@@ -21,7 +21,11 @@ def render(payload, target, version):
     catalog = json.loads((root / 'rust/index.json').read_bytes())
     if (catalog['target'], catalog['version']) != (target, version):
         raise ValueError("声明页面与目标版本不符")
-    product = 'titora' if tuple(map(int, version.split('.'))) >= (0, 1, 127) else 'DocOne'
+    release = tuple(map(int, version.split('.')))
+    if release >= (0, 1, 129):
+        product = 'Titora'
+    else:
+        product = 'titora' if release >= (0, 1, 127) else 'DocOne'
     rows = ['<!doctype html><html lang="zh-CN"><meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
             f'<title>第三方声明 · {product}</title>',

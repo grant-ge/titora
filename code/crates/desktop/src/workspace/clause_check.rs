@@ -408,7 +408,7 @@ impl ClauseCheck {
         }
         Ok(true)
     }
-    fn export(&self, doc: &docone_core::WordDocument, stem: &str) -> io::Result<()> {
+    fn export(&self, doc: &titora_core::WordDocument, stem: &str) -> io::Result<()> {
         doc.export_body_pdf(&self.directory.join(format!("{stem}.pdf")))?;
         doc.markdown_export()?
             .prepare(

@@ -1,7 +1,7 @@
 //! Native clipboard acceptance, enabled explicitly on an unoccupied clipboard.
 use super::*;
-use docone_core::{Document, PreviewImages};
 use std::time::Instant;
+use titora_core::{Document, PreviewImages};
 
 const ORIGINAL: &str = "替换这段说明";
 const MARKUP: &str = "![图片](附件/图片-2.png)";

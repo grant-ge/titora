@@ -22,16 +22,56 @@ impl DialogsCheck {
         view.update(cx, |_, c| {
             c.spawn_in(w, async move |_, c| {
                 let result: io::Result<()> = async {
+                    probe.update_in(c, |s, w, c| {
+                        w.resize(size(px(390.), px(420.)));
+                        s.focus_document(w, c);
+                        w.dispatch_action(Box::new(crate::TogglePreview), c);
+                    }).map_err(io::Error::other)?;
+                    c.background_executor().timer(Duration::from_millis(200)).await;
+                    probe.update_in(c, |s, w, c| -> io::Result<()> {
+                        if w.is_action_available(&crate::FindWord, c) || w.is_action_available(&crate::WordReplaceField, c) || w.is_action_available(&crate::CancelOpen, c) { return Err(io::Error::other("Markdown 窗口出现了不可执行的系统命令")); }
+                        let width = w.viewport_size().width;
+                        if width > px(391.) || !s.preview {
+                            return Err(io::Error::other(format!("窄窗预览未打开，视口宽 {width:?}")));
+                        }
+                        super::composition_check::native_click(point(width - px(32.), px(20.)), false, w)?;
+                        Ok(())
+                    }).map_err(io::Error::other)??;
+                    c.background_executor().timer(Duration::from_millis(100)).await;
+                    probe.update_in(c, |s, w, _| -> io::Result<()> {
+                        if !s.narrow_preview {
+                            return Err(io::Error::other("窄窗切换预览按钮不可点击"));
+                        }
+                        super::composition_check::native_click(point(px(98.), px(20.)), false, w)?;
+                        Ok(())
+                    }).map_err(io::Error::other)??;
+                    c.background_executor().timer(Duration::from_millis(100)).await;
+                    probe.update_in(c, |s, w, c| -> io::Result<()> {
+                        if !s.narrow_tree {
+                            return Err(io::Error::other("窄窗导航按钮不可点击"));
+                        }
+                        super::composition_check::native_click(point(px(98.), px(20.)), false, w)?;
+                        w.dispatch_action(Box::new(crate::TogglePreview), c);
+                        Ok(())
+                    }).map_err(io::Error::other)??;
+                    c.background_executor().timer(Duration::from_millis(100)).await;
+                    probe.update_in(c, |s, w, _| {
+                        assert!(!s.preview, "再次执行视图菜单命令应收起预览");
+                        w.resize(size(px(1140.), px(760.)));
+                    }).map_err(io::Error::other)?;
                     for stage in 0..5 {
-                        probe.update_in(c, |s, w, c| match stage {
-                            0 => s.pick(false, w, c),
-                            1 => s.pick(true, w, c),
-                            2 => s.save(true, c),
-                            3 => {
-                                s.tabs[0].dirty = true;
-                                s.close_active(c);
+                        probe.update_in(c, |s, w, c| {
+                            s.focus_document(w, c);
+                            match stage {
+                                0 => w.dispatch_action(Box::new(crate::OpenFile), c),
+                                1 => w.dispatch_action(Box::new(crate::OpenFolder), c),
+                                2 => w.dispatch_action(Box::new(crate::SaveAs), c),
+                                3 => {
+                                    s.tabs[0].dirty = true;
+                                    w.dispatch_action(Box::new(crate::CloseDocument), c);
+                                }
+                                _ => { assert!(!s.may_close(c)); }
                             }
-                            _ => { assert!(!s.may_close(c)); }
                         }).map_err(io::Error::other)?;
                         let mut sheet = false;
                         for tick in 0..40 {
@@ -75,7 +115,7 @@ impl DialogsCheck {
                 }.await;
                 let report = match result {
                     Ok(()) => json!({"status":"passed", "panels":["open-file","open-folder","save-as","close-document","close-window"],
-                                    "asyncUpdateWhileVisible":true, "cancelPreservedDocument":true}),
+                                    "asyncUpdateWhileVisible":true, "cancelPreservedDocument":true, "narrowPreviewAction":true, "narrowToolbarButtons":true}),
                     Err(error) => json!({"status":"failed","error":error.to_string()}),
                 };
                 let _ = fs::write(self.directory.join("native-dialogs.json"), report.to_string());

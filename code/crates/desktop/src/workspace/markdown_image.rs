@@ -16,7 +16,11 @@ impl StagedImage {
             gpui::ImageFormat::Jpeg => (RasterFormat::Jpeg, "jpg"),
             gpui::ImageFormat::Tiff => (RasterFormat::Tiff, "png"),
             gpui::ImageFormat::Bmp => (RasterFormat::Bmp, "png"),
-            _ => return Err(io::Error::other("请复制 PNG、JPEG、BMP 或 TIFF 图片")),
+            _ => {
+                return Err(io::Error::other(crate::tr(
+                    "请复制 PNG、JPEG、BMP 或 TIFF 图片",
+                )));
+            }
         };
         let reader = Cursor::new(&image.bytes);
         let pixels = if format == RasterFormat::Bmp && !image.bytes.starts_with(b"BM") {
@@ -29,10 +33,15 @@ impl StagedImage {
         } else {
             ImageReader::with_format(reader, format).decode()
         }
-        .map_err(|e| io::Error::other(format!("剪贴板图片无法读取：{e}")))?;
+        .map_err(|e| {
+            io::Error::other(ui_format!(
+                "剪贴板图片无法读取：{e}",
+                "Could not read clipboard image: {e}"
+            ))
+        })?;
         let parent = document
             .parent()
-            .ok_or_else(|| io::Error::other("文档缺少父目录"))?;
+            .ok_or_else(|| io::Error::other(crate::tr("文档缺少父目录")))?;
         let directory = parent.join("附件");
         match fs::create_dir(&directory) {
             Ok(()) => {}
@@ -40,7 +49,9 @@ impl StagedImage {
             Err(e) => return Err(e),
         }
         if !fs::symlink_metadata(&directory)?.is_dir() || directory.canonicalize()? != directory {
-            return Err(io::Error::other("请将文档同级的“附件”留作本地文件夹"));
+            return Err(io::Error::other(crate::tr(
+                "请将文档同级的“附件”留作本地文件夹",
+            )));
         }
         let mut file = NamedTempFile::new_in(&directory)?;
         if matches!(format, RasterFormat::Png | RasterFormat::Jpeg) {
@@ -72,7 +83,9 @@ impl StagedImage {
                 Err(e) => return Err(e.error),
             }
         }
-        Err(io::Error::other("附件目录中没有可用的图片文件名"))
+        Err(io::Error::other(crate::tr(
+            "附件目录中没有可用的图片文件名",
+        )))
     }
 }
 
@@ -92,7 +105,7 @@ impl Workspace {
         }
         let input = editor.read(c);
         if input.is_composing() {
-            self.status = "请先确认输入法中的文字，再粘贴图片".into();
+            self.status = crate::tr("请先确认输入法中的文字，再粘贴图片").into();
             c.notify();
             return;
         }
@@ -103,7 +116,7 @@ impl Workspace {
         let work = c
             .background_executor()
             .spawn(async move { StagedImage::prepare(&path, &image) });
-        self.status = "正在准备图片到文档同级的“附件”目录…".into();
+        self.status = crate::tr("正在准备图片到文档同级的“附件”目录…").into();
         c.notify();
         c.spawn_in(w, async move |view, c| {
             let staged = work.await;
@@ -115,7 +128,7 @@ impl Workspace {
                     || editor.read(c).is_composing()
                     || editor.read(c).source_selection() != selection
                 {
-                    s.status = "编辑位置已变化，请在目标位置重新粘贴图片".into();
+                    s.status = crate::tr("编辑位置已变化，请在目标位置重新粘贴图片").into();
                 } else {
                     s.status = match staged.and_then(StagedImage::publish) {
                         Ok(relative) => {
@@ -124,12 +137,17 @@ impl Workspace {
                             if editor.update(c, |input, c| {
                                 input.apply_source_edit(selection, &markup, end..end, w, c)
                             }) {
-                                format!("图片已存入 {relative}")
+                                ui_format!("图片已存入 {relative}", "Image saved to {relative}")
                             } else {
-                                format!("图片已存入 {relative}，请在正文中插入引用")
+                                ui_format!(
+                                    "图片已存入 {relative}，请在正文中插入引用",
+                                    "Image saved to {relative}. Insert a reference in the document."
+                                )
                             }
                         }
-                        Err(error) => format!("粘贴图片失败：{error}"),
+                        Err(error) => {
+                            ui_format!("粘贴图片失败：{error}", "Could not paste image: {error}")
+                        }
                     };
                 }
                 c.notify();

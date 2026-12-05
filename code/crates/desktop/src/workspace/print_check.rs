@@ -381,7 +381,7 @@ impl PrintCheck {
                     || tab.editor.clone().update(c, |input, c| {
                         input.selected_text_range(false, w, c).map(|r| r.range)
                     }) != Some(2..4)
-                    || docone_core::WordDocument::open(&self.directory.join("签署合同.docx"))?
+                    || titora_core::WordDocument::open(&self.directory.join("签署合同.docx"))?
                         .text(1)
                         != Some("合同条款")
                 {

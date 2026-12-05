@@ -186,13 +186,13 @@ impl Styles {
         self.cells
             .get(style)
             .copied()
-            .ok_or_else(|| invalid("单元格样式索引无效"))
+            .ok_or_else(|| invalid(crate::i18n::tr("单元格样式索引无效")))
     }
     pub(super) fn paint(&self, style: usize) -> io::Result<Paint> {
         let xf = self.ids(style)?;
         let font = self.fonts.get(xf.font).copied().unwrap_or_default();
         if font.size.is_some_and(|v| !v.is_finite() || v <= 0.) {
-            return Err(invalid("字号无效"));
+            return Err(invalid(crate::i18n::tr("字号无效")));
         }
         Ok(Paint {
             automatic_ink: xf.font == 0 && self.default_text,

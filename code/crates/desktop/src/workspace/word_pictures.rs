@@ -1,6 +1,6 @@
 //! Thumbnails and occurrence-specific file replacement for the selected Word paragraph.
 use super::*;
-use docone_core::{WordDocument, WordPictureFile};
+use titora_core::{WordDocument, WordPictureFile};
 
 pub(super) struct Strip {
     key: (EntityId, u64),
@@ -17,6 +17,7 @@ impl Workspace {
         };
         let count = doc.paragraphs()[p].inline_picture_count();
         if count == 0 || !doc.can_style(p) {
+            controls.show_pictures = false;
             controls.pictures = None;
             return;
         }
@@ -78,6 +79,7 @@ impl Workspace {
             .gap_2()
             .px_3()
             .py_1()
+            .bg(c.theme().sidebar)
             .border_b_1()
             .border_color(c.theme().border)
             .text_size(px(crate::settings::control_size(c)));
@@ -86,7 +88,7 @@ impl Workspace {
                 continue;
             };
             let label = if alt.is_empty() {
-                format!("图片 {}", n + 1)
+                ui_format!("图片 {}", "Image {}", n + 1)
             } else {
                 alt.to_owned()
             };
@@ -102,25 +104,32 @@ impl Workspace {
                             .object_fit(gpui::ObjectFit::Contain),
                     )
                 })
-                .child(format!("{label}（{width:.0} × {height:.0} 磅）"))
-                .child(self.keyboard_button(
-                    ("word-replace-picture", n),
-                    "替换图片",
-                    c,
-                    move |s, w, c| {
-                        let id = s.active.map(|i| s.tabs[i].editor.entity_id());
-                        let response = FileDialog::new()
-                            .set_title("选择替换图片")
-                            .add_filter("PNG 或 JPEG", &["png", "jpg", "jpeg"])
-                            .pick_file();
-                        dialogs::run_in(w, c, response, move |s, path, w, c| {
-                            let Some(path) = path else { return };
-                            if s.active.map(|i| s.tabs[i].editor.entity_id()) == id {
-                                s.load_word_picture(p, n, path.path().into(), w, c);
-                            }
-                        });
-                    },
-                ));
+                .child(ui_format!(
+                    "{label}（{width:.0} × {height:.0} 磅）",
+                    "{label} ({width:.0} × {height:.0} pt)"
+                ))
+                .child(
+                    self.keyboard_button(
+                        ("word-replace-picture", n),
+                        crate::tr("替换图片"),
+                        c,
+                        move |s, w, c| {
+                            let id = s.active.map(|i| s.tabs[i].editor.entity_id());
+                            let response = FileDialog::new()
+                                .set_title(crate::tr("选择替换图片"))
+                                .add_filter(crate::tr("PNG 或 JPEG"), &["png", "jpg", "jpeg"])
+                                .pick_file();
+                            dialogs::run_in(w, c, response, move |s, path, w, c| {
+                                let Some(path) = path else { return };
+                                if s.active.map(|i| s.tabs[i].editor.entity_id()) == id {
+                                    s.load_word_picture(p, n, path.path().into(), w, c);
+                                }
+                            });
+                        },
+                    )
+                    .bg(c.theme().background)
+                    .border_color(c.theme().border),
+                );
             row = row.child(item);
         }
         row
@@ -149,7 +158,7 @@ impl Workspace {
         let task = c
             .background_executor()
             .spawn(async move { WordPictureFile::open(&path) });
-        self.status = "正在读取替换图片…".into();
+        self.status = crate::tr("正在读取替换图片…").into();
         c.notify();
         c.spawn_in(w, async move |view, c| {
             let file = task.await;
@@ -164,7 +173,7 @@ impl Workspace {
                     return;
                 };
                 if revision != tab.local_edits || tab.editor.read(c).is_composing() {
-                    s.status = "段落已改变，请重新选择图片".into();
+                    s.status = crate::tr("段落已改变，请重新选择图片").into();
                     c.notify();
                     return;
                 }
@@ -185,9 +194,14 @@ impl Workspace {
                 s.status = match result {
                     Ok(true) => s
                         .checkpoint(i, c)
-                        .map(|()| "已替换所选图片".into())
-                        .unwrap_or_else(|e| format!("图片已替换，草稿写入失败：{e}")),
-                    Ok(false) => "图片内容相同".into(),
+                        .map(|()| crate::tr("已替换所选图片").into())
+                        .unwrap_or_else(|e| {
+                            ui_format!(
+                                "图片已替换，草稿写入失败：{e}",
+                                "Image replaced, but draft could not be saved: {e}"
+                            )
+                        }),
+                    Ok(false) => crate::tr("图片内容相同").into(),
                     Err(e) => e.to_string(),
                 };
                 s.focus_document(w, c);

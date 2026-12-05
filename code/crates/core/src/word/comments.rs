@@ -84,12 +84,15 @@ fn references(xml: &str, check: &dyn Fn() -> io::Result<()>) -> io::Result<Refer
                                     }
                                 }
                                 b"commentRangeStart" | b"commentRangeEnd" | b"commentReference" => {
-                                    let id = attribute(&reader, &e, b"id")?
-                                        .ok_or_else(|| invalid("批注标记缺少编号"))?;
+                                    let id = attribute(&reader, &e, b"id")?.ok_or_else(|| {
+                                        invalid(crate::i18n::tr("批注标记缺少编号"))
+                                    })?;
                                     let anchor = anchors.entry(id.clone()).or_default();
                                     if tag == b"commentRangeStart" {
                                         if anchor.paragraph != 0 || !active.insert(id) {
-                                            return Err(invalid("批注范围起点重复"));
+                                            return Err(invalid(crate::i18n::tr(
+                                                "批注范围起点重复",
+                                            )));
                                         }
                                         anchor.paragraph = paragraph;
                                     } else if tag == b"commentRangeEnd" {
@@ -121,7 +124,7 @@ fn references(xml: &str, check: &dyn Fn() -> io::Result<()>) -> io::Result<Refer
             Event::End(_) => {
                 depth = depth
                     .checked_sub(1)
-                    .ok_or_else(|| invalid("正文 XML 层级无效"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr("正文 XML 层级无效")))?;
                 if body == Some(depth) {
                     end = Some(pos);
                     body = None;
@@ -167,7 +170,7 @@ fn references(xml: &str, check: &dyn Fn() -> io::Result<()>) -> io::Result<Refer
         namespace,
         insert_at: section
             .or(end)
-            .ok_or_else(|| invalid("未找到正文结束位置"))?,
+            .ok_or_else(|| invalid(crate::i18n::tr("未找到正文结束位置")))?,
     })
 }
 
@@ -191,19 +194,28 @@ pub(crate) fn with_appendix(
             "http://purl.oclc.org/ooxml/officeDocument/relationships/comments",
             check,
         )?
-        .ok_or_else(|| invalid("正文引用的批注部件缺失，可仅导出正文"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr("正文引用的批注部件缺失，可仅导出正文")))?;
     let threads = threads::read(package, &xml, &refs.order, check)?;
     let mut xml = String::with_capacity(body.len());
     xml.push_str(&body[..refs.insert_at]);
-    paragraph(&mut xml, &refs.namespace, "批注", true, true);
+    paragraph(
+        &mut xml,
+        &refs.namespace,
+        crate::i18n::tr("批注"),
+        true,
+        true,
+    );
     for (i, thread) in threads.into_iter().enumerate() {
         let anchor = &refs.anchors[&thread.root];
         for (position, message) in thread.messages.into_iter().enumerate() {
             check()?;
             let mut label = match message.parent {
-                None => format!("批注 {}", i + 1),
-                Some(0) => format!("回复 {position}"),
-                Some(parent) => format!("回复 {position}（回应回复 {parent}）"),
+                None => crate::ui_format!("批注 {}", "Comment {}", i + 1),
+                Some(0) => crate::ui_format!("回复 {position}", "Reply {position}"),
+                Some(parent) => crate::ui_format!(
+                    "回复 {position}（回应回复 {parent}）",
+                    "Reply {position} (to reply {parent})"
+                ),
             };
             if !message.author.is_empty() {
                 write!(label, " · {}", message.author).unwrap();
@@ -212,9 +224,9 @@ pub(crate) fn with_appendix(
                 write!(label, " · 正文第 {} 段", anchor.paragraph).unwrap();
             }
             if message.done == Some(true) {
-                label.push_str(" · 已解决");
+                label.push_str(crate::i18n::tr(" · 已解决"));
             } else if message.done == Some(false) && message.parent.is_none() {
-                label.push_str(" · 待处理");
+                label.push_str(crate::i18n::tr(" · 待处理"));
             }
             paragraph(&mut xml, &refs.namespace, &label, false, true);
             if message.parent.is_none() && !anchor.quote.trim().is_empty() {

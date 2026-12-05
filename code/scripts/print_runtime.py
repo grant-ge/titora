@@ -37,8 +37,8 @@ def stage(executable, payload, installed, dependencies=imports):
                 selected[name] = available[name]
                 pending.append(available[name])
     # The package smoke fixture can use a system executable. A production
-    # DocOne build must reference the PDF surface and shaping libraries.
-    if executable.name.lower() == "docone.exe":
+    # Titora build must reference the PDF surface and shaping libraries.
+    if executable.name.lower() in {"titora.exe", "docone.exe"}:
         for stem in ("cairo", "pangocairo", "turbojpeg"):
             if not any(re.fullmatch(r"(?:lib)?" + stem + r"(?:[-\d.]+)?\.dll", name)
                        for name in selected):

@@ -1,6 +1,6 @@
-use docone_core::preferences::*;
 use std::{fs, path::Path};
 use tempfile::tempdir;
+use titora_core::preferences::*;
 
 #[test]
 fn fresh_install_and_legacy_settings_preserve_their_appearance() {

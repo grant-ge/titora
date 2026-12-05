@@ -2,7 +2,7 @@
 // translate local destinations to pages in the new document.
 #import <PDFKit/PDFKit.h>
 
-void *docone_empty_pdf(void) { return (__bridge_retained void *)[[PDFDocument alloc] init]; }
+void *titora_empty_pdf(void) { return (__bridge_retained void *)[[PDFDocument alloc] init]; }
 
 static PDFDestination *mappedDestination(PDFDestination *original, PDFDocument *source, NSRange range,
                                          PDFDocument *output, NSUInteger offset) {
@@ -54,7 +54,7 @@ static void copyOutline(PDFDocument *source, NSRange range, PDFDocument *output,
     }
 }
 
-int docone_append_pages(void *out, void *in, size_t start, size_t count, const void *context,
+int titora_append_pages(void *out, void *in, size_t start, size_t count, const void *context,
                         bool (*cancelled)(const void *)) {
     @autoreleasepool {
         PDFDocument *source = (__bridge PDFDocument *)in, *output = (__bridge PDFDocument *)out;
@@ -115,7 +115,7 @@ int docone_append_pages(void *out, void *in, size_t start, size_t count, const v
 
 // The standard writer regenerates fonts even when copying an unedited page.
 // Most files have no DocOne text-layer fonts and use PDFKit directly.
-bool docone_has_mapping_fonts(void *reader, const void *context, bool (*cancelled)(const void *)) {
+bool titora_has_mapping_fonts(void *reader, const void *context, bool (*cancelled)(const void *)) {
     @autoreleasepool {
         CGPDFDocumentRef source = ((__bridge PDFDocument *)reader).documentRef;
         if (!source) return false;
@@ -137,7 +137,7 @@ bool docone_has_mapping_fonts(void *reader, const void *context, bool (*cancelle
                 const char *name = NULL;
                 if (CGPDFObjectGetValue(value,kCGPDFObjectTypeDictionary,&font) &&
                     CGPDFDictionaryGetName(font,"BaseFont",&name) && strlen(name)==21 &&
-                    strncmp(name+6,"+DocOneText",11)==0) found=true;
+                    (strncmp(name+6,"+TitoraText",11)==0 || strncmp(name+6,"+DocOneText",11)==0)) found=true;
                 return !found;
             }, NULL);
             if (found) return true;
@@ -184,7 +184,7 @@ static NSDictionary *sourceType1Font(CGPDFDictionaryRef font) {
     return (cmap && fontName) ? @{@"name":fontName, @"codes":names, @"cmap":cmap} : nil;
 }
 
-CFDataRef docone_source_type1_fonts(void *reader, const void *context, bool (*cancelled)(const void *)) {
+CFDataRef titora_source_type1_fonts(void *reader, const void *context, bool (*cancelled)(const void *)) {
     @autoreleasepool {
         PDFDocument *doc = (__bridge PDFDocument *)reader;
         NSMutableArray *fonts = [NSMutableArray array];

@@ -42,7 +42,7 @@ impl TextDocument {
             let _lock = engine();
             let size = unsafe { FPDFBookmark_GetTitle(item, ptr::null_mut(), 0) };
             if size % 2 != 0 {
-                return Err(io::Error::other("PDF 目录标题长度无效"));
+                return Err(io::Error::other(crate::i18n::tr("PDF 目录标题长度无效")));
             }
             let mut utf16 = Vec::new();
             utf16
@@ -51,13 +51,13 @@ impl TextDocument {
             utf16.resize(size as usize / 2, 0);
             if size != 0 && unsafe { FPDFBookmark_GetTitle(item, utf16.as_mut_ptr(), size) } != size
             {
-                return Err(io::Error::other("无法读取 PDF 目录标题"));
+                return Err(io::Error::other(crate::i18n::tr("无法读取 PDF 目录标题")));
             }
             if utf16.last() == Some(&0) {
                 utf16.pop();
             }
             let title = if utf16.is_empty() {
-                "未命名书签".into()
+                crate::i18n::tr("未命名书签").into()
             } else {
                 String::from_utf16_lossy(&utf16)
             };

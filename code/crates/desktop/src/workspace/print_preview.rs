@@ -1,10 +1,10 @@
 //! The preview and final export share one immutable PDF, including for page ranges.
 use super::*;
-use docone_core::{
+use std::ops::RangeInclusive;
+use titora_core::{
     CellRange, PdfDocument, PrintJob, SheetOrientation, SheetPrintArea, SheetPrintOptions,
     SheetPrintRevision, SheetPrintScope, SheetScaling, WordPrintRevision,
 };
-use std::ops::RangeInclusive;
 
 pub(super) struct Snapshot {
     pub doc: PdfDocument,
@@ -20,7 +20,7 @@ impl Snapshot {
         let (pages, sheet) = job(&path)?;
         let doc = PdfDocument::open(&path)?;
         if pages == 0 || pages != doc.page_count() {
-            return Err(io::Error::other("排印页数与 PDF 页数不一致"));
+            return Err(io::Error::other(crate::tr("排印页数与 PDF 页数不一致")));
         }
         Ok(Arc::new(Self {
             doc,
@@ -41,7 +41,7 @@ pub(super) enum Content {
         options: SheetPrintOptions,
         selection: Option<CellRange>,
     },
-    Markdown(Arc<docone_core::MarkdownPrintRevision<SharedString>>),
+    Markdown(Arc<titora_core::MarkdownPrintRevision<SharedString>>),
 }
 impl Content {
     fn job(&self, destination: &Path) -> PrintJob<(usize, Option<SheetPrintScope>)> {
@@ -112,7 +112,7 @@ impl Preview {
         let count = self
             .full
             .as_ref()
-            .ok_or_else(|| io::Error::other("正在排印…"))?
+            .ok_or_else(|| io::Error::other(crate::tr("正在排印…")))?
             .doc
             .page_count();
         let value = self.range.read(c).committed_value();
@@ -133,11 +133,14 @@ impl Preview {
 impl Tab {
     pub(super) fn print_job(&self) -> io::Result<(&'static str, PrintJob)> {
         match (&self.doc, &self.grid) {
-            (WorkspaceFile::Word(doc), _) => Ok(("正文排印", doc.body_pdf_range_export()?)),
-            (WorkspaceFile::Excel(book), Some(grid)) => {
-                Ok(("工作表排印", book.sheet_pdf_range_export(grid.sheet)))
+            (WorkspaceFile::Word(doc), _) => {
+                Ok((crate::tr("正文排印"), doc.body_pdf_range_export()?))
             }
-            _ => Err(io::Error::other("当前文档没有可排印的内容")),
+            (WorkspaceFile::Excel(book), Some(grid)) => Ok((
+                crate::tr("工作表排印"),
+                book.sheet_pdf_range_export(grid.sheet),
+            )),
+            _ => Err(io::Error::other(crate::tr("当前文档没有可排印的内容"))),
         }
     }
 }
@@ -180,7 +183,7 @@ impl Workspace {
                 ));
             }
             let WorkspaceFile::Word(doc) = &tab.doc else {
-                return Err(io::Error::other("当前文档没有可排印的内容"));
+                return Err(io::Error::other(crate::tr("当前文档没有可排印的内容")));
             };
             Ok((
                 if doc
@@ -188,9 +191,9 @@ impl Workspace {
                     .iter()
                     .any(|p| p.inline_picture_count() > 0)
                 {
-                    "按文档分节与页边距排印 · 超出版心或单元格的行内图片等比缩小"
+                    crate::tr("按文档分节与页边距排印 · 超出版心或单元格的行内图片等比缩小")
                 } else {
-                    "按文档分节与页边距排印"
+                    crate::tr("按文档分节与页边距排印")
                 }
                 .into(),
                 Content::Word {
@@ -220,7 +223,8 @@ impl Workspace {
         w: &mut Window,
         c: &mut Context<Self>,
     ) {
-        let range = c.new(|c| InputState::new(w, c).placeholder("全部页，如 2-5"));
+        let range =
+            c.new(|c| InputState::new(w, c).placeholder_label(|| crate::tr("全部页，如 2-5")));
         let id = range.entity_id();
         let changes = c.subscribe_in(&range, w, move |s, _, event, w, c| {
             if matches!(event, InputEvent::Change)
@@ -240,7 +244,7 @@ impl Workspace {
         let has_text_changes = matches!(&content, Content::Word { revision, .. } if revision.revision_notice().is_some());
         let layout = if matches!(&content, Content::Word { revision, .. } if revision.has_comments())
         {
-            format!("{layout} · 正文含批注")
+            ui_format!("{layout} · 正文含批注", "{layout} · contains comments")
         } else {
             layout
         };
@@ -284,7 +288,7 @@ impl Workspace {
             && revision.revision_notice().is_some()
         {
             p.pending = false;
-            p.notice = "请选择是否按最终正文排印".into();
+            p.notice = crate::tr("请选择是否按最终正文排印").into();
             c.notify();
             return;
         }
@@ -306,7 +310,7 @@ impl Workspace {
                         p.full = Some(data);
                         s.update_paper_range(w, c);
                     }
-                    Err(e) => p.error = format!("无法排印：{e}"),
+                    Err(e) => p.error = ui_format!("无法排印：{e}", "Could not prepare pages: {e}"),
                 }
                 c.notify();
             });
@@ -353,7 +357,7 @@ impl Workspace {
         let task = c.background_executor().spawn(async move {
             timer.await;
             if aborted.load(Ordering::Relaxed) {
-                return Err(io::Error::other("已取消范围排印"));
+                return Err(io::Error::other(crate::tr("已取消范围排印")));
             }
             Snapshot::build(|path| job(path, Some(range), &|| aborted.load(Ordering::Relaxed)))
         });
@@ -446,7 +450,7 @@ impl Workspace {
                 .unwrap_or_else(|| p.source.with_extension("pdf"));
             let owner = p.range.entity_id();
             let response = FileDialog::new()
-                .set_title("导出预览中的 PDF")
+                .set_title(crate::tr("导出预览中的 PDF"))
                 .set_directory(filename.parent().unwrap_or(Path::new(".")))
                 .set_file_name(name(&filename))
                 .add_filter("PDF", &["pdf"])
@@ -494,10 +498,14 @@ impl Workspace {
         c.spawn(async move |view, c| {
             let (path, result) = task.await;
             let _ = view.update(c, |s, c| {
-                let result = result.and_then(|()| s.finish_pdf("排印", &path, external, pages));
+                let result =
+                    result.and_then(|()| s.finish_pdf(crate::tr("排印"), &path, external, pages));
                 if open && result.is_ok() {
                     if let Err(e) = Self::open_printed_pdf(&path) {
-                        s.status = format!("PDF 已保存，打开查看器失败：{e}");
+                        s.status = ui_format!(
+                            "PDF 已保存，打开查看器失败：{e}",
+                            "PDF saved, but the viewer could not open: {e}"
+                        );
                     }
                 }
                 if let Some(p) = s.paper.as_mut().filter(|p| p.range.entity_id() == id) {
@@ -510,7 +518,7 @@ impl Workspace {
                     }
                 }
                 if let Err(e) = result {
-                    let message = format!("PDF 未导出：{e}");
+                    let message = ui_format!("PDF 未导出：{e}", "PDF export failed: {e}");
                     if let Some(p) = s.paper.as_mut().filter(|p| p.range.entity_id() == id) {
                         p.error = message.clone();
                     }
@@ -583,7 +591,7 @@ impl Workspace {
                 self.keyboard_button((title, index), label.clone(), c, move |s, w, c| {
                     s.change_sheet_options(|options| apply(options, value), w, c);
                 })
-                .key_context("DocOnePrintButton")
+                .key_context("TitoraPrintButton")
                 .border_color(if selected {
                     c.theme().primary
                 } else {
@@ -608,7 +616,7 @@ impl Workspace {
         let button =
             |id, label: &'static str, action: fn(&mut Self, &mut Window, &mut Context<Self>)| {
                 self.keyboard_button(id, label, c, action)
-                    .key_context("DocOnePrintButton")
+                    .key_context("TitoraPrintButton")
             };
         let mut header = div()
             .flex()
@@ -619,7 +627,10 @@ impl Workspace {
             .flex_shrink_0()
             .border_b_1()
             .border_color(c.theme().border)
-            .child(button("paper-back", "返回编辑", Self::close_paper).track_focus(&p.first))
+            .child(
+                button("paper-back", crate::tr("返回编辑"), Self::close_paper)
+                    .track_focus(&p.first),
+            )
             .child(
                 div()
                     .flex_1()
@@ -633,16 +644,16 @@ impl Workspace {
                 button(
                     "paper-mode",
                     if p.settings {
-                        "预览"
+                        crate::tr("预览")
                     } else if p
                         .full
                         .as_ref()
                         .and_then(|full| full.sheet.as_ref())
                         .is_some_and(|scope| !scope.clipped_ranges.is_empty())
                     {
-                        "设置 · 有文字裁切"
+                        crate::tr("设置 · 有文字裁切")
                     } else {
-                        "设置"
+                        crate::tr("设置")
                     },
                     |s, _, c| {
                         if let Some(p) = &mut s.paper {
@@ -677,19 +688,20 @@ impl Workspace {
                             .h(px(38.))
                             .gap_2()
                             .child(
-                                button("paper-prev", "上一页", |s, w, c| {
+                                button("paper-prev", crate::tr("上一页"), |s, w, c| {
                                     s.paper_page(false, w, c)
                                 })
                                 .when(page == 1, |b| b.opacity(0.45)),
                             )
-                            .child(format!(
+                            .child(ui_format!(
                                 "{} / {} · 原稿第 {} 页",
+                                "{} / {} · Original page {}",
                                 page,
                                 pages,
                                 r.start() + page - 1
                             ))
                             .child(
-                                button("paper-next", "下一页", |s, w, c| {
+                                button("paper-next", crate::tr("下一页"), |s, w, c| {
                                     s.paper_page(true, w, c)
                                 })
                                 .when(page == pages, |b| b.opacity(0.45)),
@@ -699,7 +711,7 @@ impl Workspace {
                 canvas = canvas
                     .items_center()
                     .justify_center()
-                    .child("正在更新预览…");
+                    .child(crate::tr("正在更新预览…"));
             }
             body = body.child(canvas);
         }
@@ -730,19 +742,19 @@ impl Workspace {
                                 div()
                                     .pb_1()
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child("正文批注"),
+                                    .child(crate::tr("正文批注")),
                             )
                             .child(div().pb_2().child(if included {
-                                "文末列出批注、回复及行内图片，标明作者与原文位置"
+                                crate::tr("文末列出批注、回复及行内图片，标明作者与原文位置")
                             } else {
-                                "仅导出正文，省略批注"
+                                crate::tr("仅导出正文，省略批注")
                             }))
                             .child(div().pb_2().child(button(
                                 "word-comments",
                                 if included {
-                                    "移除批注附录"
+                                    crate::tr("移除批注附录")
                                 } else {
-                                    "附上批注"
+                                    crate::tr("附上批注")
                                 },
                                 |s, w, c| {
                                     let Some(p) = s.paper.as_mut() else { return };
@@ -777,15 +789,15 @@ impl Workspace {
                                 div()
                                     .pb_1()
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child("文字修订"),
+                                    .child(crate::tr("文字修订")),
                             )
                             .child(div().pb_2().child(note))
                             .child(div().pb_2().child(button(
                                 "word-final-text",
                                 if final_text {
-                                    "取消最终正文"
+                                    crate::tr("取消最终正文")
                                 } else {
-                                    "按最终正文预览"
+                                    crate::tr("按最终正文预览")
                                 },
                                 |s, w, c| {
                                     let Some(p) = s.paper.as_mut() else { return };
@@ -794,7 +806,7 @@ impl Workspace {
                                     {
                                         *final_text = !*final_text;
                                         p.notice = if *final_text {
-                                            "按最终正文排印".into()
+                                            crate::tr("按最终正文排印").into()
                                         } else {
                                             String::new()
                                         };
@@ -817,11 +829,14 @@ impl Workspace {
                     },
                     |panel, (options, selection)| {
                         let mut areas = vec![
-                            (SheetPrintArea::Workbook, "文件打印区域".into()),
-                            (SheetPrintArea::UsedCells, "整张工作表".into()),
+                            (SheetPrintArea::Workbook, crate::tr("文件打印区域").into()),
+                            (SheetPrintArea::UsedCells, crate::tr("整张工作表").into()),
                         ];
                         if let Some(range) = selection {
-                            areas.push((SheetPrintArea::Selection(range), format!("选区 {range}")));
+                            areas.push((
+                                SheetPrintArea::Selection(range),
+                                ui_format!("选区 {range}", "Selection {range}"),
+                            ));
                         }
                         panel
                             .child(
@@ -830,7 +845,9 @@ impl Workspace {
                                         .as_ref()
                                         .and_then(|full| full.sheet.as_ref())
                                         .map(|scope| scope.description.clone())
-                                        .unwrap_or_else(|| format!("工作表 · {}", p.layout)),
+                                        .unwrap_or_else(|| {
+                                            ui_format!("工作表 · {}", "Sheet · {}", p.layout)
+                                        }),
                                 ),
                             )
                             .when(
@@ -841,7 +858,7 @@ impl Workspace {
                                 |panel| {
                                     panel.child(div().pb_2().child(button(
                                         "sheet-copy-clipped",
-                                        "复制全部裁切位置",
+                                        crate::tr("复制全部裁切位置"),
                                         |s, _, c| {
                                             if let Some(scope) = s
                                                 .paper
@@ -858,14 +875,17 @@ impl Workspace {
                                 },
                             )
                             .child(self.sheet_choices(
-                                "本次排印的文字换行",
+                                crate::tr("本次排印的文字换行"),
                                 options.wrap_text,
-                                &[(false, "跟随文件".into()), (true, "按列宽换行".into())],
+                                &[
+                                    (false, crate::tr("跟随文件").into()),
+                                    (true, crate::tr("按列宽换行").into()),
+                                ],
                                 |o, wrap| o.wrap_text = wrap,
                                 c,
                             ))
                             .child(self.sheet_choices(
-                                "排印范围",
+                                crate::tr("排印范围"),
                                 options.area,
                                 &areas,
                                 |o, area| o.area = area,
@@ -876,27 +896,27 @@ impl Workspace {
                                     div()
                                         .pb_2()
                                         .text_color(c.theme().muted_foreground)
-                                        .child("包含文件打印区域外的可见单元格。"),
+                                        .child(crate::tr("包含文件打印区域外的可见单元格。")),
                                 )
                             })
                             .child(self.sheet_choices(
-                                "纸张方向",
+                                crate::tr("纸张方向"),
                                 options.orientation,
                                 &[
-                                    (SheetOrientation::Workbook, "跟随文件".into()),
-                                    (SheetOrientation::Portrait, "纵向".into()),
-                                    (SheetOrientation::Landscape, "横向".into()),
+                                    (SheetOrientation::Workbook, crate::tr("跟随文件").into()),
+                                    (SheetOrientation::Portrait, crate::tr("纵向").into()),
+                                    (SheetOrientation::Landscape, crate::tr("横向").into()),
                                 ],
                                 |o, direction| o.orientation = direction,
                                 c,
                             ))
                             .child(self.sheet_choices(
-                                "缩放",
+                                crate::tr("缩放"),
                                 options.scaling,
                                 &[
-                                    (SheetScaling::Workbook, "跟随文件".into()),
+                                    (SheetScaling::Workbook, crate::tr("跟随文件").into()),
                                     (SheetScaling::ActualSize, "100%".into()),
-                                    (SheetScaling::FitWidth, "一页宽".into()),
+                                    (SheetScaling::FitWidth, crate::tr("一页宽").into()),
                                 ],
                                 |o, scaling| o.scaling = scaling,
                                 c,
@@ -907,7 +927,7 @@ impl Workspace {
                     div()
                         .pb_1()
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child("页码范围"),
+                        .child(crate::tr("页码范围")),
                 )
                 .child(Input::new(&p.range))
                 .when(
@@ -921,7 +941,7 @@ impl Workspace {
                             div()
                                 .pt_1()
                                 .text_color(c.theme().muted_foreground)
-                                .child("选区外的标题链接仅保留文字。"),
+                                .child(crate::tr("选区外的标题链接仅保留文字。")),
                         )
                     },
                 )
@@ -932,7 +952,7 @@ impl Workspace {
                                 .pt_4()
                                 .pb_1()
                                 .font_weight(FontWeight::SEMIBOLD)
-                                .child("版式"),
+                                .child(crate::tr("版式")),
                         )
                         .child(p.layout.clone())
                 })
@@ -941,14 +961,16 @@ impl Workspace {
                         .pt_4()
                         .pb_1()
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child("输出位置"),
+                        .child(crate::tr("输出位置")),
                 );
             if let Some(path) = &p.destination {
                 panel = panel.child(path.display().to_string());
             }
-            body = body.child(panel.child(button("paper-path", "选择位置…", |s, w, c| {
-                s.choose_paper_target(false, false, w, c)
-            })));
+            body = body.child(panel.child(button(
+                "paper-path",
+                crate::tr("选择位置…"),
+                |s, w, c| s.choose_paper_target(false, false, w, c),
+            )));
         }
         let ready = p.ready(c);
         let feedback = if !p.error.is_empty() {
@@ -960,14 +982,14 @@ impl Workspace {
         {
             error.to_string()
         } else if p.saving {
-            "正在输出 PDF…".into()
+            crate::tr("正在输出 PDF…").into()
         } else if p.pending {
-            "正在排印…".into()
+            crate::tr("正在排印…").into()
         } else if p.notice.is_empty()
             && p.destination.is_some()
             && matches!(p.content, Content::Markdown(_))
         {
-            "已按输出位置更新链接，请确认后导出".into()
+            crate::tr("已按输出位置更新链接，请确认后导出").into()
         } else {
             p.notice.clone()
         };
@@ -992,16 +1014,16 @@ impl Workspace {
                 button(
                     "paper-system",
                     if matches!(p.content, Content::Markdown(_)) {
-                        "保存并打开…"
+                        crate::tr("保存并打开…")
                     } else {
-                        "用系统查看器打开"
+                        crate::tr("用系统查看器打开")
                     },
                     |s, w, c| s.print_external(w, c),
                 )
                 .when(!ready, |b| b.opacity(0.45)),
             )
             .child(
-                button("paper-export", "导出 PDF…", |s, w, c| {
+                button("paper-export", crate::tr("导出 PDF…"), |s, w, c| {
                     s.choose_paper_target(true, false, w, c)
                 })
                 .track_focus(&p.last)
@@ -1015,7 +1037,7 @@ impl Workspace {
             .inset_0()
             .occlude()
             .tab_group()
-            .key_context("DocOnePrint")
+            .key_context("TitoraPrint")
             .flex()
             .flex_col()
             .bg(c.theme().background)
@@ -1051,7 +1073,7 @@ impl Workspace {
                     w.focus_prev()
                 }
             }))
-            .on_action(c.listener(|s, _: &crate::QuitDocOne, _, c| {
+            .on_action(c.listener(|s, _: &crate::QuitTitora, _, c| {
                 if s.may_close(c) {
                     c.quit()
                 }

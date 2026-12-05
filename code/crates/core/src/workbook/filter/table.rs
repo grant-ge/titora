@@ -30,12 +30,12 @@ impl Workbook {
                     }
                     let range = layout
                         .range
-                        .ok_or_else(|| invalid("结构化表缺少有效的筛选区域"))?;
+                        .ok_or_else(|| invalid(crate::i18n::tr("结构化表缺少有效的筛选区域")))?;
                     let bounds = layout.table_range.unwrap();
                     let (top, left) = range.top_left();
                     let (bottom, right) = range.bottom_right();
                     if !bounds.contains(top, left) || !bounds.contains(bottom, right) {
-                        return Err(invalid("结构化表筛选区域超出表范围"));
+                        return Err(invalid(crate::i18n::tr("结构化表筛选区域超出表范围")));
                     }
                     tables.push(TableFilter {
                         manual: std::sync::Arc::new(
@@ -71,7 +71,7 @@ impl Workbook {
             .iter()
             .find(|t| t.range == range)
             .cloned()
-            .ok_or_else(|| invalid("选择的结构化表筛选区域已变化"))
+            .ok_or_else(|| invalid(crate::i18n::tr("选择的结构化表筛选区域已变化")))
     }
 
     /// Sort the visible records of this specific table, retaining its header,
@@ -94,12 +94,14 @@ impl Workbook {
         let mut reader = Reader::from_str(&xml[root.start..root.open_end]);
         let event = reader.read_event().map_err(invalid)?;
         let (Event::Start(tag) | Event::Empty(tag)) = event else {
-            return Err(invalid("结构化表定义无效"));
+            return Err(invalid(crate::i18n::tr("结构化表定义无效")));
         };
         if attr(&tag, b"tableType")?.is_some_and(|v| v != "worksheet")
             || attr(&tag, b"connectionId")?.is_some()
         {
-            return Err(invalid("结构化表关联外部数据，无法移动明细"));
+            return Err(invalid(crate::i18n::tr(
+                "结构化表关联外部数据，无法移动明细",
+            )));
         }
         let totals = attr(&tag, b"totalsRowCount")?
             .map(|v| v.parse::<usize>().map_err(invalid))
@@ -107,13 +109,15 @@ impl Workbook {
             .unwrap_or(0);
         let last = bottom
             .checked_sub(totals)
-            .ok_or_else(|| invalid("结构化表汇总行数无效"))?
+            .ok_or_else(|| invalid(crate::i18n::tr("结构化表汇总行数无效")))?
             .min(range.bottom_right().0);
         if range.top_left() != (top, left)
             || range.bottom_right().1 != right
             || attr(&tag, b"headerRowCount")?.is_some_and(|v| v != "1")
         {
-            return Err(invalid("筛选区域未覆盖整条表记录，无法移动明细"));
+            return Err(invalid(crate::i18n::tr(
+                "筛选区域未覆盖整条表记录，无法移动明细",
+            )));
         }
         if last <= top {
             return Ok(0);
@@ -180,7 +184,7 @@ impl Workbook {
     ) -> io::Result<TextFilterOptions> {
         let t = self.selected_table(index, range)?;
         if self.protected || self.load(index)?.protected {
-            return Err(invalid("工作簿或工作表已受保护"));
+            return Err(invalid(crate::i18n::tr("工作簿或工作表已受保护")));
         }
         let layout = Layout::scan_part(&self.package.read_xml(&t.part)?, true, b"table")?;
         self.column_options(index, column, range, &layout.columns)
@@ -196,19 +200,21 @@ impl Workbook {
     ) -> io::Result<bool> {
         let target = self.selected_table(index, range)?;
         if self.protected || self.load(index)?.protected {
-            return Err(invalid("工作簿或工作表已受保护"));
+            return Err(invalid(crate::i18n::tr("工作簿或工作表已受保护")));
         }
         let sheet_xml = self.view_xml(index)?;
         let mut sheet = Layout::scan(&sheet_xml, false)?;
         if sheet.default_hidden {
-            return Err(invalid("工作表默认隐藏全部行，保留原表的筛选视图"));
+            return Err(invalid(crate::i18n::tr(
+                "工作表默认隐藏全部行，保留原表的筛选视图",
+            )));
         }
         let table_xml = self.package.read_xml(&target.part)?;
         let mut layout = Layout::scan_part(&table_xml, true, b"table")?;
         let start = range.top_left().0 + 1;
         let last = range.bottom_right().0;
         if start > last {
-            return Err(invalid("此结构化表没有明细行"));
+            return Err(invalid(crate::i18n::tr("此结构化表没有明细行")));
         }
         let hidden: BTreeSet<_> = sheet
             .rows
@@ -219,7 +225,9 @@ impl Workbook {
         let mut other_hidden = BTreeSet::new();
         let mut other_manual = BTreeSet::new();
         let mut account = |other: Layout| -> io::Result<()> {
-            let area = other.range.ok_or_else(|| invalid("其他筛选缺少有效范围"))?;
+            let area = other
+                .range
+                .ok_or_else(|| invalid(crate::i18n::tr("其他筛选缺少有效范围")))?;
             let old = folded(&other.columns);
             for &r in &hidden {
                 if r <= area.top_left().0 || r > area.bottom_right().0 {
@@ -241,7 +249,7 @@ impl Workbook {
                 first <= end && hidden.range(first..=end).next().is_some()
             };
             if sheet.filter.is_some() && sheet.range.is_none() {
-                return Err(invalid("工作表筛选缺少有效范围"));
+                return Err(invalid(crate::i18n::tr("工作表筛选缺少有效范围")));
             }
             if sheet.range.is_some_and(overlaps) {
                 account(Layout::scan(&sheet_xml, true)?)?;

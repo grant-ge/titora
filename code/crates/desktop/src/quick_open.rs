@@ -1,10 +1,10 @@
-use docone_core::{FileIndex, SearchResults};
 use gpui::{prelude::*, *};
 use gpui_component::{
     ActiveTheme,
     input::{Input, InputEvent, InputState},
 };
 use std::{path::PathBuf, sync::Arc, time::Duration};
+use titora_core::{FileIndex, SearchResults};
 
 pub enum Pick {
     File(PathBuf),
@@ -24,7 +24,9 @@ impl EventEmitter<Pick> for QuickOpen {}
 
 impl QuickOpen {
     pub fn new(index: Arc<FileIndex>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder("输入文件名或相对路径"));
+        let input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder_label(|| crate::tr("输入文件名或相对路径"))
+        });
         input.focus_handle(cx).focus(window);
         let events = cx.subscribe(&input, |picker, _, event: &InputEvent, cx| match event {
             InputEvent::Change => {
@@ -98,7 +100,7 @@ impl Render for QuickOpen {
                     .text_size(px(size + 2.))
                     .line_height(px(size + 9.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child("快速打开"),
+                    .child(crate::tr("快速打开")),
             )
             .child(Input::new(&self.input).text_size(px(size)))
             .capture_key_down(cx.listener(|picker, event: &KeyDownEvent, window, cx| {
@@ -138,15 +140,26 @@ impl Render for QuickOpen {
             );
         }
         let mut status = match (self.hits.finished, self.hits.total) {
-            (false, n) => format!("正在索引 · 已匹配 {n} 个文件"),
-            (true, 0) => "没有匹配的文件".into(),
+            (false, n) => ui_format!(
+                "正在索引 · 已匹配 {n} 个文件",
+                "Indexing · {n} matching files"
+            ),
+            (true, 0) => crate::tr("没有匹配的文件").into(),
             (true, n) if n > self.hits.paths.len() => {
-                format!("显示前 {} 个，共 {n} 个匹配", self.hits.paths.len())
+                ui_format!(
+                    "显示前 {} 个，共 {n} 个匹配",
+                    "Showing the first {} of {n} matches",
+                    self.hits.paths.len()
+                )
             }
-            (true, n) => format!("{n} 个匹配"),
+            (true, n) => ui_format!("{n} 个匹配", "{n} matches"),
         };
         if self.hits.skipped > 0 {
-            status.push_str(&format!(" · {} 项无法读取", self.hits.skipped));
+            status.push_str(&ui_format!(
+                " · {} 项无法读取",
+                " · {} unreadable",
+                self.hits.skipped
+            ));
         }
         panel.child(
             div()

@@ -1,8 +1,8 @@
 //! Draw embedded Word media only while its drawing frame intersects the viewport.
 use super::*;
-use docone_core::{WordAlignment, WordDocument, WordPictureKey, WordPictureSource};
 use std::ops::Range;
 use std::{cell::RefCell, io::Cursor, rc::Rc};
+use titora_core::{WordAlignment, WordDocument, WordPictureKey, WordPictureSource};
 use unicode_linebreak::linebreaks;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,7 +32,7 @@ impl Drawing {
             paragraph,
             occurrence,
             label: if label.is_empty() {
-                "图片".into()
+                crate::tr("图片").into()
             } else {
                 label.replace(['\n', '\r'], " ").into()
             },
@@ -71,7 +71,7 @@ fn decode(source: WordPictureSource, edge: u32) -> io::Result<Arc<RenderImage>> 
         reader.format(),
         Some(image::ImageFormat::Png | image::ImageFormat::Jpeg)
     ) {
-        return Err(io::Error::other("无法预览此图片格式"));
+        return Err(io::Error::other(crate::tr("无法预览此图片格式")));
     }
     let mut limits = image::Limits::default();
     limits.max_alloc = Some(128 << 20);
@@ -324,7 +324,7 @@ pub(super) fn display_text(
     offset: usize,
     highlight: Option<&(Range<usize>, HighlightStyle)>,
 ) -> StyledText {
-    let display = text.replace('\u{fffc}', "〔图片〕");
+    let display = text.replace('\u{fffc}', crate::tr("〔图片〕"));
     StyledText::new(display).with_highlights(display_highlight(text, offset, highlight))
 }
 
@@ -337,9 +337,11 @@ pub(super) fn display_highlight(
     let start = range.start.saturating_sub(offset);
     let end = range.end.saturating_sub(offset).min(text.len());
     let matched = text.get(start..end).filter(|s| !s.is_empty())?;
-    let start = text[..start].replace('\u{fffc}', "〔图片〕").len();
+    let start = text[..start]
+        .replace('\u{fffc}', crate::tr("〔图片〕"))
+        .len();
     Some((
-        start..start + matched.replace('\u{fffc}', "〔图片〕").len(),
+        start..start + matched.replace('\u{fffc}', crate::tr("〔图片〕")).len(),
         *style,
     ))
 }

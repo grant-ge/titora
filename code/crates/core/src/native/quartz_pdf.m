@@ -6,7 +6,7 @@
 
 #include "print_span.h"
 
-CGImageRef docone_image(const unsigned char *bytes,size_t length) {
+CGImageRef titora_image(const unsigned char *bytes,size_t length) {
     @autoreleasepool {
         NSData *data = [NSData dataWithBytes:bytes length:length];
         CGImageSourceRef source=CGImageSourceCreateWithData((__bridge CFDataRef)data,NULL);
@@ -21,7 +21,7 @@ CGImageRef docone_image(const unsigned char *bytes,size_t length) {
         return image;
     }
 }
-void docone_image_release(CGImageRef image) { CGImageRelease(image); }
+void titora_image_release(CGImageRef image) { CGImageRelease(image); }
 typedef struct { CGImageRef image; CGFloat width, height; } InlinePicture;
 static CGFloat picture_width(void *p) { return ((InlinePicture *)p)->width; }
 static CGFloat picture_ascent(void *p) { return ((InlinePicture *)p)->height; }
@@ -30,7 +30,7 @@ static void picture_release(void *p) {
     if (image) CGImageRelease(image);
     free(p);
 }
-static NSAttributedString *attachment(const DocOneSpan *s) {
+static NSAttributedString *attachment(const TitoraSpan *s) {
     InlinePicture *pic=malloc(sizeof(*pic));
     if (!pic) return nil;
     *pic=(InlinePicture){s->image ? CGImageRetain(s->image) : NULL,s->width,s->height};
@@ -95,12 +95,12 @@ static void mark_sequences(NSMutableAttributedString *text) {
 }
 
 // Each emitted line has a +1 retain count, transferred to the Rust page model.
-int docone_shape(const DocOneSpan *spans, size_t count, double width, bool worksheet, DocOneJustification justify, void *output,
+int titora_shape(const TitoraSpan *spans, size_t count, double width, bool worksheet, TitoraJustification justify, void *output,
                   void (*emit)(void *, CTLineRef, double, double, double, size_t)) {
     @autoreleasepool {
         NSMutableAttributedString *text = [[NSMutableAttributedString alloc] init];
         for (size_t i = 0; i < count; i++) {
-            const DocOneSpan *s = spans+i;
+            const TitoraSpan *s = spans+i;
             if (s->width > 0) {
                 if (s->width > width+.01) return false;
                 NSAttributedString *run=attachment(s);
@@ -154,18 +154,18 @@ int docone_shape(const DocOneSpan *spans, size_t count, double width, bool works
         return true;
     }
 }
-void docone_line_release(CTLineRef line) { CFRelease(line); }
+void titora_line_release(CTLineRef line) { CFRelease(line); }
 
-size_t docone_image_width(CGImageRef image) { return CGImageGetWidth(image); }
-size_t docone_image_height(CGImageRef image) { return CGImageGetHeight(image); }
+size_t titora_image_width(CGImageRef image) { return CGImageGetWidth(image); }
+size_t titora_image_height(CGImageRef image) { return CGImageGetHeight(image); }
 
-typedef struct { CGContextRef ctx; void *output; DocOneWrite write; CFMutableDictionaryRef fonts; bool failed, tagged; } DocOnePDF;
+typedef struct { CGContextRef ctx; void *output; TitoraWrite write; CFMutableDictionaryRef fonts; bool failed, tagged; } DocOnePDF;
 static size_t write_bytes(void *info, const void *bytes, size_t len) {
     DocOnePDF *pdf = info;
     if (!pdf->write(pdf->output, bytes, len)) { pdf->failed = true; return 0; }
     return len;
 }
-DocOnePDF *docone_pdf_create(void *output, DocOneWrite write) {
+DocOnePDF *titora_pdf_create(void *output, TitoraWrite write) {
     DocOnePDF *pdf = calloc(1, sizeof(*pdf));
     if (!pdf) return NULL;
     pdf->output = output;
@@ -179,23 +179,23 @@ DocOnePDF *docone_pdf_create(void *output, DocOneWrite write) {
     if (!pdf->ctx) { free(pdf); return NULL; }
     return pdf;
 }
-void docone_pdf_page(DocOnePDF *pdf, double width, double height, double scale) {
+void titora_pdf_page(DocOnePDF *pdf, double width, double height, double scale) {
     CGRect box = CGRectMake(0, 0, width, height);
     CGContextBeginPage(pdf->ctx, &box);
     CGContextScaleCTM(pdf->ctx, scale, scale);
     CGContextSetTextMatrix(pdf->ctx, CGAffineTransformIdentity);
 }
-void docone_pdf_end_page(DocOnePDF *pdf) { CGContextEndPage(pdf->ctx); }
-void docone_pdf_fill(DocOnePDF *pdf, double x, double bottom, double w, double h, uint32_t rgb) {
+void titora_pdf_end_page(DocOnePDF *pdf) { CGContextEndPage(pdf->ctx); }
+void titora_pdf_fill(DocOnePDF *pdf, double x, double bottom, double w, double h, uint32_t rgb) {
     CGContextSetRGBFillColor(pdf->ctx, ((rgb>>16)&255)/255., ((rgb>>8)&255)/255., (rgb&255)/255., 1.);
     CGContextFillRect(pdf->ctx, CGRectMake(x,bottom,w,h));
 }
-void docone_pdf_cell(DocOnePDF *pdf, double x, double bottom, double w, double h) {
+void titora_pdf_cell(DocOnePDF *pdf, double x, double bottom, double w, double h) {
     CGContextSetLineWidth(pdf->ctx, .5);
     CGContextSetGrayStrokeColor(pdf->ctx, .60, 1);
     CGContextStrokeRect(pdf->ctx, CGRectMake(x, bottom, w, h));
 }
-void docone_pdf_destination(DocOnePDF *pdf, const unsigned char *bytes, size_t length, double x, double y) {
+void titora_pdf_destination(DocOnePDF *pdf, const unsigned char *bytes, size_t length, double x, double y) {
     @autoreleasepool {
         NSString *name = [[NSString alloc] initWithBytes:bytes length:length encoding:NSUTF8StringEncoding];
         if (name) CGPDFContextAddDestinationAtPoint(pdf->ctx, (__bridge CFStringRef)name, CGPointMake(x,y));
@@ -223,8 +223,8 @@ static void decorate_run(DocOnePDF *pdf, CTRunRef run, double x, double baseline
         if (url) CGPDFContextSetURLForRect(pdf->ctx, (__bridge CFURLRef)url, box);
     }
 }
-extern CGFontRef docone_mapping_font(uint32_t block);
-CGFontRef docone_copy_graphics_font(const uint8_t *data, size_t len) {
+extern CGFontRef titora_mapping_font(uint32_t block);
+CGFontRef titora_copy_graphics_font(const uint8_t *data, size_t len) {
     CFDataRef bytes=CFDataCreate(NULL,data,len);
     if (!bytes) return NULL;
     CGDataProviderRef provider=CGDataProviderCreateWithCFData(bytes);
@@ -287,7 +287,7 @@ static bool sequence_text(DocOnePDF *pdf, NSString *sequence, double x, double y
         NSNumber *key=@(block);
         CGFontRef font=(CGFontRef)CFDictionaryGetValue(pdf->fonts,(__bridge CFNumberRef)key);
         if (!font) {
-            font=docone_mapping_font(block);
+            font=titora_mapping_font(block);
             if (!font) { ok=false; break; }
             CFDictionarySetValue(pdf->fonts,(__bridge CFNumberRef)key,font);
             CGFontRelease(font);
@@ -313,7 +313,7 @@ static CGRect run_extent(CTRunRef run) {
     return CGRectMake(point.x,point.y,width,1);
 }
 
-void docone_pdf_text(DocOnePDF *pdf, CTLineRef line, double x, double baseline,
+void titora_pdf_text(DocOnePDF *pdf, CTLineRef line, double x, double baseline,
                      double clip_x, double clip_y, double clip_width, double clip_height) {
     CGContextSaveGState(pdf->ctx);
     if (clip_height > 0.) {
@@ -371,9 +371,9 @@ void docone_pdf_text(DocOnePDF *pdf, CTLineRef line, double x, double baseline,
     }
     CGContextRestoreGState(pdf->ctx);
 }
-bool docone_pdf_has_mapping_fonts(DocOnePDF *pdf) { return pdf->fonts != NULL; }
-bool docone_pdf_has_tags(DocOnePDF *pdf) { return pdf->tagged; }
-bool docone_pdf_close(DocOnePDF *pdf) {
+bool titora_pdf_has_mapping_fonts(DocOnePDF *pdf) { return pdf->fonts != NULL; }
+bool titora_pdf_has_tags(DocOnePDF *pdf) { return pdf->tagged; }
+bool titora_pdf_close(DocOnePDF *pdf) {
     CGPDFContextClose(pdf->ctx);
     CGContextRelease(pdf->ctx);
     if (pdf->fonts) CFRelease(pdf->fonts);

@@ -148,7 +148,7 @@ impl RecentCheck {
                 .map(|n| self.directory.join(n))
                 .collect::<Vec<_>>()
         };
-        let disk = || docone_core::RecentFiles::load(&ws.data);
+        let disk = || titora_core::RecentFiles::load(&ws.data);
         let draft = || {
             ws.tabs
                 .iter()

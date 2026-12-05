@@ -2,7 +2,7 @@
 use super::*;
 use std::ops::Range;
 
-use docone_core::{Document, Workbook};
+use titora_core::{Document, Workbook};
 const INITIAL: &str = "前📄旧值｜尾";
 const JUSTIFIED_BODY: &str = "BodyStart 采购双方确认交付计划 the supplier shall review every milestone and certify the final specifications before delivery. The parties agree to verify the signed contracts and all supporting documents at each acceptance meeting. 双方确认 payment follows completion of the inspection. BodyTail";
 const JUSTIFIED_CELL: &str = "本合同约定采购各方审阅交付材料并在约定期限内签署确认所有数量单价服务范围及验收日期均以书面记录为准合同附件随货交付签收生效";
@@ -25,6 +25,11 @@ enum TextCommand {
 #[derive(Clone, Copy)]
 enum Step {
     StartEditor,
+    SearchLiveText,
+    ChooseLiveText,
+    CheckLiveText,
+    CheckReadOnlyText,
+    ReplaceSelectedText,
     OpenFindContract,
     EditOpenedParagraph(usize),
     OpenAlignmentContract,
@@ -35,7 +40,7 @@ enum Step {
     CheckStyle(Option<&'static str>),
     SelectParagraph(usize),
     CheckParagraphText(&'static str),
-    CheckAlignment(Option<docone_core::WordAlignment>),
+    CheckAlignment(Option<titora_core::WordAlignment>),
     #[cfg(any(windows, target_os = "macos"))]
     RecoverFormat(&'static str),
     WordHits(usize, usize, usize),
@@ -121,6 +126,17 @@ const STEPS: &[Step] = &[
     Key("escape"),
     State(AFTER, AFTER, 6, 6),
     Disk("最终保存", AFTER),
+];
+
+const TEXT_QUERY: &str = "draft needle";
+const TEXT_STEPS: &[Step] = &[
+    Step::SearchLiveText,
+    Step::ChooseLiveText,
+    Step::CheckLiveText,
+    Key("secondary-a"),
+    Step::ReplaceSelectedText,
+    Key("backspace"),
+    Step::CheckReadOnlyText,
 ];
 
 const BOLD: &str = "x**前📄报价**｜尾";
@@ -300,7 +316,7 @@ const FIND_STEPS: &[Step] = &[
     Key("secondary-shift-a"),
     Key("tab"),
     Key("enter"),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Left)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Left)),
     Key("tab"),
     Key("enter"),
     Key("escape"),
@@ -314,12 +330,12 @@ const FIND_STEPS: &[Step] = &[
     Send(TextCommand::RecordOrigin("right")),
     Key("secondary-shift-a"),
     Key("secondary-z"),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Center)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Center)),
     #[cfg(target_os = "macos")]
     Key("cmd-shift-z"),
     #[cfg(not(target_os = "macos"))]
     Key("ctrl-y"),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Right)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Right)),
     Key("secondary-z"),
     Key("escape"),
     Step::SelectParagraph(2),
@@ -328,7 +344,7 @@ const FIND_STEPS: &[Step] = &[
     Key("tab"),
     Key("tab"),
     Key("enter"),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Right)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Right)),
     Key("escape"),
     Step::SelectParagraph(5),
     Key("secondary-shift-a"),
@@ -336,14 +352,14 @@ const FIND_STEPS: &[Step] = &[
     Key("tab"),
     Key("tab"),
     Key("enter"),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Right)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Right)),
     Key("shift-tab"),
     Key("shift-tab"),
     Key("shift-tab"),
     Key("enter"),
     Step::CheckAlignment(None),
     Key("secondary-z"),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Right)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Right)),
     Key("escape"),
     Step::SelectParagraph(7),
     Key("secondary-shift-a"),
@@ -352,14 +368,14 @@ const FIND_STEPS: &[Step] = &[
     Key("tab"),
     Key("tab"),
     Key("enter"),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Justify)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Justify)),
     Key("secondary-z"),
     Step::CheckAlignment(None),
     #[cfg(target_os = "macos")]
     Key("cmd-shift-z"),
     #[cfg(not(target_os = "macos"))]
     Key("ctrl-y"),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Justify)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Justify)),
     Key("escape"),
     #[cfg(target_os = "macos")]
     Send(TextCommand::RecordWrap("body", JUSTIFIED_BODY)),
@@ -373,7 +389,7 @@ const FIND_STEPS: &[Step] = &[
     Key("tab"),
     Key("tab"),
     Key("enter"),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Justify)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Justify)),
     Key("escape"),
     #[cfg(target_os = "macos")]
     Send(TextCommand::RecordWrap("cell", JUSTIFIED_CELL)),
@@ -396,7 +412,7 @@ const FIND_STEPS: &[Step] = &[
     Key("d"),
     Key("enter"),
     Step::CheckStyle(Some("Heading1")),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Center)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Center)),
     Key("secondary-z"),
     Step::CheckStyle(None),
     #[cfg(target_os = "macos")]
@@ -420,7 +436,7 @@ const FIND_STEPS: &[Step] = &[
     Step::CheckStyle(None),
     Key("secondary-z"),
     Step::CheckStyle(Some("Normal")),
-    Step::CheckAlignment(Some(docone_core::WordAlignment::Right)),
+    Step::CheckAlignment(Some(titora_core::WordAlignment::Right)),
     #[cfg(any(windows, target_os = "macos"))]
     Step::RecoverFormat("样式"),
     Key("secondary-s"),
@@ -471,13 +487,18 @@ impl CompositionCheck {
         extension: &str,
         initial: &mut Vec<PathBuf>,
     ) -> io::Result<Self> {
-        if !matches!(extension, "md" | "docx" | "xlsx") {
-            return Err(io::Error::other("组合输入验收支持 md、docx 和 xlsx"));
+        if !matches!(extension, "md" | "txt" | "docx" | "xlsx") {
+            return Err(io::Error::other("组合输入验收支持 md、txt、docx 和 xlsx"));
         }
         fs::create_dir(&directory)?;
         let directory = directory.canonicalize()?;
         let file = directory.join(format!("中文输入.{extension}"));
         match extension {
+            "txt" => {
+                initial.push(directory.clone());
+                fs::write(&file, INITIAL)?;
+                fs::write(directory.join("source.jsonl"), "# **literal**")?;
+            }
             "docx" => {
                 let seed = directory.join("合同底稿.md");
                 fs::write(&seed, format!("{INITIAL}\n\n相邻条款保留。"))?;
@@ -585,6 +606,7 @@ impl CompositionCheck {
         let step = STEPS.get(self.step).or_else(|| {
             let extra = match self.extension.as_str() {
                 "md" => STYLE_STEPS,
+                "txt" => TEXT_STEPS,
                 "docx" => FIND_STEPS,
                 _ => return None,
             };
@@ -625,7 +647,10 @@ impl CompositionCheck {
             })
             && !matches!(
                 step,
-                Step::ClickLink | Step::ReturnSource | Step::EditOpenedParagraph(_)
+                Step::ClickLink
+                    | Step::ReturnSource
+                    | Step::EditOpenedParagraph(_)
+                    | Step::ChooseLiveText
             )
             && !editor.focus_handle(c).is_focused(w)
         {
@@ -633,6 +658,64 @@ impl CompositionCheck {
         }
         match step {
             Step::StartEditor | Step::EnterCell => unreachable!(),
+            Step::SearchLiveText => {
+                editor.update(c, |f, c| {
+                    f.set_value(format!("# 原文\n😀{TEXT_QUERY}"), w, c)
+                });
+                view.update(c, |s, c| s.find_in_folder(w, c));
+                let picker = view
+                    .read(c)
+                    .quick_open
+                    .as_ref()
+                    .and_then(|(v, _)| v.clone().downcast::<crate::folder_find::FolderFind>().ok())
+                    .ok_or_else(|| io::Error::other("Folder search did not open"))?;
+                picker
+                    .read(c)
+                    .input
+                    .clone()
+                    .update(c, |f, c| f.set_value(TEXT_QUERY, w, c));
+            }
+            Step::ChooseLiveText => {
+                let picker = workspace
+                    .quick_open
+                    .as_ref()
+                    .and_then(|(v, _)| v.clone().downcast::<crate::folder_find::FolderFind>().ok())
+                    .ok_or_else(|| io::Error::other("Folder search closed"))?;
+                if picker.read(c).hits.is_empty() {
+                    return Ok(true);
+                }
+                w.dispatch_keystroke(Keystroke::parse("enter").unwrap(), c);
+            }
+            Step::CheckLiveText => {
+                let input = editor.read(c);
+                if !tab.dirty
+                    || fs::read_to_string(tab.doc.path())? != AFTER
+                    || input.committed_value().get(input.source_selection()) != Some(TEXT_QUERY)
+                    || workspace.quick_open.is_some()
+                {
+                    return Err(io::Error::other(
+                        "Unsaved TXT result did not select the live match",
+                    ));
+                }
+                view.update(c, |s, c| s.open(self.directory.join("source.jsonl"), w, c));
+            }
+            Step::ReplaceSelectedText => {
+                let input = editor.read(c);
+                if input.source_selection() != (0.."# **literal**".len()) {
+                    return Err(io::Error::other("Read-only source was not selected"));
+                }
+                editor.update(c, |input, c| {
+                    input.replace_text_in_range(None, "replacement", w, c);
+                });
+            }
+            Step::CheckReadOnlyText => {
+                if !tab.read_only_source()
+                    || tab.dirty
+                    || editor.read(c).value().as_str() != "# **literal**"
+                {
+                    return Err(io::Error::other("Read-only source accepted an edit"));
+                }
+            }
             Step::EditOpenedParagraph(para) => {
                 view.update(c, |s, c| s.edit_paragraph(s.active.unwrap(), para, w, c))
             }
@@ -745,7 +828,7 @@ impl CompositionCheck {
                 };
                 doc.body_pdf_export()?(&self.directory.join(format!("{label}预览.pdf")))?;
                 copy.save_as(&self.directory.join(format!("{label}恢复.docx")))?;
-                docone_core::WordDocument::open(copy.path())?
+                titora_core::WordDocument::open(copy.path())?
                     .export_body_pdf(&self.directory.join(format!("{label}交付.pdf")))?;
             }
             Step::WordHits(selected, count, paragraph) => {
@@ -968,7 +1051,7 @@ impl CompositionCheck {
             }
             Send(operation) => {
                 #[cfg(target_os = "macos")]
-                {
+                if self.extension != "txt" {
                     // AppKit re-enters GPUI. Deliver this callback on the main thread after
                     // the current window update releases its borrow of the application.
                     let (tx, rx) = async_channel::bounded(1);
@@ -981,7 +1064,6 @@ impl CompositionCheck {
                         .detach();
                     return Ok(true);
                 }
-                #[cfg(not(target_os = "macos"))]
                 {
                     let input_editor = workspace
                         .link_panel
@@ -1018,6 +1100,10 @@ impl CompositionCheck {
                             }
                             Commit(text) => input.replace_text_in_range(None, text, w, c),
                             Unmark => input.unmark_text(w, c),
+                            #[cfg(target_os = "macos")]
+                            TextCommand::RecordOrigin(_) | TextCommand::RecordWrap(_, _) => {
+                                return Err(io::Error::other("Layout probes require AppKit"));
+                            }
                             Probe(a, b, s, e) => {
                                 if input.marked_text_range(w, c) != Some(a..b)
                                     || input.selected_text_range(false, w, c).map(|s| s.range)
@@ -1052,10 +1138,10 @@ impl CompositionCheck {
                 let source = tab.doc.path();
                 let (reopened, text) = WorkspaceFile::open(source)?;
                 let matches = match reopened {
-                    WorkspaceFile::Markdown(_) => text == expected,
+                    WorkspaceFile::Markdown(_) | WorkspaceFile::Text(_) => text == expected,
                     WorkspaceFile::Word(doc) => doc.text(0) == Some(expected),
                     WorkspaceFile::Excel(mut book) => {
-                        book.cell(0, "A2")? == docone_core::CellValue::Text(expected.into())
+                        book.cell(0, "A2")? == titora_core::CellValue::Text(expected.into())
                     }
                     _ => false,
                 };

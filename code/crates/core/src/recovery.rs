@@ -31,6 +31,7 @@ impl DraftStore {
         document: &Document,
         text: &str,
     ) -> io::Result<PathBuf> {
+        document.require_editable()?;
         let mut file = NamedTempFile::new_in(&self.0)?;
         #[derive(Serialize)]
         struct Snapshot<'a> {
@@ -204,7 +205,8 @@ impl DraftStore {
             (WorkspaceFile::Excel(Box::new(book)), String::new())
         } else {
             let draft = Self::read(path)?;
-            (WorkspaceFile::Markdown(draft.document), draft.text)
+            draft.document.require_editable()?;
+            (WorkspaceFile::from_document(draft.document), draft.text)
         };
         Ok(RestoredTab {
             document,

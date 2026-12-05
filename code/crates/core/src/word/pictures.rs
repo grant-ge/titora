@@ -24,7 +24,7 @@ pub(super) fn insert_text_run(
     let run = opening
         .strip_prefix('<')
         .and_then(|s| s.split(|ch: char| ch.is_whitespace() || ch == '>').next())
-        .ok_or_else(|| invalid("图片所属的文字段无效"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr("图片所属的文字段无效")))?;
     let close = format!("</{run}>");
     let text_tag = run
         .rsplit_once(':')
@@ -53,14 +53,14 @@ impl WordPictureFile {
     /// Fully decode before changing a document. The compressed original is used on export.
     pub fn open(path: &Path) -> io::Result<Self> {
         if !path.metadata()?.is_file() {
-            return Err(invalid("图片必须是本地文件"));
+            return Err(invalid(crate::i18n::tr("图片必须是本地文件")));
         }
         let bytes = fs::read(path)?;
         let reader = image::ImageReader::new(Cursor::new(&bytes)).with_guessed_format()?;
         let ext = match reader.format() {
             Some(image::ImageFormat::Png) => "png",
             Some(image::ImageFormat::Jpeg) => "jpeg",
-            _ => return Err(invalid("请选择 PNG 或 JPEG 图片")),
+            _ => return Err(invalid(crate::i18n::tr("请选择 PNG 或 JPEG 图片"))),
         };
         reader.decode().map_err(invalid)?;
         Ok(Self {
@@ -123,7 +123,7 @@ impl WordPictureSource {
         match &self.0 {
             PictureContent::Replacement(file) => {
                 if file.bytes.len() as u64 > max_bytes {
-                    return Err(invalid("图片超过预览读取预算"));
+                    return Err(invalid(crate::i18n::tr("图片超过预览读取预算")));
                 }
                 Ok(file.bytes.clone())
             }
@@ -133,13 +133,13 @@ impl WordPictureSource {
                     pkg.part_targets(&mut archive, &BTreeMap::from([(id.as_str(), "image")]))?;
                 let part = archive.by_name(&parts[id])?;
                 if part.size() > max_bytes {
-                    return Err(invalid("图片超过预览读取预算"));
+                    return Err(invalid(crate::i18n::tr("图片超过预览读取预算")));
                 }
                 let mut bytes = Vec::new();
                 part.take(max_bytes.saturating_add(1))
                     .read_to_end(&mut bytes)?;
                 if bytes.len() as u64 > max_bytes {
-                    return Err(invalid("图片超过预览读取预算"));
+                    return Err(invalid(crate::i18n::tr("图片超过预览读取预算")));
                 }
                 Ok(bytes.into())
             }
@@ -180,7 +180,7 @@ impl WordDocument {
             .paragraphs
             .get(paragraph)
             .and_then(|p| p.images.values().nth(n))
-            .ok_or_else(|| invalid("未找到所选的行内图片"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("未找到所选的行内图片")))?;
         Ok((pic.ordinal, pic))
     }
     fn source_picture(&self, pic: &EmbeddedPicture) -> io::Result<Vec<u8>> {
@@ -224,7 +224,7 @@ impl WordDocument {
         file: WordPictureFile,
     ) -> io::Result<bool> {
         if !self.can_style(paragraph) {
-            return Err(invalid("此段落含保护或修订，无法替换图片"));
+            return Err(invalid(crate::i18n::tr("此段落含保护或修订，无法替换图片")));
         }
         let (ordinal, pic) = self.picture_at(paragraph, n)?;
         let current = self.pictures.files.get(&ordinal);
@@ -316,7 +316,7 @@ impl WordDocument {
                 let id = references.entry((&file.digest, p.strict)).or_insert_with(|| {
                     let mut n = ordinal + 1;
                     let id = loop {
-                        let candidate = format!("rIdDocOnePicture{n}");
+                        let candidate = format!("rIdTitoraPicture{n}");
                         if used_ids.insert(candidate.clone()) {
                             break candidate;
                         }
@@ -335,7 +335,7 @@ impl WordDocument {
                 ids.insert(ordinal, id.clone());
             }
             if ids.len() != files.len() {
-                return Err(invalid("图片草稿位置超出正文"));
+                return Err(invalid(crate::i18n::tr("图片草稿位置超出正文")));
             }
             rels.insert_str(at_rel, &rel_entries);
             types.insert_str(at_type, &type_entries);
@@ -364,8 +364,10 @@ impl WordDocument {
         for file in self.pictures.files.values() {
             let path = slot.with_extension(format!("wordimage-{}", file.digest));
             if !path.try_exists()? {
-                let mut tmp =
-                    NamedTempFile::new_in(slot.parent().ok_or_else(|| invalid("缺少草稿目录"))?)?;
+                let mut tmp = NamedTempFile::new_in(
+                    slot.parent()
+                        .ok_or_else(|| invalid(crate::i18n::tr("缺少草稿目录")))?,
+                )?;
                 tmp.write_all(&file.bytes)?;
                 tmp.as_file().sync_all()?;
                 if let Err(e) = tmp.persist_noclobber(&path)
@@ -394,19 +396,19 @@ impl WordDocument {
             .flat_map(|(i, p)| p.images.values().map(move |pic| (i, pic)));
         for (ordinal, hash) in assets {
             if hash.len() != 64 || !hash.bytes().all(|c| c.is_ascii_hexdigit()) {
-                return Err(invalid("图片草稿标识无效"));
+                return Err(invalid(crate::i18n::tr("图片草稿标识无效")));
             }
             let (i, _) = positions
                 .find(|(_, pic)| pic.ordinal == ordinal)
-                .ok_or_else(|| invalid("图片草稿位置无效"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr("图片草稿位置无效")))?;
             if !self.can_style(i) {
-                return Err(invalid("草稿包含受保护图片"));
+                return Err(invalid(crate::i18n::tr("草稿包含受保护图片")));
             }
             if !cache.contains_key(&hash) {
                 let file =
                     WordPictureFile::open(&base.with_extension(format!("wordimage-{hash}")))?;
                 if file.digest != hash {
-                    return Err(invalid("恢复图片与草稿摘要不符"));
+                    return Err(invalid(crate::i18n::tr("恢复图片与草稿摘要不符")));
                 }
                 cache.insert(hash.clone(), file);
             }
@@ -417,7 +419,7 @@ impl WordDocument {
 }
 
 fn media_names(dir: &str, file: &WordPictureFile, used: &mut BTreeSet<String>) -> (String, String) {
-    let stem = format!("media/docone-{}", file.digest);
+    let stem = format!("media/titora-{}", file.digest);
     let mut index = 0;
     loop {
         let suffix = if index == 0 {
@@ -459,7 +461,7 @@ fn insertion_point(
                 if depth == 0
                     && (!ns_is(&ns, namespace.as_bytes()) || e.local_name().as_ref() != root)
                 {
-                    return Err(invalid("Office 部件清单根元素无效"));
+                    return Err(invalid(crate::i18n::tr("Office 部件清单根元素无效")));
                 }
                 if depth == 1
                     && ns_is(&ns, namespace.as_bytes())
@@ -474,8 +476,10 @@ fn insertion_point(
             }
             Event::End(_) if depth == 1 => return Ok((at, values)),
             Event::End(_) if depth > 1 => depth -= 1,
-            Event::End(_) => return Err(invalid("Office 部件清单结束标签无效")),
-            Event::Eof | Event::DocType(_) => return Err(invalid("Office 部件清单不完整")),
+            Event::End(_) => return Err(invalid(crate::i18n::tr("Office 部件清单结束标签无效"))),
+            Event::Eof | Event::DocType(_) => {
+                return Err(invalid(crate::i18n::tr("Office 部件清单不完整")));
+            }
             _ => {}
         }
     }
@@ -511,7 +515,10 @@ impl WordDocument {
                 .part_targets_from(owner, archive, &ids)
                 .map_err(|err| {
                     if i == 1 {
-                        invalid(format!("无法读取批注图片关系：{err}"))
+                        invalid(crate::ui_format!(
+                            "无法读取批注图片关系：{err}",
+                            "Could not read comment image relationship: {err}"
+                        ))
                     } else {
                         err
                     }

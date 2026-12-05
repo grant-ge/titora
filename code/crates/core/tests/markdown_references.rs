@@ -1,9 +1,9 @@
-use docone_core::{
+use std::{collections::HashMap, fs, io};
+use tempfile::tempdir;
+use titora_core::{
     Document, WorkspaceFile,
     batch::{self, BatchRevision, Collision, Progress, Request, Route},
 };
-use std::{collections::HashMap, fs, io};
-use tempfile::tempdir;
 
 #[test]
 fn locations_refer_to_the_editor_revision_and_the_link_occurrence() {

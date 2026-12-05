@@ -57,7 +57,7 @@ impl OfficeReturnCheck {
         let WorkspaceFile::Excel(book) = &mut s.tabs[i].doc else {
             return Err(io::Error::other("未打开 Excel 改价副本"));
         };
-        if book.path() != self.quote || book.cell(0, "C2")? != docone_core::CellValue::Number(100.)
+        if book.path() != self.quote || book.cell(0, "C2")? != titora_core::CellValue::Number(100.)
         {
             return Err(io::Error::other("Excel 改价副本的单价有误"));
         }

@@ -22,7 +22,7 @@ fn cairo_print(prefix: &Path, windows: bool) {
         cc.flag("/std:c11");
     }
     cc.file("src/native/cairo_print.c")
-        .compile("docone_cairo_print");
+        .compile("titora_cairo_print");
     println!(
         "cargo:rustc-link-search=native={}",
         prefix.join("lib").display()
@@ -60,7 +60,7 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         let file = "src/native/file_location.c";
         println!("cargo:rerun-if-changed={file}");
-        cc::Build::new().file(file).compile("docone_file_location");
+        cc::Build::new().file(file).compile("titora_file_location");
     }
     // The macOS SDK exports the parser and its GFM extensions in one library.
     match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
@@ -100,7 +100,7 @@ fn main() {
             .file(assembly)
             .file("src/native/trash.m")
             .flag("-fobjc-arc")
-            .compile("docone_pdf");
+            .compile("titora_pdf");
         for framework in [
             "Foundation",
             "CoreText",

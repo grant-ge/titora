@@ -1,7 +1,3 @@
-use docone_core::{
-    Document, WorkspaceFile,
-    batch::{self, BatchRevision, Collision, Entry, Inventory, Progress, Request, Route},
-};
 use std::{
     cell::Cell,
     collections::HashMap,
@@ -9,6 +5,10 @@ use std::{
     path::{Path, PathBuf},
 };
 use tempfile::tempdir;
+use titora_core::{
+    Document, WorkspaceFile,
+    batch::{self, BatchRevision, Collision, Entry, Inventory, Progress, Request, Route},
+};
 const MD: &str = include_str!("fixtures/markdown-quote.md");
 const PNG: &[u8] = include_bytes!("fixtures/registration.png");
 const XLSX: &[u8] = include_bytes!("fixtures/quote.xlsx");
@@ -201,7 +201,7 @@ fn open_editor_and_sheet_revisions_survive_later_edits_and_external_replacement(
             .contains("内部修订合同")
     );
     assert_eq!(
-        docone_core::WordDocument::open(&out.join("报价.docx"))
+        titora_core::WordDocument::open(&out.join("报价.docx"))
             .unwrap()
             .text(0),
         Some("未保存的新报价")
@@ -892,7 +892,7 @@ fn clipped_sheets_keep_per_file_wrap_decisions_and_pending_edits() -> io::Result
                 panic!("{state:?}")
             };
             assert_eq!(note.contains("被裁切"), stem == "file-layout");
-            page_counts.push(docone_core::PdfDocument::open(&output)?.page_count());
+            page_counts.push(titora_core::PdfDocument::open(&output)?.page_count());
         }
         assert_eq!(fs::read(source)?, original);
     }

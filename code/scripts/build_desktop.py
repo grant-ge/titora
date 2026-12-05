@@ -1,4 +1,4 @@
-"""Build and exercise DocOne engineering installers on their native host."""
+"""Build and exercise Titora engineering installers on their native host."""
 import argparse
 import hashlib
 import json
@@ -34,7 +34,7 @@ ASSETS = ROOT / "packaging" / "assets"
 MAC = "aarch64-apple-darwin"
 WIN = "x86_64-pc-windows-msvc"
 BUNDLE = "local.docone.desktop"
-MAC_INSTALLED_APP = Path("/Applications/DocOne.app")
+MAC_APPLICATIONS = Path("/Applications")
 MSIX_NS = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}"
 WindowsIdentity = office_acceptance.WindowsIdentity
 ENGINEERING_IDENTITY = office_acceptance.ENGINEERING_IDENTITY
@@ -86,43 +86,109 @@ def verify_arm(exe):
         raise ValueError("安装包必须包含 arm64 原生程序")
 
 
-MAC_DOCUMENTS = {
+LEGACY_MAC_EDITORS = {
     "Markdown": "net.daringfireball.markdown",
     "Word": "org.openxmlformats.wordprocessingml.document",
     "Excel": "org.openxmlformats.spreadsheetml.sheet",
     "PDF": "com.adobe.pdf",
 }
 
+MAC_EDITORS = {**LEGACY_MAC_EDITORS, "Plain Text": "public.plain-text"}
+MAC_VIEWERS = {
+    "JSON": "public.json",
+    "JSON Lines": BUNDLE + ".json-lines",
+    "NDJSON": "public.ndjson",
+    "YAML": "public.yaml",
+    "TOML": "public.toml",
+    "CSV": "public.comma-separated-values-text",
+    "TSV": "public.tab-separated-values-text",
+    "Log": "com.apple.log",
+    "XML": "public.xml",
+}
+
+
+WEB_MAC_VIEWERS = {"HTML": "public.html", "CSS": "public.css"}
+
+
+def mac_document_types():
+    return [
+        dict(CFBundleTypeName=name, CFBundleTypeRole=role, LSHandlerRank="Alternate",
+             LSItemContentTypes=[uti])
+        for role, documents in (("Editor", MAC_EDITORS), ("Viewer", {**MAC_VIEWERS, **WEB_MAC_VIEWERS}))
+        for name, uti in documents.items()
+    ]
+
+
+def mac_imported_types():
+    declarations = []
+    for name, uti, extensions in (
+        ("Markdown", MAC_EDITORS["Markdown"], ["md", "markdown", "mdown"]),
+        ("JSON Lines", MAC_VIEWERS["JSON Lines"], ["jsonl"]),
+        ("NDJSON", MAC_VIEWERS["NDJSON"], ["ndjson"]),
+        ("YAML", MAC_VIEWERS["YAML"], ["yaml", "yml"]),
+        ("TOML", MAC_VIEWERS["TOML"], ["toml"]),
+    ):
+        tags = {"public.filename-extension": extensions}
+        if name == "Markdown":
+            tags["public.mime-type"] = "text/markdown"
+        parent = "public.plain-text" if name == "Markdown" else "public.text"
+        declarations.append(dict(UTTypeIdentifier=uti, UTTypeConformsTo=[parent],
+                                 UTTypeDescription=name, UTTypeTagSpecification=tags))
+    return declarations
+
+
+def association_version(version):
+    return tuple(map(int, version_parts(version).split(".")))
+
+
+def check_mac_file_types(info, version):
+    actual = sorted((uti, item.get("CFBundleTypeRole", ""), item.get("LSHandlerRank", ""))
+                    for item in info.get("CFBundleDocumentTypes", []) for uti in item.get("LSItemContentTypes", []))
+    legacy = [(uti, "Editor", "Alternate") for uti in LEGACY_MAC_EDITORS.values()]
+    if association_version(version) < (0, 1, 135) and actual == sorted(legacy):
+        return
+    expected = [(uti, "Editor", "Alternate") for uti in MAC_EDITORS.values()]
+    expected.extend((uti, "Viewer", "Alternate") for uti in MAC_VIEWERS.values())
+    if association_version(version) >= (0, 1, 136) or actual != sorted(expected):
+        expected.extend((uti, "Viewer", "Alternate") for uti in WEB_MAC_VIEWERS.values())
+    if actual != sorted(expected):
+        raise ValueError("Finder 文档类型、角色或优先级声明不匹配")
+    imported = info.get("UTImportedTypeDeclarations", [])
+    if info.get("UTExportedTypeDeclarations") or any(item not in imported for item in mac_imported_types()):
+        raise ValueError("Finder 文档类型导入声明不匹配")
+
 
 def has_rust_notices(version):
     return tuple(map(int, version_parts(version).split("."))) >= (0, 1, 3)
 
 
+def mac_app_name(version):
+    return "Titora.app" if tuple(map(int, version_parts(version).split("."))) >= (0, 1, 132) else "DocOne.app"
+
+
+def mac_executable_name(app):
+    return "Titora" if app.name == "Titora.app" else "docone"
+
+
 def pack_mac(exe, version, work, package):
     verify_arm(exe)
-    app = work / "payload" / "DocOne.app"
+    app = work / "payload" / mac_app_name(version)
     contents = app / "Contents"
     (contents / "MacOS").mkdir(parents=True)
     (contents / "Resources").mkdir()
-    shutil.copy2(exe, contents / "MacOS" / "docone")
-    shutil.copyfile(ASSETS / "DocOne.icns", contents / "Resources" / "DocOne.icns")
+    shutil.copy2(exe, contents / "MacOS" / mac_executable_name(app))
+    shutil.copyfile(ASSETS / "Titora.icns", contents / "Resources" / "Titora.icns")
     if has_rust_notices(version):
         rust_notices.stage(contents / "Resources", MAC, version)
         notice_page.apply(contents / "Resources", MAC, version)
-    info = dict(CFBundleExecutable="docone", CFBundleName="titora", CFBundleDisplayName="titora",
+    info = dict(CFBundleExecutable=mac_executable_name(app), CFBundleName="Titora", CFBundleDisplayName="Titora",
                 CFBundleIdentifier=BUNDLE, CFBundlePackageType="APPL", CFBundleVersion=version,
-                CFBundleShortVersionString=version, CFBundleIconFile="DocOne.icns",
+                CFBundleShortVersionString=version, CFBundleIconFile="Titora.icns",
                 NSHighResolutionCapable=True)
-    info["CFBundleDocumentTypes"] = [
-        dict(CFBundleTypeName=name, CFBundleTypeRole="Editor", LSHandlerRank="Alternate",
-             LSItemContentTypes=[uti]) for name, uti in MAC_DOCUMENTS.items()
-    ]
-    info["UTImportedTypeDeclarations"] = [
-        dict(UTTypeIdentifier=MAC_DOCUMENTS["Markdown"], UTTypeConformsTo=["public.plain-text"],
-             UTTypeDescription="Markdown", UTTypeTagSpecification={
-                 "public.filename-extension": ["md", "markdown", "mdown"],
-                 "public.mime-type": "text/markdown"})
-    ]
+    info["CFBundleLocalizations"] = ["zh_CN", "en"]
+    info["CFBundleDevelopmentRegion"] = "zh_CN"
+    info["CFBundleDocumentTypes"] = mac_document_types()
+    info["UTImportedTypeDeclarations"] = mac_imported_types()
     (contents / "Info.plist").write_bytes(plistlib.dumps(info))
     run("codesign", "--force", "--sign", "-", "--timestamp=none", app)
     build_mac_installer(app, version, work, package)
@@ -146,24 +212,20 @@ def unpack_mac(package, work):
     pkg = ET.parse(expanded / "PackageInfo").getroot()
     if pkg.get("identifier") != BUNDLE + ".pkg" or pkg.get("install-location") != "/Applications":
         raise ValueError("安装位置或包标识不匹配")
-    app = expanded / "Payload" / "DocOne.app"
+    app = expanded / "Payload" / mac_app_name(pkg.get("version", ""))
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
     version = version_parts(info["CFBundleShortVersionString"])
     if (info["CFBundleIdentifier"], info["CFBundleExecutable"], info["CFBundleVersion"],
-        pkg.get("version")) != (BUNDLE, "docone", version, version):
+        pkg.get("version")) != (BUNDLE, mac_executable_name(app), version, version):
         raise ValueError("应用标识、可执行文件或版本不匹配")
     if version != "0.1.0":
-        types = {uti for item in info.get("CFBundleDocumentTypes", [])
-                 if item.get("CFBundleTypeRole") == "Editor" and item.get("LSHandlerRank") == "Alternate"
-                 for uti in item.get("LSItemContentTypes", [])}
-        if types != set(MAC_DOCUMENTS.values()):
-            raise ValueError("Finder 文档编辑器类型声明不完整")
+        check_mac_file_types(info, version)
     run("codesign", "--verify", "--strict", app)
     if has_rust_notices(version):
         rust_notices.verify(contents / "Resources", MAC, version)
         notice_page.apply(contents / "Resources", MAC, version, verify=True)
-    exe = contents / "MacOS" / "docone"
+    exe = contents / "MacOS" / mac_executable_name(app)
     verify_arm(exe)
     return exe, version
 
@@ -204,6 +266,10 @@ def check_windows_target_versions(minimum, tested):
         raise ValueError(f"MSIX 最低 Windows 版本 {minimum} 高于构建并测试所用版本 {tested}")
 
 
+def windows_executable(version):
+    return "Titora.exe" if association_version(version) >= (0, 1, 137) else "docone.exe"
+
+
 def windows_manifest_text(version, os_version, identity=ENGINEERING_IDENTITY, *, minimum_windows_version=None,
                           framework_record=None):
     minimum = os_version if minimum_windows_version is None else minimum_windows_version
@@ -211,11 +277,12 @@ def windows_manifest_text(version, os_version, identity=ENGINEERING_IDENTITY, *,
     template = (ROOT / "packaging" / "AppxManifest.xml").read_text(encoding="utf-8")
     values = {
         "@VERSION@": "1." + version,
+        "@EXECUTABLE@": windows_executable(version),
         "@OS_VERSION@": os_version,
         "@MIN_OS_VERSION@": minimum,
         "@PACKAGE_NAME@": identity.name,
         "@PUBLISHER@": identity.publisher,
-        "@PUBLISHER_DISPLAY_NAME@": "titora Development" if identity == ENGINEERING_IDENTITY else "titora",
+        "@PUBLISHER_DISPLAY_NAME@": "Titora Development" if identity == ENGINEERING_IDENTITY else "Titora",
     }
     dependency = ""
     if framework_record is not None:
@@ -233,7 +300,7 @@ def pack_win(exe, version, work, package, runtime, *, markdown_inputs=None, iden
     payload = work / "payload"
     assets = payload / "Assets"
     assets.mkdir(parents=True)
-    shutil.copy2(exe, payload / "docone.exe")
+    shutil.copy2(exe, payload / windows_executable(version))
     verify_pe(runtime / "pdfium.dll")
     shutil.copy2(runtime / "pdfium.dll", payload / "pdfium.dll")
     shutil.copytree(runtime / pdfium_runtime.NOTICES, payload / pdfium_runtime.NOTICES)
@@ -264,7 +331,7 @@ def windows_host_version():
     return f"10.0.{sys.getwindowsversion().build}.0"
 
 
-def check_windows_file_types(app):
+def check_windows_file_types(app, version):
     namespaces = {"m": MSIX_NS[1:-1], "uap": "http://schemas.microsoft.com/appx/manifest/uap/windows10",
                   "uap3": "http://schemas.microsoft.com/appx/manifest/uap/windows10/3"}
     associations = app.findall("m:Extensions/uap:Extension[@Category='windows.fileTypeAssociation']/"
@@ -272,7 +339,14 @@ def check_windows_file_types(app):
     if len(associations) != 1 or associations[0].get("MultiSelectModel") != "Player":
         raise ValueError("资源管理器的多文件打开声明无效")
     types = [tag.text for tag in associations[0].findall("uap:SupportedFileTypes/uap:FileType", namespaces)]
-    if sorted(types) != sorted([".md", ".markdown", ".mdown", ".docx", ".xlsx", ".pdf"]):
+    legacy = [".md", ".markdown", ".mdown", ".docx", ".xlsx", ".pdf"]
+    if association_version(version) < (0, 1, 135) and sorted(types) == sorted(legacy):
+        return
+    expected = legacy + [".txt", ".json", ".jsonl", ".ndjson", ".yaml", ".yml", ".toml", ".csv", ".tsv", ".log", ".xml"]
+    if association_version(version) < (0, 1, 136) and sorted(types) == sorted(expected):
+        return
+    expected.extend([".html", ".htm", ".css"])
+    if sorted(types) != sorted(expected):
         raise ValueError("资源管理器的文档类型声明不匹配")
 
 
@@ -281,7 +355,7 @@ def windows_manifest(root):
     app = root.find(f"{MSIX_NS}Applications/{MSIX_NS}Application")
     if (identity is None
         or identity.get("ProcessorArchitecture") != "x64" or app is None
-        or app.get("Executable") != "docone.exe" or app.get("Id") != "DocOne" or not identity.get("Version", "").startswith("1.")):
+        or app.get("Id") != "DocOne" or not identity.get("Version", "").startswith("1.")):
         raise ValueError("MSIX 标识、架构、版本或入口不匹配")
     package = WindowsIdentity(identity.get("Name"), identity.get("Publisher"))
     if package != ENGINEERING_IDENTITY and (
@@ -289,9 +363,12 @@ def windows_manifest(root):
         or package.publisher == ENGINEERING_IDENTITY.publisher
     ):
         raise ValueError("MSIX 包名或发布者不匹配")
-    if identity.get("Version") not in ("1.0.1.0", "1.0.1.1"):
-        check_windows_file_types(app)
-    return version_parts(identity.get("Version")[2:]), package
+    version = version_parts(identity.get("Version")[2:])
+    if version not in ("0.1.0", "0.1.1"):
+        check_windows_file_types(app, version)
+    if app.get("Executable") != windows_executable(version):
+        raise ValueError("MSIX 程序入口与版本不符")
+    return version, package
 
 
 def read_windows_archive_manifest(package):
@@ -395,7 +472,7 @@ def unpack_win(package, work):
     if has_rust_notices(version):
         rust_notices.verify(expanded, WIN, version)
         notice_page.apply(expanded, WIN, version, verify=True)
-    exe = expanded / "docone.exe"
+    exe = expanded / windows_executable(version)
     verify_pe(exe)
     return exe, version
 
@@ -439,7 +516,7 @@ def open_files_check(app, directory, cwd, env, *, finder, registered=None):
     elif finder:
         command = ["open", "-n", "-W", "-a", app, cold, "--args", "--verify-finder", directory]
     elif app.suffix == ".app":
-        executable = app / "Contents/MacOS/docone"
+        executable = app / "Contents/MacOS" / mac_executable_name(app)
         command = ["open", "-n", "-W", "-a", app, "--args", "--verify-open-files", directory, cold]
     else:
         command = [app, "--verify-open-files", directory, cold]
@@ -562,6 +639,10 @@ def verify(package, target, work, *, grid_clipboard=False, rust_inputs=False):
                 or (saves / "original.pdf").read_bytes() != source.read_bytes()
                 or (saves / "closed.pdf").exists()):
                 raise ValueError(f"PDF 后台另存验收失败：{report}")
+        if tuple(map(int, version.split("."))) >= (0, 1, 135):
+            source = work / "纯文本与只读原文"
+            run(*command, "--verify-composition", source, "txt", cwd=cwd, env=env, timeout=60)
+            verify_text_views(source)
         for phase in ("edit", "reopen"):
             run(*command, "--verify-preferences", settings, phase, cwd=cwd, env=env, timeout=60)
             verify_preferences(settings, phase)
@@ -1086,7 +1167,7 @@ def verify_upgrade(previous, candidate, target, work):
     office_writer = launch(after) if first_n == (0, 1, 60) else launch(writer)
     replay = work / "恢复复验" if last_n >= (0, 1, 122) else None
     run_recovery(launch(writer), launch(after), office, files, work, env, office_writer=office_writer, replay=replay)
-    print(f"DocOne {first} → {last} 会话与草稿恢复通过")
+    print(f"Titora {first} → {last} 会话与草稿恢复通过")
 
 
 def verify_print_preview(directory):
@@ -3040,6 +3121,14 @@ def verify_grid_outputs(directory):
                 raise ValueError(f"{stage} 后 {addr} 的数值、类型或公式不符")
 
 
+def verify_text_views(directory):
+    result = (directory / "composition.txt").read_text(encoding="utf-8")
+    if result != "OK\n":
+        raise ValueError(f"TXT 和只读原文的窗口验收失败：{result.strip()}")
+    if (directory / "source.jsonl").read_bytes() != b"# **literal**":
+        raise ValueError("只读原文的内容已改变")
+
+
 def verify_composition(directory):
     report = (directory / "composition.txt").read_text(encoding="utf-8")
     if report != "OK\n":
@@ -3376,7 +3465,8 @@ def verify_preferences(directory, phase):
 
 def verify_outputs(directory, version):
     report = (directory / "result.txt").read_text(encoding="utf-8")
-    if report != f"DocOne {version} OK\n":
+    brand = "Titora" if association_version(version) >= (0, 1, 137) else "DocOne"
+    if report != f"{brand} {version} OK\n":
         raise ValueError(f"原生启动验收失败 {report!r}")
     if (directory / "客户 合同.md").read_bytes() != "# 构建验收\n\n数量 43\n".encode():
         raise ValueError("磁盘上的编辑结果与预期不符")
@@ -3464,7 +3554,7 @@ def sign_mac_candidate(candidate, output, app_identity, installer_identity):
         exe, version = unpack_mac(candidate, work)
         candidate_app = exe.parents[2]
         mac_payload_hashes(candidate_app)
-        app = work / "payload" / "DocOne.app"
+        app = work / "payload" / mac_app_name(version)
         app.parent.mkdir()
         candidate_app.rename(app)
         run("/usr/bin/codesign", "--force", "--sign", app_identity, "--options", "runtime",
@@ -3509,15 +3599,15 @@ def verify_mac_receipt(receipt, version):
         raise ValueError("系统收据的包标识、卷、安装位置或版本与候选包不一致")
 
 
-def verify_mac_payload_listing(expected, listing):
+def verify_mac_payload_listing(expected, listing, app_name):
     registered = [Path(line).as_posix() for line in listing.splitlines()]
-    if len(registered) != len(expected) or set(registered) != {"DocOne.app/" + name for name in expected}:
+    if len(registered) != len(expected) or set(registered) != {app_name + "/" + name for name in expected}:
         raise ValueError("PKG 或系统收据的文件清单与候选包不一致")
 
 
 def compare_mac_install(expected_app, installed, receipt_files):
     expected = mac_payload_hashes(expected_app)
-    verify_mac_payload_listing(expected, receipt_files)
+    verify_mac_payload_listing(expected, receipt_files, installed.name)
     actual = mac_payload_hashes(installed)
     for name in sorted(expected.keys() | actual.keys()):
         if expected.get(name) != actual.get(name):
@@ -3552,21 +3642,22 @@ def prepare_mac_first_install(archive, output):
         exe, version = unpack_mac(archive, work)
         files = mac_payload_hashes(exe.parents[2])
         listing = run("/usr/bin/lsbom", "-f", "-s", work / "expanded/Bom", capture=True)
-        verify_mac_payload_listing(files, listing)
+        verify_mac_payload_listing(files, listing, exe.parents[2].name)
     recorded_at = int(time.time())
     receipts = run("/usr/sbin/pkgutil", "--volume", "/", "--pkgs", capture=True)
     if BUNDLE + ".pkg" in receipts.splitlines():
-        raise ValueError("系统已有 DocOne 安装收据，无法记录首次安装基线")
+        raise ValueError("系统已有 Titora 安装收据，无法记录首次安装基线")
+    installed = MAC_APPLICATIONS / mac_app_name(version)
     try:
-        MAC_INSTALLED_APP.lstat()
+        installed.lstat()
     except FileNotFoundError:
         pass
     else:
-        raise ValueError("安装位置已有 DocOne.app，无法记录首次安装基线")
+        raise ValueError(f"安装位置已有 {installed.name}，无法记录首次安装基线")
     report = {
         "kind": "docone-mac-before-install", "package": str(archive), "sha256": sha256,
         "version": version, "macOS": platform.mac_ver()[0], "architecture": platform.machine(),
-        "packageId": BUNDLE + ".pkg", "installedApp": str(MAC_INSTALLED_APP),
+        "packageId": BUNDLE + ".pkg", "installedApp": str(MAC_APPLICATIONS / mac_app_name(version)),
         "receiptAbsent": True, "appAbsent": True, "payloadFiles": len(files),
         "applicationsVolumeSha256": mac_applications_volume_sha256(), "recordedAtUnix": recorded_at,
     }
@@ -3584,7 +3675,7 @@ def verify_mac_first_install(baseline, version, sha256, receipt):
     if (not isinstance(prior, dict) or prior.get("kind") != "docone-mac-before-install"
             or prior.get("receiptAbsent") is not True
             or prior.get("appAbsent") is not True or prior.get("packageId") != BUNDLE + ".pkg"
-            or prior.get("installedApp") != str(MAC_INSTALLED_APP)):
+            or prior.get("installedApp") != str(MAC_APPLICATIONS / mac_app_name(version))):
         raise ValueError("需要首次安装前生成的基线记录")
     if (prior.get("version"), prior.get("sha256")) != (version, sha256):
         raise ValueError("安装前的版本或候选包 SHA-256 与当前 PKG 不一致")
@@ -3652,16 +3743,16 @@ def verify_installed_mac(archive, directory, prepare_upgrade, upgrade_from, *, f
         raise ValueError("此验收需要 Apple Silicon Mac 图形会话")
     if upgrade_from is not None and directory.resolve().is_relative_to(upgrade_from.resolve()):
         raise ValueError("复验结果目录须位于旧版验收资料之外")
-    installed = MAC_INSTALLED_APP
     package_id = BUNDLE + ".pkg"
     directory.mkdir(parents=True, exist_ok=False)
     report = {"status": "failed", "package": str(archive), "sha256": office_acceptance.digest(archive),
-              "macOS": platform.mac_ver()[0], "architecture": platform.machine(), "installedApp": str(installed)}
+              "macOS": platform.mac_ver()[0], "architecture": platform.machine()}
     try:
         with tempfile.TemporaryDirectory() as tmp:
             report["stage"] = "candidate"
             exe, version = unpack_mac(archive, Path(tmp))
-            report["version"] = version
+            installed = MAC_APPLICATIONS / mac_app_name(version)
+            report.update(version=version, installedApp=str(installed))
             report["stage"] = "system receipt"
             receipt = read_mac_receipt()
             report["receipt"] = receipt
@@ -3673,7 +3764,7 @@ def verify_installed_mac(archive, directory, prepare_upgrade, upgrade_from, *, f
             report["stage"] = "installed files and signature"
             report["files"] = compare_mac_install(exe.parents[2], installed, files)
             run("/usr/bin/codesign", "--verify", "--strict", installed)
-            installed_exe = installed / "Contents/MacOS/docone"
+            installed_exe = installed / "Contents/MacOS" / mac_executable_name(installed)
             verify_arm(installed_exe)
         report["stage"] = "Finder and document delivery"
         documents = directory / "客户 文档"
@@ -3763,7 +3854,7 @@ def verify_installed_mac(archive, directory, prepare_upgrade, upgrade_from, *, f
         if office_acceptance.digest(archive) != report["sha256"]:
             raise ValueError("验收期间候选 PKG 发生变化")
         if fresh_from is not None and read_mac_receipt() != receipt:
-            raise ValueError("验收期间 DocOne 系统收据发生变化")
+            raise ValueError("验收期间 Titora 系统收据发生变化")
         report.update(status="passed", stage="complete")
     except Exception as error:
         report["error"] = str(error)
@@ -3775,9 +3866,9 @@ def verify_installed_mac(archive, directory, prepare_upgrade, upgrade_from, *, f
 
 def registered_launch(shell, env, registration, mode, *arguments):
     launch_env = dict(env, DOCONE_TEST_APP_ID=registration["family"] + "!DocOne",
-                      DOCONE_TEST_EXE=str(Path(registration["location"]) / "docone.exe"),
+                      DOCONE_TEST_EXE=str(Path(registration["location"]) / windows_executable(registration["version"].removeprefix("1."))),
                       DOCONE_TEST_ARGUMENTS=subprocess.list2cmdline([mode, *map(str, arguments)]))
-    return [*shell, "-File", ROOT / "scripts/start_installed_docone.ps1"], launch_env
+    return [*shell, "-File", ROOT / "scripts/start_installed_titora.ps1"], launch_env
 
 
 def registered_vclibs(shell, env, record):
@@ -3879,7 +3970,7 @@ def verify_windows_upgrade(previous, candidate, directory, *, prepare_only=False
             packages[role]["vclibs"] = framework
     first, last = (tuple(map(int, p["version"].split("."))) for p in packages.values())
     if not (0, 1, 22) <= first < last:
-        raise ValueError("升级需要两个递增的 DocOne 版本，旧版至少为 0.1.22")
+        raise ValueError("升级需要两个递增的 Titora 版本，旧版至少为 0.1.22")
     can_replay = last >= (0, 1, 122)
     if (prepare_only or resume_from is not None) and not can_replay:
         raise ValueError("分步升级验收要求新版支持至少 0.1.122 的草稿复验")
@@ -3913,7 +4004,7 @@ def verify_windows_upgrade(previous, candidate, directory, *, prepare_only=False
             install_msix(shell, env, archive)
         current = office_acceptance.registration(shell, env, identity)
         if not current:
-            raise ValueError("安装后没有找到 DocOne 的注册记录")
+            raise ValueError("安装后没有找到 Titora 的注册记录")
         item["registration"] = current
         item["runtimeHashes"] = office_acceptance.installed_payload(archive, current, "1." + item["version"], identity)
         item["payload"] = office_acceptance.verify_installed_blocks(archive, current["location"])
@@ -3954,7 +4045,7 @@ def verify_windows_upgrade(previous, candidate, directory, *, prepare_only=False
                 raise ValueError("测试用户已有更高版本，无法在此状态验证指定旧版的升级")
             writer = deployment("writer", previous, not initial or initial["version"] != writer_version)
             report["stage"] = "old application writes drafts"
-            exe = Path(writer["location"]) / "docone.exe"
+            exe = Path(writer["location"]) / windows_executable(first_version)
             pid = open_files_check(exe, files, directory, env, finder=False,
                                    registered=lambda *args: registered_launch(shell, env, writer, *args))
             report["activations"].append({"package": writer["fullName"], "mode": "--verify-open-files", "pid": pid})
@@ -4066,7 +4157,7 @@ def verify_installed_office(archive, directory, install):
             rust_notices.verify(location, WIN, version)
             notice_page.apply(location, WIN, version, verify=True)
             report["markdownComponent"] = cmark_notices.verify(location)
-        report["stage"] = "DocOne delivery"
+        report["stage"] = "Titora delivery"
         quote, clauses, table = directory / "报价", directory / "条款", directory / "明细"
         report["appId"] = current["family"] + "!DocOne"
         report["activations"] = {}
@@ -4080,7 +4171,7 @@ def verify_installed_office(archive, directory, install):
         verify_created_filter_area(quote)
         verify_inserted_clause(clauses)
         if (table / "row.txt").read_text(encoding="utf-8") != "OK\n":
-            raise ValueError("DocOne 明细表写入失败")
+            raise ValueError("Titora 明细表写入失败")
         verify_word_row_files(table)
         sources = [quote / "金额达标.xlsx", clauses / "新增.docx", table / "插行.docx"]
         mean_args = []
@@ -4214,11 +4305,11 @@ def verify_installed_office(archive, directory, install):
         office_files = {p.name: office_acceptance.digest(p) for p in (repriced, revised)}
         report["officeCopies"] = office_files
         if tuple(map(int, version.split("."))) >= (0, 1, 87):
-            report["stage"] = "DocOne reopen of Office copies"
+            report["stage"] = "Titora reopen of Office copies"
             copies = directory / "返回复核"
             activate("--verify-office-return", copies, repriced, revised)
             if (copies / "return.txt").read_text(encoding="utf-8") != "OK\n":
-                raise ValueError("DocOne 未完成回传报价和合同的编辑另存")
+                raise ValueError("Titora 未完成回传报价和合同的编辑另存")
             final = [copies / "报价复核.xlsx", copies / "合同复核.docx"]
             report["returnedDeliveries"] = {p.name: office_acceptance.digest(p) for p in final}
             report["stage"] = "Microsoft Office final readback"
@@ -4232,9 +4323,9 @@ def verify_installed_office(archive, directory, install):
         if office_files != {p.name: office_acceptance.digest(p) for p in (repriced, revised)}:
             raise ValueError("Office 改动副本在复核期间被改写")
         if report["deliveries"] != {str(p.relative_to(directory)): office_acceptance.digest(p) for p in sources}:
-            raise ValueError("Office 重开后 DocOne 原交付件发生变化")
+            raise ValueError("Office 重开后 Titora 原交付件发生变化")
         if office_acceptance.registration(shell, env, identity) != current:
-            raise ValueError("验收期间 Windows 注册的 DocOne 包发生变化")
+            raise ValueError("验收期间 Windows 注册的 Titora 包发生变化")
         if office_acceptance.verify_installed_blocks(archive, current["location"]) != report["installedPayload"]:
             raise ValueError("验收期间安装目录发生变化")
         if office_acceptance.digest(archive) != report["sha256"]:
@@ -4363,7 +4454,7 @@ def main():
         return
     if args.command == "verify-office":
         verify_installed_office(args.installer.resolve(strict=True), args.output.resolve(), args.install)
-        print(f"已安装的 DocOne 与 Microsoft Office 交付验收通过 · {args.output / 'office-result.json'}")
+        print(f"已安装的 Titora 与 Microsoft Office 交付验收通过 · {args.output / 'office-result.json'}")
         return
     if args.command == "verify-upgrade":
         with tempfile.TemporaryDirectory() as tmp:
@@ -4404,7 +4495,7 @@ def build_package(target, flags, output, runtime, *, windows_signing=None, minim
             os.environ["GPUI_FXC_PATH"] = sdk_tool("fxc.exe")
     metadata = json.loads(run("cargo", "metadata", "--locked", *flags, "--no-deps",
                               "--format-version", "1", capture=True, encoding="utf-8"))
-    version = version_parts(next(p["version"] for p in metadata["packages"] if p["name"] == "docone"))
+    version = version_parts(next(p["version"] for p in metadata["packages"] if p["name"] == "titora"))
     ext = "pkg" if target == MAC else "msix"
     suffix = "-release" if windows_signing else ""
     result = output / f"titora-{version}-{target}{suffix}.{ext}"
@@ -4415,25 +4506,25 @@ def build_package(target, flags, output, runtime, *, windows_signing=None, minim
         test.append("--release")
     run(*test, "--workspace")
     if target == WIN:
-        run(*test, "-p", "docone-core",
+        run(*test, "-p", "titora-core",
             "--test", "tree_actions", "windows_recycle_and_restore", "--", "--ignored", "--exact")
-        run(*test, "-p", "docone-core",
+        run(*test, "-p", "titora-core",
             "--test", "pdf_reading", "check_pdf_pixels", "--", "--ignored", "--exact")
         for case in ("extended_bidi_flags_keep_their_sequence_in_pdfium",
                      "page_local_flags_keep_occurrence_counts_and_positions"):
-            run(*test, "-p", "docone-core",
+            run(*test, "-p", "titora-core",
                 "--lib", f"pdfium_text::tests::{case}", "--", "--ignored", "--exact")
-    build_args = ["cargo", "build", "--release", "--locked", *flags, "-p", "docone", "--target", target]
+    build_args = ["cargo", "build", "--release", "--locked", *flags, "-p", "titora", "--target", target]
     markdown_inputs = None
     if target == WIN:
         messages = run(*build_args, "--message-format=json-render-diagnostics", capture=True, encoding="utf-8")
-        core = next(p for p in metadata["packages"] if p["name"] == "docone-core")
+        core = next(p for p in metadata["packages"] if p["name"] == "titora-core")
         markdown_inputs = cmark_notices.link_inputs(
             messages, core["id"], expected_prefix=vcpkg_root / "installed" / cmark_notices.TRIPLET,
         )
     else:
         run(*build_args)
-    exe = Path(metadata["target_directory"]) / target / "release" / ("docone" if target == MAC else "docone.exe")
+    exe = Path(metadata["target_directory"]) / target / "release" / ("titora" if target == MAC else "titora.exe")
     output.mkdir(parents=True, exist_ok=True)
     vclibs = None
     with tempfile.TemporaryDirectory(dir=output) as tmp:

@@ -1,15 +1,18 @@
 use super::*;
-use docone_core::TreeTarget;
+use titora_core::TreeTarget;
 
-const TRASH_NAME: &str = if cfg!(windows) {
-    "回收站"
-} else {
-    "废纸篓"
-};
+fn trash_name() -> &'static str {
+    if cfg!(windows) {
+        crate::tr("回收站")
+    } else {
+        crate::tr("废纸篓")
+    }
+}
 
 #[derive(Clone, Copy, PartialEq)]
 enum Command {
     Markdown,
+    Text,
     Word,
     Excel,
     Folder,
@@ -24,6 +27,7 @@ impl Command {
     fn extension(self) -> Option<&'static str> {
         match self {
             Self::Markdown => Some("md"),
+            Self::Text => Some("txt"),
             Self::Word => Some("docx"),
             Self::Excel => Some("xlsx"),
             _ => None,
@@ -31,18 +35,25 @@ impl Command {
     }
     fn label(self) -> &'static str {
         match self {
-            Self::Markdown => "新建 Markdown 文档…",
-            Self::Excel => "新建 Excel 工作簿…",
-            Self::Word => "新建 Word 文档…",
-            Self::Folder => "新建文件夹…",
-            Self::Rename => "重命名…",
-            Self::Move => "移动到文件夹…",
-            Self::Reveal if cfg!(target_os = "macos") => "在 Finder 中显示",
-            Self::Reveal => "在文件资源管理器中显示",
-            Self::OpenExternally => "用系统默认应用打开",
-            Self::Batch => "批量转换…",
-            Self::Trash if cfg!(windows) => "移入回收站…",
-            Self::Trash => "移入废纸篓…",
+            Self::Text => {
+                if titora_core::i18n::english() {
+                    "New TXT file…"
+                } else {
+                    "新建 TXT 文件…"
+                }
+            }
+            Self::Markdown => crate::tr("新建 Markdown 文档…"),
+            Self::Excel => crate::tr("新建 Excel 工作簿…"),
+            Self::Word => crate::tr("新建 Word 文档…"),
+            Self::Folder => crate::tr("新建文件夹…"),
+            Self::Rename => crate::tr("重命名…"),
+            Self::Move => crate::tr("移动到文件夹…"),
+            Self::Reveal if cfg!(target_os = "macos") => crate::tr("在 Finder 中显示"),
+            Self::Reveal => crate::tr("在文件资源管理器中显示"),
+            Self::OpenExternally => crate::tr("用系统默认应用打开"),
+            Self::Batch => crate::tr("批量转换…"),
+            Self::Trash if cfg!(windows) => crate::tr("移入回收站…"),
+            Self::Trash => crate::tr("移入废纸篓…"),
         }
     }
 }
@@ -65,7 +76,7 @@ impl Menu {
     }
     fn commands(&self) -> Vec<Command> {
         use Command::*;
-        let mut items = vec![Markdown, Word, Excel];
+        let mut items = vec![Markdown, Word, Excel, Text];
         let Some(target) = &self.target else {
             return items;
         };
@@ -84,7 +95,7 @@ impl Menu {
     }
 }
 #[cfg(windows)]
-pub(super) use docone_core::reveal_in_explorer as reveal;
+pub(super) use titora_core::reveal_in_explorer as reveal;
 #[cfg(not(windows))]
 pub(super) fn reveal(path: &Path) -> io::Result<()> {
     #[cfg(target_os = "macos")]
@@ -112,7 +123,7 @@ impl Workspace {
         let mut dialog = FileDialog::new()
             .set_title(cmd.label().trim_end_matches('…'))
             .add_filter(ext.to_ascii_uppercase(), &[ext])
-            .set_file_name(format!("未命名.{ext}"));
+            .set_file_name(ui_format!("未命名.{ext}", "Untitled.{ext}"));
         if let Some(tree) = &self.tree {
             dialog = dialog.set_directory(&tree.root);
         }
@@ -128,11 +139,14 @@ impl Workspace {
             let result = if path
                 .extension()
                 .is_some_and(|e| e.eq_ignore_ascii_case(ext))
-                || (cmd == Command::Markdown && docone_core::is_markdown(&path))
+                || (cmd == Command::Markdown && titora_core::is_markdown(&path))
             {
                 WorkspaceFile::create(&path)
             } else {
-                Err(io::Error::other(format!("请使用 .{ext} 扩展名")))
+                Err(io::Error::other(ui_format!(
+                    "请使用 .{ext} 扩展名",
+                    "Use the .{ext} extension"
+                )))
             };
             match result {
                 Ok(()) => {
@@ -187,17 +201,18 @@ impl Workspace {
             return;
         }
         match cmd {
-            Command::Markdown
+            Command::Text
+            | Command::Markdown
             | Command::Word
             | Command::Excel
             | Command::Folder
             | Command::Rename => {
                 let initial = if let Some(ext) = cmd.extension() {
-                    format!("未命名.{ext}")
+                    ui_format!("未命名.{ext}", "Untitled.{ext}")
                 } else if cmd == Command::Rename {
                     name(target.path())
                 } else {
-                    "新文件夹".into()
+                    crate::tr("新文件夹").into()
                 };
                 let input = c.new(|c| InputState::new(w, c).default_value(initial));
                 input.focus_handle(c).focus(w);
@@ -212,7 +227,7 @@ impl Workspace {
             Command::Move => {
                 let target = target.clone();
                 let response = FileDialog::new()
-                    .set_title("移动到工作区文件夹")
+                    .set_title(crate::tr("移动到工作区文件夹"))
                     .set_directory(target.container())
                     .pick_folder();
                 dialogs::run_in(w, c, response, move |s, destination, w, c| {
@@ -224,7 +239,7 @@ impl Workspace {
                     match target.move_into(destination.path()) {
                         Ok(new) => s.tree_changed(Some(&old), Some(&new), false, c),
                         Err(e) => {
-                            s.status = format!("无法移动：{e}");
+                            s.status = ui_format!("无法移动：{e}", "Could not move: {e}");
                             c.notify();
                         }
                     }
@@ -232,11 +247,16 @@ impl Workspace {
             }
             Command::OpenExternally => match target.open_with_default_app() {
                 Ok(()) => self.close_tree_menu(w, c),
-                Err(e) => menu.error = format!("无法用默认应用打开：{e}"),
+                Err(e) => {
+                    menu.error = ui_format!(
+                        "无法用默认应用打开：{e}",
+                        "Could not open using the default app: {e}"
+                    )
+                }
             },
             Command::Reveal => match reveal(target.path()) {
                 Ok(()) => self.close_tree_menu(w, c),
-                Err(e) => menu.error = format!("无法定位：{e}"),
+                Err(e) => menu.error = ui_format!("无法定位：{e}", "Could not locate file: {e}"),
             },
             Command::Batch => {
                 let path = target.path().to_owned();
@@ -250,17 +270,21 @@ impl Workspace {
                     .iter()
                     .filter(|t| t.dirty && t.doc.path().starts_with(&path))
                     .count();
-                let mut body = format!("将以下条目移入系统{TRASH_NAME}？\n{}", path.display());
+                let trash = trash_name();
+                let mut body = ui_format!(
+                    "将以下条目移入系统{trash}？\n{}",
+                    "Move the following item to the {trash}?\n{}",
+                    path.display()
+                );
                 if dirty > 0 {
-                    body.push_str(&format!(
-                        "\n{dirty} 个打开的文档有未保存的修改，可在标签中另存。"
+                    body.push_str(&ui_format!("\n{dirty} 个打开的文档有未保存的修改，可在标签中另存。", "\n{dirty} open documents have unsaved edits. You can save copies from their tabs."
                     ));
                 }
                 let target = target.clone();
                 let response = self
                     .message_dialog
                     .clone()
-                    .set_title(format!("移入{TRASH_NAME}"))
+                    .set_title(ui_format!("移入{trash}", "Move to {trash}"))
                     .set_description(body)
                     .set_buttons(MessageButtons::OkCancel)
                     .show();
@@ -269,7 +293,10 @@ impl Workspace {
                         Ok(true) => s.tree_changed(Some(&path), None, false, c),
                         Ok(false) => s.close_tree_menu(w, c),
                         Err(e) => {
-                            s.status = format!("无法移入{TRASH_NAME}：{e}");
+                            s.status = ui_format!(
+                                "无法移入{trash}：{e}",
+                                "Could not move to {trash}: {e}"
+                            );
                             c.notify();
                         }
                     }
@@ -296,6 +323,9 @@ impl Workspace {
             Command::Markdown => target
                 .create_markdown(value.as_ref())
                 .map(|d| d.path().to_owned()),
+            Command::Text => target
+                .create_plain_text(value.as_ref())
+                .map(|d| d.path().to_owned()),
             Command::Excel => target.create_workbook(value.as_ref()),
             Command::Word => target.create_word(value.as_ref()),
             Command::Folder => target.create_directory(value.as_ref()),
@@ -310,7 +340,10 @@ impl Workspace {
                     cmd != Command::Rename,
                     c,
                 );
-                if matches!(cmd, Command::Markdown | Command::Word | Command::Excel) {
+                if matches!(
+                    cmd,
+                    Command::Text | Command::Markdown | Command::Word | Command::Excel
+                ) {
                     self.open(new, w, c);
                 } else {
                     self.focus.focus(w);
@@ -328,9 +361,10 @@ impl Workspace {
         c: &mut Context<Self>,
     ) {
         self.tree_menu = None;
+        let trash = trash_name();
         self.status = new
-            .map(|p| format!("已更新 {}", p.display()))
-            .unwrap_or_else(|| format!("已移入{TRASH_NAME}"));
+            .map(|p| ui_format!("已更新 {}", "Updated {}", p.display()))
+            .unwrap_or_else(|| ui_format!("已移入{trash}", "Moved to {trash}"));
         if let (Some(old), Some(new)) = (old, new) {
             self.follow_tree_move(old, new, c);
         } else if let (Some(old), None) = (old, new) {
@@ -352,7 +386,10 @@ impl Workspace {
                     tree.refresh_directory(parent)
                 };
                 if let Err(e) = refreshed {
-                    self.status = format!("操作已完成，目录刷新失败：{e}");
+                    self.status = ui_format!(
+                        "操作已完成，目录刷新失败：{e}",
+                        "Operation completed, but the folder could not be refreshed: {e}"
+                    );
                 }
             }
         }
@@ -400,7 +437,7 @@ impl Workspace {
                         menu.target
                             .as_ref()
                             .map(|t| name(t.path()))
-                            .unwrap_or_else(|| "新建文档".into()),
+                            .unwrap_or_else(|| crate::tr("新建文档").into()),
                     ),
             );
         if let Some((cmd, input, _)) = &menu.input {
@@ -410,10 +447,10 @@ impl Workspace {
                 .child(
                     div()
                         .flex()
-                        .child(self.button("tree-submit", "确定", c, |s, w, c| {
+                        .child(self.button("tree-submit", crate::tr("确定"), c, |s, w, c| {
                             s.submit_tree_name(w, c)
                         }))
-                        .child(self.button("tree-cancel", "取消", c, |s, w, c| {
+                        .child(self.button("tree-cancel", crate::tr("取消"), c, |s, w, c| {
                             s.close_tree_menu(w, c)
                         })),
                 );

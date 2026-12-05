@@ -1,7 +1,7 @@
 use super::*;
 use crate::folder_find::{FolderFind, Pick};
-use docone_core::folder_search::{Hit, Location, SearchDocument};
 use std::collections::BTreeMap;
+use titora_core::folder_search::{Hit, Location, SearchDocument};
 
 impl Workspace {
     pub(super) fn find_in_folder(&mut self, w: &mut Window, c: &mut Context<Self>) {
@@ -96,7 +96,7 @@ impl Workspace {
         };
         let path = tree.root.join(&hit.relative);
         if !path.canonicalize().is_ok_and(|p| p == path) || !path.is_file() {
-            self.status = "文件位置已变化，请重新搜索".into();
+            self.status = crate::tr("文件位置已变化，请重新搜索").into();
             return;
         }
         self.open(path.clone(), w, c);
@@ -119,7 +119,8 @@ impl Workspace {
         self.narrow_preview = false;
         let tab = &mut self.tabs[i];
         match (&mut tab.doc, location) {
-            (WorkspaceFile::Markdown(_), Location::Markdown { range, .. }) => {
+            (WorkspaceFile::Markdown(_), Location::Markdown { range, .. })
+            | (WorkspaceFile::Text(_), Location::Text { range, .. }) => {
                 let input = tab.editor.read(c);
                 let text = input.text();
                 if !input.is_composing()
@@ -151,7 +152,11 @@ impl Workspace {
                             });
                         }
                     } else {
-                        self.status = format!("第 {} 段 · 只读", paragraph + 1);
+                        self.status = ui_format!(
+                            "第 {} 段 · 只读",
+                            "Paragraph {} · Read-only",
+                            paragraph + 1
+                        );
                     }
                     return;
                 }
@@ -161,7 +166,7 @@ impl Workspace {
                     .sheets()
                     .iter()
                     .position(|v| !v.hidden && &v.name == sheet)
-                    && let Ok((r, k)) = docone_core::Workbook::cell_position(address)
+                    && let Ok((r, k)) = titora_core::Workbook::cell_position(address)
                     && book
                         .display_cell(s, address)
                         .is_ok_and(|v| v.text.contains(query))
@@ -192,6 +197,6 @@ impl Workspace {
             }
             _ => {}
         }
-        self.status = "正文已变化，请重新搜索".into();
+        self.status = crate::tr("正文已变化，请重新搜索").into();
     }
 }

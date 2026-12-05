@@ -183,7 +183,7 @@ impl ScanCheck {
                 )?;
                 self.started = Instant::now();
                 pdf.update(c, |v, c| {
-                    v.place_note(docone_core::PagePoint { x: 0.76, y: 0.82 }, NOTE, c)
+                    v.place_note(titora_core::PagePoint { x: 0.76, y: 0.82 }, NOTE, c)
                 });
                 self.stage = Stage::Draft;
             }

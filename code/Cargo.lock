@@ -1453,60 +1453,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "docone"
-version = "0.1.128"
-dependencies = [
- "async-channel 2.5.0",
- "async-lock",
- "dirs 6.0.0",
- "docone-core",
- "gpui",
- "gpui-component",
- "gpui-component-assets",
- "image",
- "libc",
- "notify",
- "objc2",
- "objc2-foundation",
- "rfd",
- "serde_json",
- "tempfile",
- "unicode-linebreak",
- "url",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "docone-core"
-version = "0.1.0"
-dependencies = [
- "cc",
- "flate2",
- "image",
- "markdown",
- "percent-encoding",
- "png 0.17.16",
- "quick-xml 0.39.4",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "similar",
- "tempfile",
- "url",
- "vcpkg",
- "windows 0.61.3",
- "windows-sys 0.61.2",
- "zip",
-]
-
-[[package]]
-name = "docone-markdown-layout"
-version = "0.1.0"
-dependencies = [
- "markdown",
-]
-
-[[package]]
 name = "downcast-rs"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2350,7 +2296,6 @@ dependencies = [
  "anyhow",
  "chrono",
  "core-text",
- "docone-markdown-layout",
  "enum-iterator",
  "gpui",
  "gpui-component-macros",
@@ -2373,6 +2318,7 @@ dependencies = [
  "serde_repr",
  "smallvec",
  "smol",
+ "titora-markdown-layout",
  "tracing",
  "tree-sitter",
  "tree-sitter-json",
@@ -6074,6 +6020,60 @@ name = "tinyvec"
 version = "1.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+
+[[package]]
+name = "titora"
+version = "0.1.137"
+dependencies = [
+ "async-channel 2.5.0",
+ "async-lock",
+ "dirs 6.0.0",
+ "gpui",
+ "gpui-component",
+ "gpui-component-assets",
+ "image",
+ "libc",
+ "notify",
+ "objc2",
+ "objc2-foundation",
+ "rfd",
+ "serde_json",
+ "tempfile",
+ "titora-core",
+ "unicode-linebreak",
+ "url",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "titora-core"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "flate2",
+ "image",
+ "markdown",
+ "percent-encoding",
+ "png 0.17.16",
+ "quick-xml 0.39.4",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "similar",
+ "tempfile",
+ "url",
+ "vcpkg",
+ "windows 0.61.3",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "titora-markdown-layout"
+version = "0.1.0"
+dependencies = [
+ "markdown",
+]
 
 [[package]]
 name = "tokio"

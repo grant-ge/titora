@@ -98,7 +98,10 @@ def pick(offline, supplied=None):
 
 
 def build_record(payload, framework, imports):
-    required = sorted({name for binary in (payload / "docone.exe", *sorted(payload.glob("*.dll")))
+    exe = payload / "Titora.exe"
+    if not exe.exists():
+        exe = payload / "docone.exe"
+    required = sorted({name for binary in (exe, *sorted(payload.glob("*.dll")))
                        for name in imports(binary) if CRT_NAME.fullmatch(name)})
     if not required:
         return None

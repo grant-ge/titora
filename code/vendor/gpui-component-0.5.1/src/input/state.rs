@@ -324,6 +324,7 @@ pub struct InputState {
     /// The mask pattern for formatting the input text
     pub(crate) mask_pattern: MaskPattern,
     pub(super) placeholder: SharedString,
+    placeholder_label: Option<fn() -> &'static str>,
 
     /// Popover
     diagnostic_popover: Option<Entity<DiagnosticPopover>>,
@@ -425,6 +426,7 @@ impl InputState {
             deferred_scroll_offset: None,
             preferred_column: None,
             placeholder: SharedString::default(),
+            placeholder_label: None,
             mask_pattern: MaskPattern::default(),
             lsp: Lsp::default(),
             diagnostic_popover: None,
@@ -511,8 +513,15 @@ impl InputState {
         self
     }
 
+    /// Resolve the placeholder when rendered, so a language change keeps the current input.
+    pub fn placeholder_label(mut self, label: fn() -> &'static str) -> Self {
+        self.placeholder_label = Some(label);
+        self
+    }
+
     /// Set placeholder
     pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
+        self.placeholder_label = None;
         self.placeholder = placeholder.into();
         self
     }
@@ -604,6 +613,7 @@ impl InputState {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.placeholder_label = None;
         self.placeholder = placeholder.into();
         cx.notify();
     }
@@ -1969,7 +1979,8 @@ impl InputState {
     pub fn mask_pattern(mut self, pattern: impl Into<MaskPattern>) -> Self {
         self.mask_pattern = pattern.into();
         if let Some(placeholder) = self.mask_pattern.placeholder() {
-            self.placeholder = placeholder.into();
+            self.placeholder_label = None;
+        self.placeholder = placeholder.into();
         }
         self
     }
@@ -1982,7 +1993,8 @@ impl InputState {
     ) {
         self.mask_pattern = pattern.into();
         if let Some(placeholder) = self.mask_pattern.placeholder() {
-            self.placeholder = placeholder.into();
+            self.placeholder_label = None;
+        self.placeholder = placeholder.into();
         }
         cx.notify();
     }
@@ -2354,7 +2366,7 @@ impl Render for InputState {
             .when(self.mode.is_multi_line(), |this| this.h_full())
             .flex_grow()
             .overflow_x_hidden()
-            .child(TextElement::new(cx.entity().clone()).placeholder(self.placeholder.clone()))
+            .child(TextElement::new(cx.entity().clone()).placeholder(self.placeholder_label.map(|label| label().into()).unwrap_or_else(|| self.placeholder.clone())))
             .children(self.diagnostic_popover.clone())
             .children(self.context_menu.as_ref().map(|menu| menu.render()))
             .children(self.hover_popover.clone())

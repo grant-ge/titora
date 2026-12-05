@@ -40,7 +40,7 @@ pub(super) fn read() -> io::Result<Option<Vec<u8>>> {
             }
             let size = GlobalSize(handle);
             if size == 0 || size > isize::MAX as usize {
-                return Err(io::Error::other("剪贴板位图长度无效"));
+                return Err(io::Error::other(crate::tr("剪贴板位图长度无效")));
             }
             let mut bytes = Vec::new();
             bytes.try_reserve_exact(size).map_err(io::Error::other)?;

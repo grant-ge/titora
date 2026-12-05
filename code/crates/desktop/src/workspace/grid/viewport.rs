@@ -1,8 +1,8 @@
 //! Worksheet coordinates stay absolute on either side of a frozen boundary.
 use super::{COLUMNS, ROWS};
-use docone_core::{FrozenPane, SheetVisibility, VisibleAxis, Workbook};
 use gpui::{Bounds, Pixels, Point, ScrollDelta, point};
 use std::cell::Cell;
+use titora_core::{FrozenPane, SheetVisibility, VisibleAxis, Workbook};
 
 pub(super) const ROW_HEIGHT: f32 = 28.;
 pub(super) const COLUMN_WIDTH: f32 = 112.;

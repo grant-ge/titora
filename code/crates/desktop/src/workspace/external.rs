@@ -1,6 +1,6 @@
 use super::*;
-use docone_core::DiskWatch;
 use std::sync::Mutex;
+use titora_core::DiskWatch;
 pub(super) type Watcher = Arc<Mutex<DiskWatch>>;
 
 impl Workspace {
@@ -118,9 +118,16 @@ impl Workspace {
         let new = tab.doc.path().to_owned();
         self.recent_moved(&old, &new, c);
         self.clear_disk_preview(i);
-        self.status = format!("文档已移至 {}", self.tabs[i].doc.path().display());
+        self.status = ui_format!(
+            "文档已移至 {}",
+            "Document moved to {}",
+            self.tabs[i].doc.path().display()
+        );
         if let Err(e) = self.checkpoint(i, c) {
-            self.status = format!("已跟随移动，草稿更新失败：{e}");
+            self.status = ui_format!(
+                "已跟随移动，草稿更新失败：{e}",
+                "Document moved, but the draft could not be updated: {e}"
+            );
         }
         self.save_session(c);
         c.notify();
@@ -144,7 +151,10 @@ impl Workspace {
             if let Err(e) = self.adopt_tab_move(i, c, |doc| {
                 doc.follow_workspace_move(&watch.lock().unwrap(), &dest)
             }) {
-                self.status = format!("条目已移动，标签仍保留原路径：{e}");
+                self.status = ui_format!(
+                    "条目已移动，标签仍保留原路径：{e}",
+                    "Item moved. This tab still uses its original path: {e}"
+                );
             }
         }
     }
@@ -152,19 +162,26 @@ impl Workspace {
         let t = &self.tabs[i];
         let report = t.external.as_ref()?;
         let message = if report.moved() {
-            format!("文件已移至 {}", report.location.display())
+            ui_format!(
+                "文件已移至 {}",
+                "File moved to {}",
+                report.location.display()
+            )
         } else {
             match &report.content {
                 DiskContent::Current => return None,
                 DiskContent::Modified => {
                     if t.dirty {
-                        "磁盘文件已更新 · 本地修改已保留".into()
+                        crate::tr("磁盘文件已更新 · 本地修改已保留").into()
                     } else {
-                        "磁盘文件已更新".into()
+                        crate::tr("磁盘文件已更新").into()
                     }
                 }
-                DiskContent::Missing => "原文件已移除 · 当前标签仍可另存".into(),
-                DiskContent::Unavailable(e) => format!("无法读取磁盘版本 · {e}"),
+                DiskContent::Missing => crate::tr("原文件已移除 · 当前标签仍可另存").into(),
+                DiskContent::Unavailable(e) => ui_format!(
+                    "无法读取磁盘版本 · {e}",
+                    "Could not read disk version · {e}"
+                ),
             }
         };
         let mut panel = div()
@@ -185,9 +202,9 @@ impl Workspace {
             panel = panel.child(self.button(
                 "external-compare",
                 if comparing {
-                    "关闭磁盘对照"
+                    crate::tr("关闭磁盘对照")
                 } else {
-                    "查看磁盘版本"
+                    crate::tr("查看磁盘版本")
                 },
                 c,
                 move |s, w, c| {
@@ -202,17 +219,20 @@ impl Workspace {
             if t.doc.path() == report.location {
                 panel = panel.child(self.button(
                     "external-reload",
-                    "重新载入",
+                    crate::tr("重新载入"),
                     c,
                     move |s, w, c| s.load_disk(i, true, w, c),
                 ));
             }
         }
-        Some(panel.child(
-            self.button("external-save-copy", "另存本地副本", c, |s, _, c| {
-                s.save(true, c)
-            }),
-        ))
+        Some(panel.when(!t.read_only_source(), |panel| {
+            panel.child(self.button(
+                "external-save-copy",
+                crate::tr("另存本地副本"),
+                c,
+                |s, _, c| s.save(true, c),
+            ))
+        }))
     }
     fn load_disk(&mut self, i: usize, replace: bool, w: &mut Window, c: &mut Context<Self>) {
         let tab = &mut self.tabs[i];
@@ -227,9 +247,10 @@ impl Workspace {
             let response = self
                 .message_dialog
                 .clone()
-                .set_title("重新载入磁盘版本")
-                .set_description(format!(
+                .set_title(crate::tr("重新载入磁盘版本"))
+                .set_description(ui_format!(
                     "将用磁盘版本替换 {} 的未保存修改。",
+                    "Replace unsaved edits to {} with the disk version?",
                     name(tab.doc.path())
                 ))
                 .set_buttons(MessageButtons::OkCancel)
@@ -242,7 +263,7 @@ impl Workspace {
                 if s.tabs[i].local_edits == edits {
                     s.load_disk_confirmed(i, replace, w, c);
                 } else {
-                    s.status = "文档已继续编辑，请重新确认载入磁盘版本".into();
+                    s.status = crate::tr("文档已继续编辑，请重新确认载入磁盘版本").into();
                     c.notify();
                 }
             });
@@ -268,7 +289,11 @@ impl Workspace {
             .as_ref()
             .map(|r| r.location.clone())
             .unwrap_or_else(|| tab.doc.path().into());
-        self.status = format!("正在读取磁盘版本 · {}", name(&path));
+        self.status = ui_format!(
+            "正在读取磁盘版本 · {}",
+            "Reading disk version · {}",
+            name(&path)
+        );
         c.notify();
         let task = c
             .background_executor()
@@ -290,14 +315,15 @@ impl Workspace {
                             .editor
                             .update(c, |input, c| input.marked_text_range(w, c).is_some()))
                 {
-                    s.status = "读取期间已有新的编辑，已保留本地版本".into();
+                    s.status = crate::tr("读取期间已有新的编辑，已保留本地版本").into();
                     c.notify();
                     return;
                 }
                 let (doc, text) = match result {
                     Ok(pair) => pair,
                     Err(e) => {
-                        s.status = format!("磁盘版本读取失败：{e}");
+                        s.status =
+                            ui_format!("磁盘版本读取失败：{e}", "Could not read disk version: {e}");
                         c.notify();
                         return;
                     }
@@ -326,7 +352,10 @@ impl Workspace {
                     if let Some(draft) = &old.draft
                         && let Err(e) = DraftStore::remove(draft)
                     {
-                        s.status = format!("草稿无法清理，已保留本地版本：{e}");
+                        s.status = ui_format!(
+                            "草稿无法清理，已保留本地版本：{e}",
+                            "Could not remove the draft. Local version kept: {e}"
+                        );
                         c.notify();
                         return;
                     }
@@ -352,10 +381,10 @@ impl Workspace {
                         }
                     }
                     s.save_session(c);
-                    s.status = "已重新载入磁盘版本".into();
+                    s.status = crate::tr("已重新载入磁盘版本").into();
                 } else {
                     s.disk_preview = Some((owner, fresh));
-                    s.status = "已打开只读磁盘快照".into();
+                    s.status = crate::tr("已打开只读磁盘快照").into();
                 }
                 c.notify();
             });

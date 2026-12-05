@@ -11,12 +11,12 @@ use std::{
 use tempfile::NamedTempFile;
 
 unsafe extern "C" {
-    pub(super) fn docone_annotations_allowed(reader: *mut c_void) -> bool;
-    pub(super) fn docone_assembly_allowed(reader: *mut c_void) -> bool;
-    fn docone_rotate_page(reader: *mut c_void, index: usize, clockwise: bool) -> bool;
-    fn docone_page_rotation(reader: *mut c_void, index: usize) -> i32;
-    fn docone_order_pages(reader: *mut c_void, order: *const usize, count: usize) -> bool;
-    fn docone_range_at_points(
+    pub(super) fn titora_annotations_allowed(reader: *mut c_void) -> bool;
+    pub(super) fn titora_assembly_allowed(reader: *mut c_void) -> bool;
+    fn titora_rotate_page(reader: *mut c_void, index: usize, clockwise: bool) -> bool;
+    fn titora_page_rotation(reader: *mut c_void, index: usize) -> i32;
+    fn titora_order_pages(reader: *mut c_void, order: *const usize, count: usize) -> bool;
+    fn titora_range_at_points(
         reader: *mut c_void,
         page: usize,
         x1: f64,
@@ -26,8 +26,8 @@ unsafe extern "C" {
         start: *mut usize,
         length: *mut usize,
     ) -> bool;
-    fn docone_annotations_list(reader: *mut c_void, page: usize) -> *const c_void;
-    fn docone_annotation_highlight(
+    fn titora_annotations_list(reader: *mut c_void, page: usize) -> *const c_void;
+    fn titora_annotation_highlight(
         reader: *mut c_void,
         page: usize,
         start: usize,
@@ -35,7 +35,7 @@ unsafe extern "C" {
         text: *const u8,
         size: usize,
     ) -> bool;
-    fn docone_annotation_note(
+    fn titora_annotation_note(
         reader: *mut c_void,
         page: usize,
         x: f64,
@@ -43,7 +43,7 @@ unsafe extern "C" {
         text: *const u8,
         size: usize,
     ) -> bool;
-    fn docone_annotation_update(
+    fn titora_annotation_update(
         reader: *mut c_void,
         page: usize,
         index: usize,
@@ -51,7 +51,7 @@ unsafe extern "C" {
         text: *const u8,
         size: usize,
     ) -> bool;
-    fn docone_annotations_write(reader: *mut c_void, path: *const c_char) -> bool;
+    fn titora_annotations_write(reader: *mut c_void, path: *const c_char) -> bool;
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -94,37 +94,37 @@ impl Edit {
                 doc.assemblable
             }
             Change::Rotate { clockwise } => {
-                doc.assemblable && unsafe { docone_rotate_page(ptr, page, *clockwise) }
+                doc.assemblable && unsafe { titora_rotate_page(ptr, page, *clockwise) }
             }
             Change::Highlight {
                 start,
                 length,
                 text,
             } => unsafe {
-                docone_annotation_highlight(ptr, page, *start, *length, text.as_ptr(), text.len())
+                titora_annotation_highlight(ptr, page, *start, *length, text.as_ptr(), text.len())
             },
             Change::Note { point, text } => {
                 point.validate()?;
                 if text.trim().is_empty() {
-                    return Err(io::Error::other("请输入备注内容"));
+                    return Err(io::Error::other(crate::i18n::tr("请输入备注内容")));
                 }
                 unsafe {
-                    docone_annotation_note(ptr, page, point.x, point.y, text.as_ptr(), text.len())
+                    titora_annotation_note(ptr, page, point.x, point.y, text.as_ptr(), text.len())
                 }
             }
             Change::Update { index, text } => unsafe {
-                docone_annotation_update(ptr, page, *index, false, text.as_ptr(), text.len())
+                titora_annotation_update(ptr, page, *index, false, text.as_ptr(), text.len())
             },
             Change::Delete { index } => unsafe {
-                docone_annotation_update(ptr, page, *index, true, b"".as_ptr(), 0)
+                titora_annotation_update(ptr, page, *index, true, b"".as_ptr(), 0)
             },
         };
         if ok {
             Ok(())
         } else {
-            Err(io::Error::other(
+            Err(io::Error::other(crate::i18n::tr(
                 "无法修改此批注，请检查选区、批注位置或锁定状态",
-            ))
+            )))
         }
     }
 }
@@ -170,7 +170,7 @@ impl PdfDocument {
         let from = order
             .iter()
             .position(|p| *p == source)
-            .ok_or_else(|| io::Error::other("草稿中的 PDF 页码无效"))?;
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("草稿中的 PDF 页码无效")))?;
         if from < to {
             order[from..=to].rotate_left(1);
         } else {
@@ -209,7 +209,7 @@ impl PdfDocument {
         if !self.annotatable {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "此 PDF 的保护或签名限制批注写入",
+                crate::i18n::tr("此 PDF 的保护或签名限制批注写入"),
             ));
         }
         let page = self.source_page(page)?;
@@ -239,7 +239,7 @@ impl PdfDocument {
         let r = self.annotated_reader(Some(source))?;
         let (mut start, mut length) = (0, 0);
         if !unsafe {
-            docone_range_at_points(
+            titora_range_at_points(
                 r.0.as_ptr(),
                 index,
                 from.x,
@@ -250,7 +250,7 @@ impl PdfDocument {
                 &mut length,
             )
         } {
-            return Err(io::Error::other("拖选范围内没有连续文字"));
+            return Err(io::Error::other(crate::i18n::tr("拖选范围内没有连续文字")));
         }
         Ok(PdfHit {
             page,
@@ -322,7 +322,9 @@ impl PdfDocument {
         let mut doc = Self::open(base)?;
         if doc.source_digest != draft.source_digest || (!draft.edits.is_empty() && !doc.annotatable)
         {
-            return Err(io::Error::other("PDF 草稿与原始快照不一致"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "PDF 草稿与原始快照不一致",
+            )));
         }
         doc.path = draft.path;
         for edit in &draft.edits {
@@ -338,9 +340,9 @@ impl PdfDocument {
         let r = self.reader_for_writing(cancelled)?;
         self.apply_edits(&r, None)?;
         if !self.order.is_empty()
-            && !unsafe { docone_order_pages(r.0.as_ptr(), self.order.as_ptr(), self.order.len()) }
+            && !unsafe { titora_order_pages(r.0.as_ptr(), self.order.as_ptr(), self.order.len()) }
         {
-            return Err(io::Error::other("无法调整 PDF 页序"));
+            return Err(io::Error::other(crate::i18n::tr("无法调整 PDF 页序")));
         }
         Ok(r)
     }
@@ -353,7 +355,7 @@ impl PdfDocument {
         r.write_for_delivery(&staged, &|| false)?;
         let next = Self::open(&staged)?;
         if next.pages != self.pages {
-            return Err(io::Error::other("写入后 PDF 页数发生变化"));
+            return Err(io::Error::other(crate::i18n::tr("写入后 PDF 页数发生变化")));
         }
         let (check, _, _) = Reader::open(next.source.path())?;
         if self.order.is_empty() {
@@ -365,7 +367,7 @@ impl PdfDocument {
         } else {
             let expected = self.outline()?;
             if r.outline()? != expected || check.outline()? != expected {
-                return Err(io::Error::other("重排后目录目标发生变化"));
+                return Err(io::Error::other(crate::i18n::tr("重排后目录目标发生变化")));
             }
             for index in 0..self.pages {
                 r.verify_page(&check, index)?;
@@ -379,27 +381,29 @@ impl PdfDocument {
 impl Reader {
     fn annotations(&self, index: usize) -> io::Result<Vec<PdfAnnotation>> {
         Ok(serde_json::from_slice(&take_bytes(unsafe {
-            docone_annotations_list(self.0.as_ptr(), index)
+            titora_annotations_list(self.0.as_ptr(), index)
         })?)?)
     }
     pub(super) fn verify_page(&self, reopened: &Reader, index: usize) -> io::Result<()> {
         if unsafe {
-            docone_page_rotation(self.0.as_ptr(), index)
-                != docone_page_rotation(reopened.0.as_ptr(), index)
+            titora_page_rotation(self.0.as_ptr(), index)
+                != titora_page_rotation(reopened.0.as_ptr(), index)
         } {
-            return Err(io::Error::other("重新打开后页面方向发生变化"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "重新打开后页面方向发生变化",
+            )));
         }
         if self.annotations(index)? != reopened.annotations(index)? {
-            return Err(io::Error::other("重新打开后批注发生变化"));
+            return Err(io::Error::other(crate::i18n::tr("重新打开后批注发生变化")));
         }
         Ok(())
     }
     pub(super) fn write_to(&self, path: &Path) -> io::Result<()> {
         let cpath = CString::new(path.as_os_str().as_bytes())?;
-        if unsafe { docone_annotations_write(self.0.as_ptr(), cpath.as_ptr()) } {
+        if unsafe { titora_annotations_write(self.0.as_ptr(), cpath.as_ptr()) } {
             Ok(())
         } else {
-            Err(io::Error::other("PDF 写入失败"))
+            Err(io::Error::other(crate::i18n::tr("PDF 写入失败")))
         }
     }
 }

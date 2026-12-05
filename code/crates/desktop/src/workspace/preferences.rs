@@ -1,15 +1,15 @@
 use super::*;
 use crate::settings::{Appearance, Typeface, apply_theme, font_family};
 
-pub(super) use docone_core::preferences::SettingsPage as Page;
+pub(super) use titora_core::preferences::SettingsPage as Page;
 
 fn page_label(page: Page) -> &'static str {
     match page {
-        Page::Appearance => "外观",
-        Page::Layout => "工作区布局",
-        Page::LocalData => "本机数据",
-        Page::Files => "文件与搜索",
-        Page::Writing => "Markdown 写作",
+        Page::Appearance => crate::tr("外观"),
+        Page::Layout => crate::tr("工作区布局"),
+        Page::LocalData => crate::tr("本机数据"),
+        Page::Files => crate::tr("文件与搜索"),
+        Page::Writing => crate::tr("Markdown 写作"),
     }
 }
 
@@ -17,11 +17,11 @@ pub(super) fn bundled_notices() -> io::Result<PathBuf> {
     let exe = std::env::current_exe()?;
     let directory = exe
         .parent()
-        .ok_or_else(|| io::Error::other("找不到程序目录"))?;
+        .ok_or_else(|| io::Error::other(crate::tr("找不到程序目录")))?;
     #[cfg(target_os = "macos")]
     let directory = directory
         .parent()
-        .ok_or_else(|| io::Error::other("找不到应用资源"))?
+        .ok_or_else(|| io::Error::other(crate::tr("找不到应用资源")))?
         .join("Resources");
     directory.join("licenses/index.html").canonicalize()
 }
@@ -123,10 +123,24 @@ impl Workspace {
                 if next.interface.size != self.settings.interface.size {
                     c.set_global(crate::settings::UiSize(next.interface.size));
                 }
+                if self.settings.interface.language != next.interface.language {
+                    crate::settings::apply_language(next.interface.language, c);
+                    for tab in &mut self.tabs {
+                        if let Some(controls) = &mut tab.alignment {
+                            controls.reset_picker();
+                        }
+                    }
+                    w.refresh();
+                }
                 self.settings = next;
                 self.settings_error = None;
             }
-            Err(err) => self.settings_error = Some(format!("设置保存失败：{err}")),
+            Err(err) => {
+                self.settings_error = Some(ui_format!(
+                    "设置保存失败：{err}",
+                    "Could not save settings: {err}"
+                ))
+            }
         }
         c.notify();
     }
@@ -242,11 +256,13 @@ impl Workspace {
                     .child(page_label(self.settings_page)),
             );
         let hint = match self.settings_page {
-            Page::LocalData => "磁盘占用按文件长度统计，草稿包含恢复所需的快照与图片。",
-            Page::Appearance => "应用于目录、标签和工具栏。",
-            Page::Layout => "应用于所有文件夹。拖动分隔线可单独调整当前工作区。",
-            Page::Files => "目录单击行为适用于所有工作区。正文搜索的排除目录随当前工作区保存。",
-            Page::Writing => "写作和预览使用正文字体，源码模式使用等宽字体。",
+            Page::LocalData => crate::tr("磁盘占用按文件长度统计，草稿包含恢复所需的快照与图片。"),
+            Page::Appearance => crate::tr("应用于目录、标签和工具栏。"),
+            Page::Layout => crate::tr("应用于所有文件夹。拖动分隔线可单独调整当前工作区。"),
+            Page::Files => {
+                crate::tr("目录单击行为适用于所有工作区。正文搜索的排除目录随当前工作区保存。")
+            }
+            Page::Writing => crate::tr("写作和预览使用正文字体，源码模式使用等宽字体。"),
         };
         body = body.child(
             div()
@@ -257,10 +273,10 @@ impl Workspace {
                 .child(hint),
         );
         let fonts = [
-            (Typeface::System, "系统"),
-            (Typeface::Sans, "黑体"),
-            (Typeface::Serif, "宋体"),
-            (Typeface::Mono, "等宽"),
+            (Typeface::System, crate::tr("系统")),
+            (Typeface::Sans, crate::tr("黑体")),
+            (Typeface::Serif, crate::tr("宋体")),
+            (Typeface::Mono, crate::tr("等宽")),
         ];
         let example = div()
             .mt_3()
@@ -274,12 +290,12 @@ impl Workspace {
                 body = body
                     .child(self.choices(
                         0,
-                        "主题",
+                        crate::tr("主题"),
                         p.theme,
                         &[
-                            (Appearance::System, "跟随系统"),
-                            (Appearance::Light, "浅色"),
-                            (Appearance::Dark, "深色"),
+                            (Appearance::System, crate::tr("跟随系统")),
+                            (Appearance::Light, crate::tr("浅色")),
+                            (Appearance::Dark, crate::tr("深色")),
                         ],
                         |s, v| s.interface.theme = v,
                         stacked,
@@ -287,7 +303,7 @@ impl Workspace {
                     ))
                     .child(self.choices(
                         1,
-                        "界面字体",
+                        crate::tr("界面字体"),
                         p.font,
                         &fonts[..3],
                         |s, v| s.interface.font = v,
@@ -296,30 +312,42 @@ impl Workspace {
                     ))
                     .child(self.choices(
                         2,
-                        "界面字号",
+                        crate::tr("界面字号"),
                         p.size,
                         &[(13, "13 px"), (14, "14 px"), (15, "15 px")],
                         |s, v| s.interface.size = v,
                         stacked,
                         c,
                     ))
-                    .child(example.child("客户资料 / 合同修订稿.docx"));
+                    .child(self.choices(
+                        3,
+                        crate::tr("界面语言"),
+                        p.language,
+                        &[
+                            (titora_core::preferences::Language::Chinese, "简体中文"),
+                            (titora_core::preferences::Language::English, "English"),
+                        ],
+                        |s, v| s.interface.language = v,
+                        stacked,
+                        c,
+                    ))
+                    .child(example.child(crate::tr("客户资料 / 合同修订稿.docx")));
             }
             Page::Layout => {
                 let p = self.settings.layout;
                 body = body
                     .child(self.choices(
                         0,
-                        "侧栏位置",
+                        crate::tr("侧栏位置"),
                         p.sidebar_right,
-                        &[(false, "左侧"), (true, "右侧")],
+                        &[(false, crate::tr("左侧")), (true, crate::tr("右侧"))],
                         |s, v| s.layout.sidebar_right = v,
                         stacked,
                         c,
                     ))
                     .child(self.choices(
                         1,
-                        "侧栏宽度",
+                        crate::tr("侧栏宽度"),
                         p.width,
                         &[(192, "192"), (240, "240"), (288, "288"), (336, "336")],
                         |s, v| s.layout.width = v,
@@ -328,16 +356,20 @@ impl Workspace {
                     ))
                     .child(self.choices(
                         2,
-                        "目录行高",
+                        crate::tr("目录行高"),
                         p.row_height,
-                        &[(24, "紧凑"), (28, "标准"), (34, "宽松")],
+                        &[
+                            (24, crate::tr("紧凑")),
+                            (28, crate::tr("标准")),
+                            (34, crate::tr("宽松")),
+                        ],
                         |s, v| s.layout.row_height = v,
                         stacked,
                         c,
                     ))
                     .child(self.choices(
                         3,
-                        "默认分栏比例",
+                        crate::tr("默认分栏比例"),
                         p.split,
                         &[(50, "50:50"), (60, "60:40"), (40, "40:60")],
                         |s, v| s.layout.split = v,
@@ -350,10 +382,14 @@ impl Workspace {
                     body = body.child(
                         example
                             .track_focus(&self.settings_rows[4])
-                            .child(format!("此文件夹 · {ratio}:{}", 100 - ratio))
+                            .child(ui_format!(
+                                "此文件夹 · {ratio}:{}",
+                                "This folder · {ratio}:{}",
+                                100 - ratio
+                            ))
                             .child(self.keyboard_button(
                                 "use-default-split",
-                                "当前工作区改用默认比例",
+                                crate::tr("当前工作区改用默认比例"),
                                 c,
                                 move |s, w, c| {
                                     s.change_settings(
@@ -371,9 +407,12 @@ impl Workspace {
             Page::Files => {
                 body = body.child(self.choices(
                     0,
-                    "单击目录文件",
+                    crate::tr("单击目录文件"),
                     self.settings.pin_tree_files,
-                    &[(false, "临时预览"), (true, "固定标签")],
+                    &[
+                        (false, crate::tr("临时预览")),
+                        (true, crate::tr("固定标签")),
+                    ],
                     |s, v| s.pin_tree_files = v,
                     stacked,
                     c,
@@ -387,16 +426,16 @@ impl Workspace {
                             .items_center()
                             .flex_wrap()
                             .gap_2()
-                            .child(div().w(px(126.)).child("正文搜索范围"))
+                            .child(div().w(px(126.)).child(crate::tr("正文搜索范围")))
                             .child(
                                 self.keyboard_button(
                                     "exclude-directory",
-                                    "排除子目录…",
+                                    crate::tr("排除子目录…"),
                                     c,
                                     move |_, w, c| {
                                         let response = FileDialog::new()
                                             .set_directory(&root)
-                                            .set_title("选择正文搜索要排除的子目录")
+                                            .set_title(crate::tr("选择正文搜索要排除的子目录"))
                                             .pick_folder();
                                         let root = root.clone();
                                         dialogs::run_in(w, c, response, move |s, path, w, c| {
@@ -434,7 +473,7 @@ impl Workspace {
                                     .child(
                                         self.keyboard_button(
                                             ("include-directory", i),
-                                            "移除排除",
+                                            crate::tr("移除排除"),
                                             c,
                                             move |s, w, c| {
                                                 s.change_settings(
@@ -478,7 +517,7 @@ impl Workspace {
                             div().flex().child(
                                 self.keyboard_button(
                                     "clear-markdown-cache",
-                                    "清除 Markdown 搜索缓存",
+                                    crate::tr("清除 Markdown 搜索缓存"),
                                     c,
                                     |s, _, c| {
                                         s.clear_search_cache(c);
@@ -504,9 +543,12 @@ impl Workspace {
                 }
                 body = body.child(self.choices(
                     row,
-                    "启动时",
+                    crate::tr("启动时"),
                     self.settings.choose_file_on_startup,
-                    &[(false, "恢复上次工作区"), (true, "选择文件")],
+                    &[
+                        (false, crate::tr("恢复上次工作区")),
+                        (true, crate::tr("选择文件")),
+                    ],
                     |s, v| s.choose_file_on_startup = v,
                     stacked,
                     c,
@@ -520,7 +562,7 @@ impl Workspace {
                 body = body
                     .child(self.choices(
                         0,
-                        "正文字体",
+                        crate::tr("正文字体"),
                         p.font,
                         &fonts,
                         |s, v| s.writing.font = v,
@@ -529,7 +571,7 @@ impl Workspace {
                     ))
                     .child(self.choices(
                         1,
-                        "正文字号",
+                        crate::tr("正文字号"),
                         p.size,
                         &[(14, "14"), (16, "16"), (18, "18"), (20, "20"), (24, "24")],
                         |s, v| s.writing.size = v,
@@ -538,16 +580,20 @@ impl Workspace {
                     ))
                     .child(self.choices(
                         2,
-                        "正文行高",
+                        crate::tr("正文行高"),
                         p.leading_percent,
-                        &[(150, "1.5 倍"), (175, "1.75 倍"), (200, "2 倍")],
+                        &[
+                            (150, crate::tr("1.5 倍")),
+                            (175, crate::tr("1.75 倍")),
+                            (200, crate::tr("2 倍")),
+                        ],
                         |s, v| s.writing.leading_percent = v,
                         stacked,
                         c,
                     ))
                     .child(self.choices(
                         3,
-                        "正文宽度",
+                        crate::tr("正文宽度"),
                         p.width,
                         &[(560, "560"), (680, "680"), (800, "800")],
                         |s, v| s.writing.width = v,
@@ -556,9 +602,9 @@ impl Workspace {
                     ))
                     .child(self.choices(
                         4,
-                        "编辑显示",
+                        crate::tr("编辑显示"),
                         p.inline_layout,
-                        &[(true, "即时排版"), (false, "源码")],
+                        &[(true, crate::tr("即时排版")), (false, crate::tr("源码"))],
                         |s, v| s.writing.inline_layout = v,
                         stacked,
                         c,
@@ -571,15 +617,15 @@ impl Workspace {
                             .line_height(
                                 px(f32::from(p.size) * f32::from(p.leading_percent) / 100.),
                             )
-                            .child("交付说明")
-                            .child("本次交付包括合同修订稿及最终报价单。"),
+                            .child(crate::tr("交付说明"))
+                            .child(crate::tr("本次交付包括合同修订稿及最终报价单。")),
                     );
             }
         }
         let panel = div()
             .id("settings-panel")
             .tab_group()
-            .key_context("DocOneSettings")
+            .key_context("TitoraSettings")
             .on_action(c.listener(|s, _: &crate::NextSetting, w, c| s.cycle_setting(false, w, c)))
             .on_action(
                 c.listener(|s, _: &crate::PreviousSetting, w, c| s.cycle_setting(true, w, c)),
@@ -607,7 +653,7 @@ impl Workspace {
                     .border_color(c.theme().border)
                     .text_size(px(size + 2.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child("设置"),
+                    .child(crate::tr("设置")),
             )
             .child(
                 div()
@@ -630,7 +676,7 @@ impl Workspace {
                     .when(self.settings_page != Page::LocalData, |bar| {
                         bar.child(self.keyboard_button(
                             "reset-page",
-                            "恢复本页默认值",
+                            crate::tr("恢复本页默认值"),
                             c,
                             |s, w, c| {
                                 let page = s.settings_page;
@@ -653,13 +699,18 @@ impl Workspace {
                     .child(
                         self.keyboard_button(
                             "third-party-notices",
-                            "第三方声明",
+                            crate::tr("第三方声明"),
                             c,
                             |s, _, c| {
                                 s.settings_error = bundled_notices()
-                                    .and_then(|path| docone_core::open_default(&path))
+                                    .and_then(|path| titora_core::open_default(&path))
                                     .err()
-                                    .map(|err| format!("无法打开随包声明：{err}"));
+                                    .map(|err| {
+                                        ui_format!(
+                                            "无法打开随包声明：{err}",
+                                            "Could not open bundled notices: {err}"
+                                        )
+                                    });
                                 c.notify();
                             },
                         )
@@ -668,9 +719,12 @@ impl Workspace {
                     .child(div().flex_1())
                     .when_some(self.settings_error.as_ref(), |b, e| b.child(e.clone()))
                     .child(
-                        self.keyboard_button("finish-settings", "完成", c, |s, w, c| {
-                            s.toggle_preferences(w, c)
-                        })
+                        self.keyboard_button(
+                            "finish-settings",
+                            crate::tr("完成"),
+                            c,
+                            |s, w, c| s.toggle_preferences(w, c),
+                        )
                         .track_focus(&self.settings_last),
                     ),
             );

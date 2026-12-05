@@ -107,7 +107,9 @@ impl<T> Flow<'_, T> {
             let h = slices.iter().map(|s| s.height).fold(0., f64::max);
             if h == 0. {
                 if self.y <= self.setup.top && self.notes.is_empty() {
-                    return Err(invalid("表格引用行与脚注首行超过单页可排印区域"));
+                    return Err(invalid(crate::i18n::tr(
+                        "表格引用行与脚注首行超过单页可排印区域",
+                    )));
                 }
                 self.next()?;
                 continue;

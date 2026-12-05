@@ -1,7 +1,7 @@
 #![cfg(target_os = "macos")]
-use docone_core::{PdfDocument, Workbook, WorkspaceFile};
 use std::{fs, io, path::Path, process::Command};
 use tempfile::tempdir;
+use titora_core::{PdfDocument, Workbook, WorkspaceFile};
 const FIXTURE: &[u8] = include_bytes!("fixtures/reader.pdf");
 
 #[test]
@@ -152,7 +152,7 @@ assert boxes[1][2]<boxes[2][0] or boxes[2][2]<boxes[1][0],boxes
 
 #[test]
 fn local_outline_and_saved_reading_position_survive_a_restart() {
-    use docone_core::{SavedTab, Session};
+    use titora_core::{SavedTab, Session};
     let dir = tempdir().unwrap();
     let path = dir.path().canonicalize().unwrap().join("合同.pdf");
     fs::write(&path, FIXTURE).unwrap();
@@ -194,7 +194,7 @@ fn local_outline_and_saved_reading_position_survive_a_restart() {
 
 #[test]
 fn saves_standard_annotations_and_recovers_pending_edits_after_an_external_change() {
-    use docone_core::{DraftStore, PagePoint, Session};
+    use titora_core::{DraftStore, PagePoint, Session};
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
     let src = dir.join("附件.pdf");
@@ -247,7 +247,7 @@ fn saves_standard_annotations_and_recovers_pending_edits_after_an_external_chang
 #[test]
 #[ignore = "requires Poppler GLib, pdftoppm and Pillow"]
 fn poppler_reopens_chinese_annotations_at_the_selected_locations() {
-    use docone_core::PagePoint;
+    use titora_core::PagePoint;
     let temp = tempdir().unwrap();
     let dir = std::env::var_os("DOCONE_QA_PDF_ANNOT_DIR")
         .map(std::path::PathBuf::from)
@@ -300,7 +300,7 @@ fn poppler_reopens_chinese_annotations_at_the_selected_locations() {
 
 #[test]
 fn preserves_an_original_with_a_nested_signature_field() {
-    use docone_core::PagePoint;
+    use titora_core::PagePoint;
     let tmp = tempdir().unwrap();
     let bytes = revise_object(
         1,
@@ -347,7 +347,7 @@ fn revise_object(number: usize, dictionary: &str) -> Vec<u8> {
     bytes
 }
 fn annotated_contract(dir: &Path) -> PdfDocument {
-    use docone_core::PagePoint;
+    use titora_core::PagePoint;
     let path = dir.join("contract.pdf");
     // The contract title has an internal link to its scanned appendix on page three.
     let bytes = revise_object(
@@ -366,7 +366,7 @@ fn annotated_contract(dir: &Path) -> PdfDocument {
 
 #[test]
 fn page_edits_follow_the_same_sheet_through_moves_undo_recovery_and_save() {
-    use docone_core::{DraftStore, PagePoint, Session};
+    use titora_core::{DraftStore, PagePoint, Session};
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
     let mut doc = annotated_contract(dir);
@@ -647,7 +647,7 @@ fn split_merge_and_resplit_preserve_legacy_flag_positions() -> io::Result<()> {
     let split = dir.path().join("节选.pdf");
     source.export_pages(2..=3, &[], &split)?;
     let mut selected = PdfDocument::open(&split)?;
-    selected.add_note(1, docone_core::PagePoint { x: 0.8, y: 0.8 }, "验收坐标")?;
+    selected.add_note(1, titora_core::PagePoint { x: 0.8, y: 0.8 }, "验收坐标")?;
     source.move_page(3, 1)?;
     let merge = dir.path().join("合并.pdf");
     source.export_pages(1..=2, std::slice::from_ref(&split), &merge)?;
@@ -741,7 +741,7 @@ fn type1_text_survives_selection_merge_and_another_save() -> io::Result<()> {
     let split = folder.join("节选.pdf");
     doc.export_pages(2..=3, &[], &split)?;
     let mut selected = PdfDocument::open(&split)?;
-    let note = docone_core::PagePoint { x: 0.8, y: 0.7 };
+    let note = titora_core::PagePoint { x: 0.8, y: 0.7 };
     selected.add_note(1, note, "核对第二页")?;
     selected.save_as(&folder.join("批注.pdf"))?;
     let second = folder.join("再次节选.pdf");

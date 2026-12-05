@@ -100,7 +100,10 @@ impl Sources {
         }
         for (id, used_pages) in uses {
             if cancelled() {
-                return Err(io::Error::new(io::ErrorKind::Interrupted, "PDF 导出已取消"));
+                return Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    crate::i18n::tr("PDF 导出已取消"),
+                ));
             }
             let mut font = pdf.read(id)?;
             if !matches!(font.get(b"Subtype"),Ok(Value::Atom(t)) if t==b"/Type1") {
@@ -303,7 +306,7 @@ fn read_cmap(raw: &[u8]) -> Option<UnicodeMap> {
 
 fn encode(map: &UnicodeMap) -> Vec<u8> {
     let mut out = String::from(
-        "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /DocOne-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n",
+        "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Titora-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n",
     );
     let entries = map.iter().collect::<Vec<_>>();
     for group in entries.chunks(100) {

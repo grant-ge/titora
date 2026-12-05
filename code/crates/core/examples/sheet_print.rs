@@ -3,8 +3,8 @@ use std::io;
 
 #[cfg(any(windows, target_os = "macos"))]
 fn main() -> io::Result<()> {
-    use docone_core::{SheetPrintOptions, Workbook};
     use std::{path::Path, time::Instant};
+    use titora_core::{SheetPrintOptions, Workbook};
 
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let [source, output, pages @ ..] = args.as_slice() else {

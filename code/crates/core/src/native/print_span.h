@@ -14,8 +14,8 @@ typedef struct {
     // Pictures always have a positive frame; the bitmap may be NULL during measurement.
     void *image;
     double width, height;
-} DocOneSpan;
+} TitoraSpan;
 
-typedef enum { JustifyNone, JustifyWrappedLines, JustifyAllLines } DocOneJustification;
+typedef enum { JustifyNone, JustifyWrappedLines, JustifyAllLines } TitoraJustification;
 
-typedef bool (*DocOneWrite)(void *, const unsigned char *, size_t);
+typedef bool (*TitoraWrite)(void *, const unsigned char *, size_t);

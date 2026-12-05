@@ -58,7 +58,9 @@ fn check_properties(xml: &str, check: &dyn Fn() -> io::Result<()>) -> io::Result
                     _ => false,
                 };
                 if !ok {
-                    return Err(invalid("当前脚注排印支持连续十进制编号与页底位置"));
+                    return Err(invalid(crate::i18n::tr(
+                        "当前脚注排印支持连续十进制编号与页底位置",
+                    )));
                 }
             }
             _ => {}
@@ -74,7 +76,7 @@ pub(crate) fn load(doc: &WordDocument, check: &dyn Fn() -> io::Result<()>) -> io
                 .insert(reference.id, (reference.number, p + 1))
                 .is_some()
             {
-                return Err(invalid("脚注引用编号重复"));
+                return Err(invalid(crate::i18n::tr("脚注引用编号重复")));
             }
         }
     }
@@ -88,8 +90,9 @@ pub(crate) fn load(doc: &WordDocument, check: &dyn Fn() -> io::Result<()>) -> io
         check,
     )?
     else {
-        return Err(invalid(format!(
-            "正文第 {first} 段含脚注引用，但文档缺少脚注部件，暂不支持排印"
+        return Err(invalid(crate::ui_format!(
+            "正文第 {first} 段含脚注引用，但文档缺少脚注部件，暂不支持排印",
+            "Paragraph {first} references a footnote but the footnotes part is missing. Printing is unavailable."
         )));
     };
     if let Some(settings) = doc.package.related_xml(
@@ -106,7 +109,7 @@ pub(crate) fn load(doc: &WordDocument, check: &dyn Fn() -> io::Result<()>) -> io
         }
         let id = node
             .attr("id")
-            .ok_or_else(|| invalid("脚注缺少编号"))?
+            .ok_or_else(|| invalid(crate::i18n::tr("脚注缺少编号")))?
             .parse::<i64>()
             .map_err(invalid)?;
         if matches!(
@@ -118,20 +121,23 @@ pub(crate) fn load(doc: &WordDocument, check: &dyn Fn() -> io::Result<()>) -> io
                 "drawing" | "pict" | "fldSimple" | "instrText"
             ) || n.name == "t" && !n.text.trim().is_empty()
         }) {
-            return Err(invalid("当前排印无法还原自定义脚注分隔文字或图形"));
+            return Err(invalid(crate::i18n::tr(
+                "当前排印无法还原自定义脚注分隔文字或图形",
+            )));
         }
         let Some(&(number, paragraph)) = wanted.get(&id) else {
             return Ok(());
         };
         if node.attr("type").is_some_and(|v| v != "normal") {
-            return Err(invalid("脚注引用指向分隔符"));
+            return Err(invalid(crate::i18n::tr("脚注引用指向分隔符")));
         }
         let mut note = Vec::new();
         let mut marker = false;
         for p in &node.children {
             if p.name != "p" {
-                return Err(invalid(format!(
+                return Err(invalid(crate::ui_format!(
                     "正文第 {paragraph} 段的脚注含暂不支持的 {}",
+                    "Footnote in paragraph {paragraph} contains unsupported {}",
                     p.name
                 )));
             }
@@ -157,12 +163,16 @@ pub(crate) fn load(doc: &WordDocument, check: &dyn Fn() -> io::Result<()>) -> io
                                 | "pageBreakBefore"
                         )
                     }) {
-                        return Err(invalid("脚注包含段落修订、列表或分页设置"));
+                        return Err(invalid(crate::i18n::tr("脚注包含段落修订、列表或分页设置")));
                     }
                     continue;
                 }
                 if run.name != "r" {
-                    return Err(invalid(format!("脚注含暂不支持的 {}", run.name)));
+                    return Err(invalid(crate::ui_format!(
+                        "脚注含暂不支持的 {}",
+                        "Footnote contains unsupported {}",
+                        run.name
+                    )));
                 }
                 let props = run.child("rPr");
                 let font = run_font(doc, base, props)?;
@@ -179,7 +189,12 @@ pub(crate) fn load(doc: &WordDocument, check: &dyn Fn() -> io::Result<()>) -> io
                             lines.push(Vec::new());
                             continue;
                         }
-                        name => return Err(invalid(format!("脚注含暂不支持的 {name}"))),
+                        name => {
+                            return Err(invalid(crate::ui_format!(
+                                "脚注含暂不支持的 {name}",
+                                "Footnote contains unsupported {name}"
+                            )));
+                        }
                     };
                     lines.last_mut().unwrap().push(Run { text, font });
                 }
@@ -187,15 +202,21 @@ pub(crate) fn load(doc: &WordDocument, check: &dyn Fn() -> io::Result<()>) -> io
             note.extend(lines);
         }
         if !marker {
-            return Err(invalid(format!("正文第 {paragraph} 段的脚注缺少标号")));
+            return Err(invalid(crate::ui_format!(
+                "正文第 {paragraph} 段的脚注缺少标号",
+                "Footnote in paragraph {paragraph} is missing its marker"
+            )));
         }
         if notes.insert(id, note).is_some() {
-            return Err(invalid("脚注编号重复"));
+            return Err(invalid(crate::i18n::tr("脚注编号重复")));
         }
         Ok(())
     })?;
     if let Some((id, (_, p))) = wanted.iter().find(|(id, _)| !notes.contains_key(id)) {
-        return Err(invalid(format!("正文第 {p} 段的脚注 {id} 缺失")));
+        return Err(invalid(crate::ui_format!(
+            "正文第 {p} 段的脚注 {id} 缺失",
+            "Missing footnote {id} in paragraph {p}"
+        )));
     }
     Ok(notes)
 }
@@ -214,7 +235,12 @@ fn run_font(doc: &WordDocument, base: Font, props: Option<&Node>) -> io::Result<
                             .map(str::to_owned))
                     })?
                 }
-                name => return Err(invalid(format!("脚注含暂不支持的文字属性 {name}"))),
+                name => {
+                    return Err(invalid(crate::ui_format!(
+                        "脚注含暂不支持的文字属性 {name}",
+                        "Footnote has unsupported text property {name}"
+                    )));
+                }
             }
         }
     }

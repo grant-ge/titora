@@ -1,10 +1,10 @@
 use super::*;
-use docone_core::{TextFilter, TextFilterOptions};
 use gpui_component::checkbox::Checkbox;
+use titora_core::{TextFilter, TextFilterOptions};
 
 pub(in crate::workspace) struct FilterPanel {
     choices: TextFilterOptions,
-    table: Option<docone_core::CellRange>,
+    table: Option<titora_core::CellRange>,
     _query_changes: Subscription,
     sheet: usize,
     pub(in crate::workspace) column: usize,
@@ -23,16 +23,17 @@ impl Workspace {
             let tab = &mut self.tabs[index];
             tab.sync_editor(c)?;
             let (WorkspaceFile::Excel(book), Some(grid)) = (&mut tab.doc, &tab.grid) else {
-                return Err(io::Error::other("请选择工作表"));
+                return Err(io::Error::other(crate::tr("请选择工作表")));
             };
             let range = grid
                 .range
-                .ok_or_else(|| io::Error::other("请选择表头及明细行"))?;
+                .ok_or_else(|| io::Error::other(crate::tr("请选择表头及明细行")))?;
             let sheet = grid.sheet;
             let changed = book.create_filter_area(sheet, range)?;
             self.finish_grid_edit(index, sheet, range, changed, w, c)?;
-            Ok(format!(
+            Ok(ui_format!(
                 "筛选区域 {range} · 第 {} 行为表头",
+                "Filter range {range} · header on row {}",
                 range.top_left().0
             ))
         })();
@@ -86,10 +87,10 @@ impl Workspace {
             };
             let value = c.new(|cx| {
                 InputState::new(w, cx)
-                    .placeholder(if choices.numeric {
-                        "如 >=7 或 >=7 && <10"
+                    .placeholder_label(if choices.numeric {
+                        || crate::tr("如 >=7 或 >=7 && <10")
                     } else {
-                        "搜索或输入完整值"
+                        || crate::tr("搜索或输入完整值")
                     })
                     .default_value(choices.comparison.clone().unwrap_or_default())
                     .validate(|value, _| !value.chars().any(char::is_control))
@@ -160,13 +161,13 @@ impl Workspace {
             let tab = &mut self.tabs[index];
             tab.sync_editor(c)?;
             let (WorkspaceFile::Excel(book), Some(grid)) = (&mut tab.doc, &mut tab.grid) else {
-                return Err(io::Error::other("请选择工作表"));
+                return Err(io::Error::other(crate::tr("请选择工作表")));
             };
             let panel = grid
                 .filter_panel
                 .as_ref()
                 .filter(|p| p.sheet == grid.sheet)
-                .ok_or_else(|| io::Error::other("请打开列筛选"))?;
+                .ok_or_else(|| io::Error::other(crate::tr("请打开列筛选")))?;
             let sheet = panel.sheet;
             let column = panel.column;
             let (range, changed) = if let Some(range) = panel.table {
@@ -178,7 +179,7 @@ impl Workspace {
                 let range = book
                     .visibility(sheet)?
                     .filter
-                    .ok_or_else(|| io::Error::other("当前工作表没有筛选区域"))?;
+                    .ok_or_else(|| io::Error::other(crate::tr("当前工作表没有筛选区域")))?;
                 (
                     range,
                     book.set_text_filter(sheet, column, action, panel.restore_unknown)?,
@@ -193,8 +194,9 @@ impl Workspace {
             let selection = format!("{}{row}", column_label(col)).parse()?;
             grid.filter_panel = None;
             self.finish_grid_edit(index, sheet, selection, changed, w, c)?;
-            Ok(format!(
+            Ok(ui_format!(
                 "{} 列筛选 · {count} 行明细可见",
+                "{} column filters · {count} visible rows",
                 column_label(column)
             ))
         })();
@@ -222,12 +224,12 @@ impl Workspace {
             .py_1();
         if panel.choices.numeric {
             for (n, (op, label)) in [
-                ("=", "等于"),
-                ("<>", "不等于"),
-                (">", "大于"),
-                (">=", "至少"),
-                ("<", "小于"),
-                ("<=", "至多"),
+                ("=", crate::tr("等于")),
+                ("<>", crate::tr("不等于")),
+                (">", crate::tr("大于")),
+                (">=", crate::tr("至少")),
+                ("<", crate::tr("小于")),
+                ("<=", crate::tr("至多")),
             ]
             .into_iter()
             .enumerate()
@@ -236,7 +238,7 @@ impl Workspace {
                 items = items.child(
                     Button::new(("filter-operator", n))
                         .small()
-                        .ghost()
+                        .outline()
                         .label(label)
                         .on_click(c.listener(move |_, _, w, c| {
                             let text = value.read(c).value();
@@ -287,13 +289,13 @@ impl Workspace {
                 );
             }
             if more {
-                items = items.child("输入文字可缩小候选范围");
+                items = items.child(crate::tr("输入文字可缩小候选范围"));
             }
             if panel.choices.has_blank || panel.choices.blank {
                 items = items.child(
                     Checkbox::new(("filter-empty", index))
                         .small()
-                        .label("空白")
+                        .label(crate::tr("空白"))
                         .checked(panel.choices.blank)
                         .on_click(c.listener(move |s, checked: &bool, _, c| {
                             if let Some(panel) = s.tabs[index]
@@ -315,7 +317,7 @@ impl Workspace {
             .px_2()
             .py_1()
             .items_center()
-            .child(format!("{} 列", column_label(panel.column)))
+            .child(ui_format!("{} 列", "Column {}", column_label(panel.column)))
             .child(
                 div()
                     .w(px(if panel.choices.numeric { 200. } else { 145. }))
@@ -325,9 +327,9 @@ impl Workspace {
                 Button::new(("filter-apply", index))
                     .small()
                     .label(if panel.choices.numeric {
-                        "应用数值条件"
+                        crate::tr("应用数值条件")
                     } else {
-                        "仅此文本"
+                        crate::tr("仅此文本")
                     })
                     .on_click(c.listener(move |s, _, w, c| s.submit_filter_value(index, w, c))),
             );
@@ -336,7 +338,10 @@ impl Workspace {
             bar = bar.child(
                 Button::new(("filter-selected", index))
                     .small()
-                    .label(format!("应用勾选（{count}）"))
+                    .label(ui_format!(
+                        "应用勾选（{count}）",
+                        "Apply selection ({count})"
+                    ))
                     .on_click(c.listener(move |s, _, w, c| {
                         if let Some(panel) = s.tabs[index]
                             .grid
@@ -353,13 +358,13 @@ impl Workspace {
             );
         }
         for (id, label, action) in [
-            ("filter-again", "重新应用", TextFilter::Reapply),
-            ("filter-clear", "清除此列", TextFilter::Clear),
+            ("filter-again", crate::tr("重新应用"), TextFilter::Reapply),
+            ("filter-clear", crate::tr("清除此列"), TextFilter::Clear),
         ] {
             bar = bar.child(
                 Button::new((id, index))
                     .small()
-                    .ghost()
+                    .outline()
                     .label(label)
                     .on_click(
                         c.listener(move |s, _, w, c| s.apply_filter(index, action.clone(), w, c)),
@@ -372,11 +377,11 @@ impl Workspace {
                 bar.child(
                     Button::new(("filter-ownership", index))
                         .small()
-                        .ghost()
+                        .outline()
                         .label(if restore {
-                            "原文件隐藏行：允许恢复旧条件排除的行"
+                            crate::tr("原文件隐藏行：允许恢复旧条件排除的行")
                         } else {
-                            "原文件隐藏行：保留来源不明的行"
+                            crate::tr("原文件隐藏行：保留来源不明的行")
                         })
                         .on_click(c.listener(move |s, _, _, c| {
                             if let Some(panel) = s.tabs[index]

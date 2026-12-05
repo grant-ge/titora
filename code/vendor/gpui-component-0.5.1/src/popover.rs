@@ -33,6 +33,7 @@ pub struct Popover {
     /// Style for trigger element.
     /// This is used for hotfix the trigger element style to support w_full.
     trigger_style: Option<StyleRefinement>,
+    keyboard_trigger: bool,
     mouse_button: MouseButton,
     appearance: bool,
     overlay_closable: bool,
@@ -48,6 +49,7 @@ impl Popover {
             anchor: Corner::TopLeft,
             trigger: None,
             trigger_style: None,
+            keyboard_trigger: false,
             content: None,
             tracked_focus_handle: None,
             children: vec![],
@@ -58,6 +60,11 @@ impl Popover {
             open: None,
             on_open_change: None,
         }
+    }
+
+    pub(crate) fn keyboard_trigger(mut self) -> Self {
+        self.keyboard_trigger = true;
+        self
     }
 
     /// Set the anchor corner of the popover, default is `Corner::TopLeft`.
@@ -312,6 +319,19 @@ impl RenderOnce for Popover {
         let el = div()
             .id(self.id)
             .child((trigger)(open, window, cx))
+            .when(!open && self.keyboard_trigger, |trigger| {
+                let state = state.clone();
+                trigger.on_key_down(move |event, window, cx| {
+                    if !event.keystroke.modifiers.modified()
+                        && matches!(event.keystroke.key.as_str(), "enter" | "space" | "down")
+                    {
+                        state.update(cx, |s, cx| s.show(window, cx));
+                        window.prevent_default();
+                        cx.stop_propagation();
+                        cx.notify(parent_view_id);
+                    }
+                })
+            })
             .on_mouse_down(self.mouse_button, {
                 let state = state.clone();
                 move |_, window, cx| {

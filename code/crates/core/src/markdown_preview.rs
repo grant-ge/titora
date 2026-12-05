@@ -10,7 +10,10 @@ use url::Url;
 pub(crate) fn local_image_url(base: &Url, target: &str) -> io::Result<Url> {
     let url = base.join(target).map_err(io::Error::other)?;
     if url.scheme() != "file" || url.host_str().is_some() {
-        return Err(io::Error::other(format!("请先将图片保存到本地：{target}")));
+        return Err(io::Error::other(crate::ui_format!(
+            "请先将图片保存到本地：{target}",
+            "Save the image locally first: {target}"
+        )));
     }
     Ok(url)
 }
@@ -18,7 +21,7 @@ pub(crate) fn local_image_url(base: &Url, target: &str) -> io::Result<Url> {
 pub(crate) fn local_image_path(base: &Url, target: &str) -> io::Result<PathBuf> {
     local_image_url(base, target)?
         .to_file_path()
-        .map_err(|_| io::Error::other("本地图片路径无效"))
+        .map_err(|_| io::Error::other(crate::i18n::tr("本地图片路径无效")))
 }
 
 #[derive(Default)]
@@ -59,7 +62,8 @@ impl PreviewImages {
         if !text.contains("![") {
             return Ok(result);
         }
-        let base = Url::from_file_path(path).map_err(|_| io::Error::other("Markdown 路径无效"))?;
+        let base = Url::from_file_path(path)
+            .map_err(|_| io::Error::other(crate::i18n::tr("Markdown 路径无效")))?;
         let tree = Tree::parse(text)?;
         let mut line_starts = vec![0];
         line_starts.extend(text.match_indices('\n').map(|(offset, _)| offset + 1));
@@ -80,7 +84,7 @@ impl PreviewImages {
                     if file.metadata()?.is_file() {
                         Ok(file)
                     } else {
-                        Err(io::Error::other("图片必须是普通文件"))
+                        Err(io::Error::other(crate::i18n::tr("图片必须是普通文件")))
                     }
                 })
             });
@@ -88,8 +92,9 @@ impl PreviewImages {
                 Ok(file) => {
                     result.files.insert(file.clone());
                 }
-                Err(err) => result.issues.push(format!(
+                Err(err) => result.issues.push(crate::ui_format!(
                     "第 {} 行 · {} · {target} · {err}",
+                    "Line {} · {} · {target} · {err}",
                     node.line(),
                     node.plain()
                 )),

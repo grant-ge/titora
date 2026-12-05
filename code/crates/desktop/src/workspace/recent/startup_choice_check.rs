@@ -1,7 +1,7 @@
 //! Launch the real workspace with one profile across chooser, restore and interrupted runs.
 use super::*;
-use docone_core::{WordDocument, Workbook};
 use std::time::Instant;
+use titora_core::{WordDocument, Workbook};
 
 const CONTRACT: &str = "合同.docx";
 const QUOTE: &str = "报价.xlsx";

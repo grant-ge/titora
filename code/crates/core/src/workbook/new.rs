@@ -13,11 +13,13 @@ impl Workbook {
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("xlsx"))
         {
-            return Err(invalid("请使用 .xlsx 扩展名"));
+            return Err(invalid(crate::i18n::tr("请使用 .xlsx 扩展名")));
         }
         let path = std::path::absolute(path)?;
-        let mut file =
-            NamedTempFile::new_in(path.parent().ok_or_else(|| invalid("缺少目标目录"))?)?;
+        let mut file = NamedTempFile::new_in(
+            path.parent()
+                .ok_or_else(|| invalid(crate::i18n::tr("缺少目标目录")))?,
+        )?;
         const S: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         const R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
         const REL: &str = "http://schemas.openxmlformats.org/package/2006/relationships";

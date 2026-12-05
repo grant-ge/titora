@@ -316,7 +316,9 @@ impl Sheet {
         revision: Revision<'_>,
     ) -> io::Result<BTreeMap<String, Option<Calculated>>> {
         if self.grouped {
-            return Err(super::invalid("工作表含组合公式，无法可靠更新公式缓存"));
+            return Err(super::invalid(crate::i18n::tr(
+                "工作表含组合公式，无法可靠更新公式缓存",
+            )));
         }
         let mut results = BTreeMap::new();
         let mut formulas: BTreeSet<_> = self
@@ -428,8 +430,9 @@ impl Evaluator<'_> {
                     return None;
                 }
                 Ok(sheet) if sheet.grouped => {
-                    self.load_error = Some(super::invalid(format!(
+                    self.load_error = Some(super::invalid(crate::ui_format!(
                         "引用的工作表「{}」含组合公式",
+                        "Referenced worksheet “{}” contains grouped formulas",
                         self.revision.sheets[index].name
                     )));
                     return None;
@@ -617,9 +620,9 @@ pub(super) fn validate(expression: &str, sheet: usize, sheets: &[SheetInfo]) -> 
     if parser.scalar_expression(0).is_some() && parser.rest.trim().is_empty() {
         Ok(())
     } else {
-        Err(super::invalid(
+        Err(super::invalid(crate::i18n::tr(
             "请检查公式、工作表名称和引用；当前支持算术、百分比、SUM、COUNT、COUNTA、COUNTIF、SUMIF、COUNTIFS、SUMIFS、AVERAGEIF、AVERAGEIFS、MIN、MAX、AVERAGE、ROUND、ROUNDUP、ROUNDDOWN、VLOOKUP、IFNA、NA 和可见行 SUBTOTAL(101/102/103/104/105/109)",
-        ))
+        )))
     }
 }
 
@@ -666,7 +669,7 @@ pub(super) fn insert_column(
         let index = reference.column;
         if index >= at {
             if index == super::Workbook::MAX_COLUMNS {
-                return Err(super::invalid("插列后公式引用超出 XFD 列"));
+                return Err(super::invalid(crate::i18n::tr("插列后公式引用超出 XFD 列")));
             }
             reference.write_column(expression, suffix, index + 1, &mut out);
         }
@@ -718,7 +721,7 @@ fn rewrite_rows(
         let moved = row
             .checked_add_signed(displacement)
             .filter(|n| (1..=super::Workbook::MAX_ROWS).contains(n))
-            .ok_or_else(|| super::invalid("移动后公式引用将超出工作表行范围"))?;
+            .ok_or_else(|| super::invalid(crate::i18n::tr("移动后公式引用将超出工作表行范围")))?;
         out.replace_range(span, &moved.to_string());
     }
     Ok(out)
@@ -737,7 +740,9 @@ fn cell_references(
         references: Some(&mut rows),
     };
     if parser.scalar_expression(0).is_none() || !parser.rest.trim().is_empty() {
-        return Err(super::invalid("此公式含暂不支持的表达式，无法调整其引用"));
+        return Err(super::invalid(crate::i18n::tr(
+            "此公式含暂不支持的表达式，无法调整其引用",
+        )));
     }
     Ok(rows)
 }

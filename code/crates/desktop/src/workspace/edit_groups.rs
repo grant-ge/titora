@@ -24,7 +24,7 @@ impl Tab {
         self.source_peer.is_some()
     }
     #[cfg(any(windows, target_os = "macos"))]
-    pub(super) fn pdf_views(&self, c: &App) -> Option<[docone_core::PdfViewPosition; 2]> {
+    pub(super) fn pdf_views(&self, c: &App) -> Option<[titora_core::PdfViewPosition; 2]> {
         Some([
             self.pdf.as_ref()?.view.read(c).position(),
             self.pdf_peer.as_ref()?.view.read(c).position(),
@@ -33,7 +33,7 @@ impl Tab {
     #[cfg(any(windows, target_os = "macos"))]
     pub(super) fn restore_pdf_views(
         &mut self,
-        positions: [docone_core::PdfViewPosition; 2],
+        positions: [titora_core::PdfViewPosition; 2],
         c: &mut App,
     ) {
         for (reader, mark) in self
@@ -141,7 +141,7 @@ impl Workspace {
             });
             return;
         }
-        let (editor, changes) = Self::editor(String::new(), EditorKind::Markdown, w, c);
+        let (editor, changes) = Self::editor(String::new(), EditorKind::Source, w, c);
         self.tabs[i]
             .editor
             .update(c, |input, c| input.link_source_view(&editor, c));
@@ -152,7 +152,8 @@ impl Workspace {
                 }
             });
         }
-        let format_controls = Some(Self::observe_format_controls(&editor, w, c));
+        let format_controls = matches!(self.tabs[i].doc, WorkspaceFile::Markdown(_))
+            .then(|| Self::observe_format_controls(&editor, w, c));
         self.tabs[i].source_peer = Some(SourceView {
             editor,
             changes,
@@ -178,7 +179,7 @@ impl Workspace {
         peer.view_revision = tab.local_edits;
         if doc.paragraphs().get(p).is_some_and(|v| v.editable()) {
             let justify =
-                doc.effective_alignment(p).ok() == Some(docone_core::WordAlignment::Justify);
+                doc.effective_alignment(p).ok() == Some(titora_core::WordAlignment::Justify);
             peer.editor
                 .update(c, |f, c| f.set_justified_paragraph(justify, c));
         }
@@ -242,7 +243,7 @@ impl Workspace {
         {
             let tab = &mut self.tabs[i];
             if tab.editor.read(c).is_composing() {
-                self.status = "请先确认当前段落的输入".into();
+                self.status = crate::tr("请先确认当前段落的输入").into();
                 c.notify();
                 return false;
             }
@@ -424,11 +425,51 @@ impl Workspace {
             )
     }
 
+    #[cfg(target_os = "macos")]
+    pub(super) fn web_preview_button(
+        &self,
+        tab: &Tab,
+        right: bool,
+        cx: &Context<Self>,
+    ) -> Option<Stateful<Div>> {
+        if !tab.read_only_source() {
+            return None;
+        }
+        let path = tab.doc.path();
+        let ext = path.extension()?;
+        let label = if ext.eq_ignore_ascii_case("css") {
+            crate::tr("在新窗口查看 CSS 样式示例")
+        } else if ext.eq_ignore_ascii_case("html") || ext.eq_ignore_ascii_case("htm") {
+            crate::tr("在新窗口预览 HTML 页面")
+        } else {
+            return None;
+        };
+        let path = path.to_owned();
+        Some(
+            self.keyboard_button(
+                ("web-preview", usize::from(right)),
+                label,
+                cx,
+                move |s, _, c| {
+                    if let Err(err) = crate::web_preview::show(&path, titora_core::i18n::english())
+                    {
+                        s.status =
+                            ui_format!("无法打开预览：{err}", "Could not open preview: {err}");
+                        c.notify();
+                    }
+                },
+            )
+            .key_context("TitoraToolbar")
+            .border_color(cx.theme().border),
+        )
+    }
+
     pub(super) fn edit_pane(
         &mut self,
         index: Option<usize>,
         right: bool,
         groups: Option<Groups>,
+        pane_width: f32,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -438,11 +479,12 @@ impl Workspace {
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(
-                    self.keyboard_button("open-peer", "打开右侧文件…", cx, |s, w, c| {
-                        s.pick(false, w, c)
-                    }),
-                )
+                .child(self.keyboard_button(
+                    "open-peer",
+                    crate::tr("打开右侧文件…"),
+                    cx,
+                    |s, w, c| s.pick(false, w, c),
+                ))
                 .into_any_element();
         };
         let writing = self.settings.writing;
@@ -453,10 +495,12 @@ impl Workspace {
             self.refresh_word_peer(index, window, cx);
             let peer =
                 groups.is_some_and(|g| g.right != right) && self.tabs[index].source_peer.is_some();
+            if !peer
+                && let Some(controls) = self.word_alignment_controls(index, pane_width, window, cx)
+            {
+                primary = primary.child(controls.flex_shrink_0());
+            }
             if groups.is_some() && self.tabs[index].source_peer.is_none() {
-                if let Some(controls) = self.word_alignment_controls(index, window, cx) {
-                    primary = primary.child(controls.flex_shrink_0());
-                }
                 if let Some(find) = self.tabs[index].word_find.as_ref().filter(|s| s.visible) {
                     primary = primary.child(self.word_find_panel(find, cx));
                 }
@@ -476,8 +520,39 @@ impl Workspace {
                 index,
                 true,
                 groups.is_some_and(|g| g.right != right),
+                pane_width,
                 cx,
             )));
+        } else if matches!(&self.tabs[index].doc, WorkspaceFile::Text(_)) {
+            let tab = &self.tabs[index];
+            let editor = if groups.is_some_and(|g| g.right != right) {
+                tab.source_peer.as_ref().map_or(&tab.editor, |p| &p.editor)
+            } else {
+                &tab.editor
+            };
+            if tab.read_only_source() {
+                let bar = div()
+                    .px_4()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_2()
+                    .child(crate::tr("只读源码"));
+                #[cfg(target_os = "macos")]
+                let bar = bar.children(self.web_preview_button(tab, right, cx));
+                primary = primary.child(bar);
+            }
+            primary = primary.child(
+                div().flex_1().min_h_0().p_4().child(
+                    Input::new(editor)
+                        .disabled(tab.read_only_source())
+                        .font_family(font_family(Typeface::Mono))
+                        .text_size(px(body_size))
+                        .line_height(px(leading))
+                        .appearance(false)
+                        .size_full(),
+                ),
+            );
         } else {
             #[cfg(any(windows, target_os = "macos"))]
             let reader = if groups.is_some_and(|g| g.right != right) {
@@ -510,7 +585,7 @@ impl Workspace {
                             .p_4()
                             .w_full()
                             .max_w(px(writing.width.into()))
-                            .key_context("DocOneMarkdown")
+                            .key_context("TitoraMarkdown")
                             .on_action(cx.listener(|s, _: &crate::ToggleMarkdownWriting, w, c| {
                                 if s.active
                                     .is_some_and(|i| !s.tabs[i].editor.read(c).is_composing())
@@ -532,10 +607,10 @@ impl Workspace {
                                 cx.listener(|s, _: &crate::EditLink, w, c| s.open_link(w, c)),
                             )
                             .on_action(cx.listener(|s, _: &crate::ToggleBold, w, c| {
-                                s.format_markdown(docone_core::InlineFormat::Bold, w, c)
+                                s.format_markdown(titora_core::InlineFormat::Bold, w, c)
                             }))
                             .on_action(cx.listener(|s, _: &crate::ToggleItalic, w, c| {
-                                s.format_markdown(docone_core::InlineFormat::Italic, w, c)
+                                s.format_markdown(titora_core::InlineFormat::Italic, w, c)
                             }))
                             .child(
                                 Input::new(editor)
@@ -574,27 +649,35 @@ impl Workspace {
                         }
                     }
                 }))
-                .child(
-                    div()
-                        .px_3()
-                        .h(px(30.))
-                        .flex()
-                        .items_center()
-                        .flex_shrink_0()
-                        .border_b_1()
-                        .border_color(if g.right == right {
-                            cx.theme().primary
-                        } else {
-                            cx.theme().border
-                        })
-                        .child(title)
-                        .on_mouse_down(
-                            MouseButton::Left,
-                            cx.listener(move |s, _, w, c| {
-                                w.prevent_default();
-                                s.switch_group(right, w, c)
-                            }),
-                        ),
+                .when(
+                    self.pane_layout(window.viewport_size().width, true)
+                        .left
+                        .is_some(),
+                    |pane| {
+                        pane.child(
+                            div()
+                                .px_3()
+                                .h(px(30.))
+                                .flex()
+                                .items_center()
+                                .flex_shrink_0()
+                                .border_b_1()
+                                .border_color(if g.right == right {
+                                    cx.theme().primary
+                                } else {
+                                    cx.theme().border
+                                })
+                                .child(div().truncate().child(title))
+                                .when(self.tabs[index].dirty, |h| h.child(" •"))
+                                .on_mouse_down(
+                                    MouseButton::Left,
+                                    cx.listener(move |s, _, w, c| {
+                                        w.prevent_default();
+                                        s.switch_group(right, w, c)
+                                    }),
+                                ),
+                        )
+                    },
                 )
                 .child(div().flex_1().min_h_0().min_w_0().child(primary))
                 .into_any_element();

@@ -1,6 +1,6 @@
-use docone_core::{CsvDelimiter, Workbook};
 use std::{fs, io, path::Path};
 use tempfile::tempdir;
+use titora_core::{CsvDelimiter, Workbook};
 
 const TEMPLATE: &[u8] = include_bytes!("fixtures/lookup-quote.xlsx");
 
@@ -87,7 +87,7 @@ fn lookup_keys_and_returned_types_survive_row_changes_and_undo() -> io::Result<(
     assert_eq!(book.copy_values(0, "C2:F2".parse()?)?, "12.5\t3\t186\t0012");
     let cell = book.cell(0, "C2")?;
     assert!(
-        matches!(cell,docone_core::CellValue::Formula{expression,..} if expression.contains("$A$3:$D$6"))
+        matches!(cell,titora_core::CellValue::Formula{expression,..} if expression.contains("$A$3:$D$6"))
     );
     book.undo()?;
     book.set_formula(1, "F3", "F2+9")?;
@@ -105,8 +105,8 @@ fn lookup_keys_and_returned_types_survive_row_changes_and_undo() -> io::Result<(
 #[test]
 fn missing_prices_switch_between_text_zero_and_a_real_price_without_masking_errors()
 -> io::Result<()> {
-    use docone_core::CellValue;
     use std::io::Read;
+    use titora_core::CellValue;
     let dir = tempdir()?;
     let mut book = open_quote(dir.path())?;
     let price = r#"IFNA(VLOOKUP("NEW",'产品价目'!$A$2:$B$6,2,FALSE),"待询价")"#;
@@ -184,7 +184,7 @@ fn ifna_selects_only_missing_value_errors_and_tracks_both_branches() -> io::Resu
     book.set_formula(0, "I2", "IFNA(1,'产品价目'!B3)")?;
     book.insert_row_above(1, "A3".parse()?)?;
     assert!(
-        matches!(book.cell(0,"I2")?,docone_core::CellValue::Formula{expression,..} if expression=="IFNA(1,'产品价目'!B4)")
+        matches!(book.cell(0,"I2")?,titora_core::CellValue::Formula{expression,..} if expression=="IFNA(1,'产品价目'!B4)")
     );
     Ok(())
 }

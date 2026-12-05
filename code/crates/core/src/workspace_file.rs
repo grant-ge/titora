@@ -3,6 +3,7 @@ use std::{io, path::Path};
 
 pub enum WorkspaceFile {
     Markdown(Document),
+    Text(Document),
     #[cfg(any(windows, target_os = "macos"))]
     Pdf(crate::PdfDocument),
     Word(Box<WordDocument>),
@@ -23,10 +24,13 @@ impl WorkspaceFile {
             .is_some_and(|e| e.eq_ignore_ascii_case("xlsx"))
         {
             Workbook::create(&path)
-        } else if crate::is_markdown(&path) {
+        } else if crate::is_markdown(&path) || crate::is_plain_text(&path) {
             Document::create(&path).map(|_| ())
         } else {
-            Err(io::Error::other("请选择 Markdown、DOCX 或 XLSX 扩展名"))
+            Err(io::Error::other(crate::ui_format!(
+                "请选择 Markdown、TXT、DOCX 或 XLSX 扩展名",
+                "Choose a Markdown, TXT, DOCX or XLSX extension",
+            )))
         }
     }
     pub fn open(path: &Path) -> io::Result<(Self, String)> {
@@ -93,22 +97,23 @@ impl WorkspaceFile {
             #[cfg(not(any(windows, target_os = "macos")))]
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "此平台的 PDF 阅读尚未接入",
-            ));
-        }
-        if !crate::is_markdown(path) {
-            return Err(io::Error::new(
-                io::ErrorKind::Unsupported,
-                "DocOne 暂不支持此文件格式",
+                crate::i18n::tr("此平台的 PDF 阅读尚未接入"),
             ));
         }
         let (doc, text) = Document::open(path)?;
-        Ok((Self::Markdown(doc), text))
+        Ok((Self::from_document(doc), text))
+    }
+
+    pub(crate) fn from_document(doc: Document) -> Self {
+        match doc.kind {
+            crate::document::TextKind::Markdown => Self::Markdown(doc),
+            _ => Self::Text(doc),
+        }
     }
 
     pub fn path(&self) -> &Path {
         match self {
-            Self::Markdown(doc) => doc.path(),
+            Self::Markdown(doc) | Self::Text(doc) => doc.path(),
             Self::Word(doc) => doc.path(),
             Self::Excel(doc) => doc.path(),
             #[cfg(any(windows, target_os = "macos"))]
@@ -116,9 +121,9 @@ impl WorkspaceFile {
         }
     }
 
-    pub fn save(&mut self, markdown: &str) -> io::Result<()> {
+    pub fn save(&mut self, text: &str) -> io::Result<()> {
         match self {
-            Self::Markdown(doc) => doc.save(markdown),
+            Self::Markdown(doc) | Self::Text(doc) => doc.save(text),
             Self::Word(doc) => doc.save(),
             Self::Excel(doc) => doc.save(),
             #[cfg(any(windows, target_os = "macos"))]
@@ -126,10 +131,10 @@ impl WorkspaceFile {
         }
     }
 
-    pub fn save_as(&mut self, target: &Path, markdown: &str) -> io::Result<()> {
+    pub fn save_as(&mut self, target: &Path, text: &str) -> io::Result<()> {
         match self {
-            Self::Markdown(doc) => {
-                *doc = doc.save_as(target, markdown)?;
+            Self::Markdown(doc) | Self::Text(doc) => {
+                *doc = doc.save_as(target, text)?;
                 Ok(())
             }
             Self::Word(doc) => doc.save_as(target),

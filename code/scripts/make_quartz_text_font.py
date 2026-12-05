@@ -1,4 +1,4 @@
-"""Regenerate the original DocOne text-layer font template (requires fontTools)."""
+"""Regenerate the original Titora text-layer font template (requires fontTools)."""
 from pathlib import Path
 
 from fontTools.fontBuilder import FontBuilder
@@ -26,8 +26,8 @@ def main():
     cmap.platformID, cmap.platEncID, cmap.language = 3, 10, 0
     cmap.cmap = mapping
     font.font["cmap"].tables = [cmap]
-    font.setupNameTable({"familyName": "DocOneText0000", "styleName": "Regular",
-                         "psName": "DocOneText0000"}, mac=False)
+    font.setupNameTable({"familyName": "TitoraText0000", "styleName": "Regular",
+                         "psName": "TitoraText0000"}, mac=False)
     font.setupOS2(sTypoAscender=800, sTypoDescender=-200, usWinAscent=800, usWinDescent=200)
     font.setupPost(keepGlyphNames=False)
     font.font.recalcTimestamp = False

@@ -54,13 +54,13 @@ impl Tree {
         static REGISTER: Once = Once::new();
         REGISTER.call_once(|| unsafe { cmark_gfm_core_extensions_ensure_registered() });
         let p = NonNull::new(unsafe { cmark_parser_new(0) })
-            .ok_or_else(|| io::Error::other("Markdown 解析器初始化失败"))?
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("Markdown 解析器初始化失败")))?
             .as_ptr();
         for name in [c"table", c"tasklist", c"strikethrough", c"autolink"] {
             let ext = unsafe { cmark_find_syntax_extension(name.as_ptr()) };
             if ext.is_null() || unsafe { cmark_parser_attach_syntax_extension(p, ext) } == 0 {
                 unsafe { cmark_parser_free(p) };
-                return Err(io::Error::other("缺少 Markdown 扩展"));
+                return Err(io::Error::other(crate::i18n::tr("缺少 Markdown 扩展")));
             }
         }
         let root = unsafe {
@@ -71,7 +71,7 @@ impl Tree {
         };
         NonNull::new(root)
             .map(Self)
-            .ok_or_else(|| io::Error::other("无法解析 Markdown"))
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("无法解析 Markdown")))
     }
     pub fn root(&self) -> Node<'_> {
         Node(self.0, PhantomData)
@@ -146,7 +146,7 @@ impl<'a> Node<'a> {
     pub(crate) fn commonmark(self) -> io::Result<String> {
         unsafe {
             let rendered = NonNull::new(cmark_render_commonmark(self.0.as_ptr(), 0, 0))
-                .ok_or_else(|| io::Error::other("Markdown 预览排版失败"))?;
+                .ok_or_else(|| io::Error::other(crate::i18n::tr("Markdown 预览排版失败")))?;
             let result = CStr::from_ptr(rendered.as_ptr())
                 .to_str()
                 .map(str::to_owned)

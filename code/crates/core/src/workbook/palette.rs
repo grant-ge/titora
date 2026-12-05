@@ -21,7 +21,7 @@ pub(super) struct Color {
 
 fn hex(value: &str) -> io::Result<u32> {
     if !value.is_ascii() || !matches!(value.len(), 6 | 8) {
-        return Err(invalid("颜色值无效"));
+        return Err(invalid(crate::i18n::tr("颜色值无效")));
     }
     u32::from_str_radix(value, 16)
         .map(|n| n & 0xffffff)
@@ -44,7 +44,7 @@ impl Color {
             .transpose()?
             .unwrap_or(0.);
         if !(-1. ..=1.).contains(&tint) {
-            return Err(invalid("工作簿色调超出有效范围"));
+            return Err(invalid(crate::i18n::tr("工作簿色调超出有效范围")));
         }
         Ok(Some(Self { base, tint }))
     }
@@ -157,7 +157,7 @@ impl Palette {
                 Event::End(_) => {
                     path.pop();
                 }
-                Event::DocType(_) => return Err(invalid("不支持 DTD")),
+                Event::DocType(_) => return Err(invalid(crate::i18n::tr("不支持 DTD"))),
                 Event::Eof => return Ok(palette),
                 _ => {}
             }
@@ -168,7 +168,8 @@ impl Palette {
     }
     pub fn push_indexed(&mut self, e: &BytesStart<'_>) -> io::Result<()> {
         if self.indexed.len() < 64 {
-            let value = attr(e, b"rgb")?.ok_or_else(|| invalid("索引颜色缺少 RGB 值"))?;
+            let value =
+                attr(e, b"rgb")?.ok_or_else(|| invalid(crate::i18n::tr("索引颜色缺少 RGB 值")))?;
             self.indexed.push(hex(&value)?);
         }
         Ok(())

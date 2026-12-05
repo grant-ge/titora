@@ -153,7 +153,9 @@ impl Session {
                         }
                     }
                 }
-                Err(err) => result.warnings.push(format!("草稿目录：{err}")),
+                Err(err) => result
+                    .warnings
+                    .push(crate::ui_format!("草稿目录：{err}", "Draft folder: {err}")),
             }
         }
         for (old_index, saved) in self.tabs.iter().enumerate() {

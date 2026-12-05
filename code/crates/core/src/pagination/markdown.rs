@@ -50,7 +50,8 @@ pub(crate) fn paginate<T: Clone>(
         resources,
         emit,
         destination,
-        base: Url::from_file_path(source).map_err(|_| invalid("Markdown 路径无效"))?,
+        base: Url::from_file_path(source)
+            .map_err(|_| invalid(crate::i18n::tr("Markdown 路径无效")))?,
         gap: 0.,
         compact: options.spacing == WordSpacing::Compact,
         anchors: HashSet::new(),
@@ -73,7 +74,10 @@ pub(crate) fn paginate<T: Clone>(
         layout.block(block, 0., 0, None, 0)?;
     }
     if let Some(target) = layout.targets.difference(&layout.anchors).next() {
-        return Err(invalid(format!("找不到 Markdown 标题链接：#{target}")));
+        return Err(invalid(crate::ui_format!(
+            "找不到 Markdown 标题链接：#{target}",
+            "Markdown heading link not found: #{target}"
+        )));
     }
     (layout.resources.check)()?;
     for page in &layout.flow.pages {
@@ -119,7 +123,7 @@ impl Run {
 }
 fn nested(depth: usize) -> io::Result<()> {
     if depth > 128 {
-        Err(invalid("Markdown 嵌套超过 128 层"))
+        Err(invalid(crate::i18n::tr("Markdown 嵌套超过 128 层")))
     } else {
         Ok(())
     }
@@ -135,7 +139,7 @@ impl<T: Clone> Layout<'_, T> {
     }
     fn reserve(&mut self, height: f64, gap: f64) -> io::Result<()> {
         if height > self.flow.capacity() {
-            return Err(invalid("内容超过单页可排印高度"));
+            return Err(invalid(crate::i18n::tr("内容超过单页可排印高度")));
         }
         if self.flow.y > self.flow.setup.top && height + gap > self.flow.room() {
             self.flow.next()?;
@@ -173,7 +177,7 @@ impl<T: Clone> Layout<'_, T> {
                     let mut marker = Some(mark.as_str());
                     let width = self.flow.setup.usable() - inset;
                     if width < 20. {
-                        return Err(invalid("列表嵌套超过可排印宽度"));
+                        return Err(invalid(crate::i18n::tr("列表嵌套超过可排印宽度")));
                     }
                     let run = Run::text(&mark, Font::default(), None);
                     let label = (self.resources.shape)(&[run.span()], width)?;
@@ -213,7 +217,13 @@ impl<T: Clone> Layout<'_, T> {
                 self.flow.y += 7.;
                 self.gap = 5.;
             }
-            k => return Err(invalid(format!("第 {} 行暂不支持排印 {k}", n.line()))),
+            k => {
+                return Err(invalid(crate::ui_format!(
+                    "第 {} 行暂不支持排印 {k}",
+                    "Cannot print {k} on line {}",
+                    n.line()
+                )));
+            }
         }
         self.flush()
     }
@@ -297,7 +307,13 @@ impl<T: Clone> Layout<'_, T> {
                         link: link.map(str::to_owned),
                     });
                 }
-                k => return Err(invalid(format!("第 {} 行暂不支持排印 {k}", child.line()))),
+                k => {
+                    return Err(invalid(crate::ui_format!(
+                        "第 {} 行暂不支持排印 {k}",
+                        "Cannot print {k} on line {}",
+                        child.line()
+                    )));
+                }
             }
         }
         Ok(())
@@ -342,7 +358,7 @@ impl<T: Clone> Layout<'_, T> {
         let padding = if code { 7. } else { 0. };
         let width = self.flow.setup.usable() - inset - padding * 2.;
         if width < FONT {
-            return Err(invalid("段落缩进超过可排印宽度"));
+            return Err(invalid(crate::i18n::tr("段落缩进超过可排印宽度")));
         }
         let font = Font {
             size: Some(if let Some(h) = heading {
@@ -449,7 +465,7 @@ impl<T: Clone> Layout<'_, T> {
             .map(|v| (self.flow.setup.usable() - inset) * f64::from(*v) / sum)
             .collect();
         if widths.is_empty() || widths.iter().any(|w| *w < 2. * PAD + FONT) {
-            return Err(invalid("表格列宽不足以排印正文"));
+            return Err(invalid(crate::i18n::tr("表格列宽不足以排印正文")));
         }
         self.reserve(0., self.gap)?;
         let mut header: Option<Columns<T>> = None;

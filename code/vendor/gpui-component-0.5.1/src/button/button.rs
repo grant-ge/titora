@@ -203,6 +203,7 @@ pub struct Button {
 
     tab_index: isize,
     tab_stop: bool,
+    focus_handle: Option<gpui::FocusHandle>,
 }
 
 impl From<Button> for AnyElement {
@@ -241,6 +242,7 @@ impl Button {
             dropdown_caret: false,
             tab_index: 0,
             tab_stop: true,
+            focus_handle: None,
         }
     }
 
@@ -335,6 +337,12 @@ impl Button {
     /// Default is a spinner icon.
     pub fn loading_icon(mut self, icon: impl Into<Icon>) -> Self {
         self.loading_icon = Some(icon.into());
+        self
+    }
+
+    /// Use the focus handle of the owning command, including keyboard shortcuts.
+    pub fn with_focus_handle(mut self, handle: &gpui::FocusHandle) -> Self {
+        self.focus_handle = Some(handle.clone());
         self
     }
 
@@ -433,12 +441,17 @@ impl RenderOnce for Button {
             _ => self.size,
         };
 
-        let focus_handle = window
-            .use_keyed_state(self.id.clone(), cx, |_, cx| cx.focus_handle())
-            .read(cx)
-            .clone();
+        let focus_handle = self.focus_handle.clone().unwrap_or_else(|| {
+            window
+                .use_keyed_state(self.id.clone(), cx, |_, cx| cx.focus_handle())
+                .read(cx)
+                .clone()
+        });
         let is_focused = focus_handle.is_focused(window);
 
+        let focus_hint = if is_focused && self.label.is_none() && !self.selected {
+            self.tooltip.as_ref().map(|(label, _)| Tooltip::new(label.clone()).build(window, cx))
+        } else { None };
         let rounding = match self.rounded {
             ButtonRounded::Small => cx.theme().radius * 0.5,
             ButtonRounded::Medium => cx.theme().radius,
@@ -596,7 +609,7 @@ impl RenderOnce for Button {
                     .border_color(normal_style.border.opacity(0.8))
                     .text_color(normal_style.fg.opacity(0.8))
             })
-            .when_some(self.tooltip, |this, (tooltip, action)| {
+            .when_some(self.tooltip.filter(|_| !(self.dropdown_caret && self.selected)), |this, (tooltip, action)| {
                 this.tooltip(move |window, cx| {
                     Tooltip::new(tooltip.clone())
                         .when_some(action.clone(), |this, (action, context)| {
@@ -608,6 +621,9 @@ impl RenderOnce for Button {
                         .build(window, cx)
                 })
             })
+            .when_some(focus_hint, |this, hint| this.relative().child(
+                gpui::deferred(div().absolute().top_full().mt_1().left_0().child(hint))
+            ))
             .focus_ring(is_focused, px(0.), window, cx)
     }
 }

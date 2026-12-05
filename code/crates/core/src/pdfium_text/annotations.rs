@@ -72,7 +72,7 @@ unsafe extern "system" {
 
 fn checked(ok: c_int) -> io::Result<()> {
     if ok == 0 {
-        Err(io::Error::other("PDF 批注处理失败"))
+        Err(io::Error::other(crate::i18n::tr("PDF 批注处理失败")))
     } else {
         Ok(())
     }
@@ -108,7 +108,7 @@ impl Bounds {
         let mut rect = Self::default();
         checked(unsafe { FPDF_GetPageBoundingBox(page, &mut rect) })?;
         if !rect.visible() {
-            return Err(io::Error::other("无效的 PDF 裁切框"));
+            return Err(io::Error::other(crate::i18n::tr("无效的 PDF 裁切框")));
         }
         Ok(rect)
     }
@@ -128,7 +128,7 @@ fn visit_marks(
 ) -> io::Result<()> {
     let count = unsafe { FPDFPage_GetAnnotCount(page) };
     if count < 0 {
-        return Err(io::Error::other("无法读取 PDF 批注"));
+        return Err(io::Error::other(crate::i18n::tr("无法读取 PDF 批注")));
     }
     for i in 0..count {
         let a = Handle::new(unsafe { FPDFPage_GetAnnot(page, i) }, FPDFPage_CloseAnnot)?;
@@ -143,7 +143,7 @@ fn contents(annotation: Raw) -> io::Result<String> {
     let key = c"Contents".as_ptr();
     let bytes = unsafe { FPDFAnnot_GetStringValue(annotation, key, ptr::null_mut(), 0) };
     if bytes % 2 != 0 {
-        return Err(io::Error::other("无效的 PDF 批注内容"));
+        return Err(io::Error::other(crate::i18n::tr("无效的 PDF 批注内容")));
     }
     let len = bytes as usize / 2;
     let mut result = Vec::new();
@@ -152,7 +152,7 @@ fn contents(annotation: Raw) -> io::Result<String> {
     if bytes > 0
         && unsafe { FPDFAnnot_GetStringValue(annotation, key, result.as_mut_ptr(), bytes) } != bytes
     {
-        return Err(io::Error::other("无法读取 PDF 批注内容"));
+        return Err(io::Error::other(crate::i18n::tr("无法读取 PDF 批注内容")));
     }
     if result.last() == Some(&0) {
         result.pop();
@@ -161,7 +161,7 @@ fn contents(annotation: Raw) -> io::Result<String> {
 }
 fn set_contents(a: Raw, text: &str) -> io::Result<()> {
     if text.contains('\0') {
-        return Err(io::Error::other("批注不能包含空字符"));
+        return Err(io::Error::other(crate::i18n::tr("批注不能包含空字符")));
     }
     let wide: Vec<_> = text.encode_utf16().chain(Some(0)).collect();
     checked(unsafe { FPDFAnnot_SetStringValue(a, c"Contents".as_ptr(), wide.as_ptr()) })
@@ -178,7 +178,9 @@ impl MarkEdit {
         match self {
             Self::Note { rect, text } => {
                 if !rect.visible() || text.trim().is_empty() {
-                    return Err(io::Error::other("请输入备注内容并选择有效位置"));
+                    return Err(io::Error::other(crate::i18n::tr(
+                        "请输入备注内容并选择有效位置",
+                    )));
                 }
                 let a = Handle::new(
                     unsafe { FPDFPage_CreateAnnot(page, NOTE) },
@@ -200,7 +202,7 @@ impl MarkEdit {
                     .collect();
                 let mut bounds = *clipped
                     .first()
-                    .ok_or_else(|| io::Error::other("所选范围没有可高亮文字"))?;
+                    .ok_or_else(|| io::Error::other(crate::i18n::tr("所选范围没有可高亮文字")))?;
                 let a = Handle::new(
                     unsafe { FPDFPage_CreateAnnot(page, HIGHLIGHT) },
                     FPDFPage_CloseAnnot,
@@ -231,7 +233,7 @@ impl MarkEdit {
                     if unsafe { FPDFAnnot_GetFlags(a.raw()) } & LOCKED_FLAGS != 0 {
                         return Err(io::Error::new(
                             io::ErrorKind::PermissionDenied,
-                            "批注已锁定",
+                            crate::i18n::tr("批注已锁定"),
                         ));
                     }
                     if let Self::Update { text, .. } = self {
@@ -257,7 +259,7 @@ impl MarkEdit {
                     Ok(false)
                 })?;
                 if !matched {
-                    return Err(io::Error::other("找不到该批注"));
+                    return Err(io::Error::other(crate::i18n::tr("找不到该批注")));
                 }
                 Ok(())
             }
@@ -270,7 +272,7 @@ impl TextDocument {
         self.read_page(page, |p| {
             let count = unsafe { FPDFPage_GetAnnotCount(p) };
             if count < 0 {
-                return Err(io::Error::other("无法读取 PDF 批注"));
+                return Err(io::Error::other(crate::i18n::tr("无法读取 PDF 批注")));
             }
             let (mut marks, mut widgets) = (false, false);
             for i in 0..count {
@@ -333,7 +335,9 @@ impl TextDocument {
                 let (x, y) = coordinate(p, point)?;
                 let i = unsafe { FPDFText_GetCharIndexAtPos(t, x, y, 4., 4.) };
                 if i < 0 {
-                    return Err(io::Error::other("请在文字上开始和结束拖选"));
+                    return Err(io::Error::other(crate::i18n::tr(
+                        "请在文字上开始和结束拖选",
+                    )));
                 }
                 Ok(i)
             };
@@ -343,12 +347,12 @@ impl TextDocument {
     }
     pub(crate) fn preview(&self, page: usize, edge: usize) -> io::Result<(Vec<u8>, usize, usize)> {
         if !(1..=4096).contains(&edge) {
-            return Err(io::Error::other("渲染尺寸超出范围"));
+            return Err(io::Error::other(crate::i18n::tr("渲染尺寸超出范围")));
         }
         let (data, w, h) = self.read_page(page, |p| {
             let (width, height) = unsafe { (FPDF_GetPageWidthF(p), FPDF_GetPageHeightF(p)) };
             if !(width.is_finite() && height.is_finite() && width > 0. && height > 0.) {
-                return Err(io::Error::other("无效的页面尺寸"));
+                return Err(io::Error::other(crate::i18n::tr("无效的页面尺寸")));
             }
             let scale = |d: f32| (d / width.max(height) * edge as f32).round().max(1.) as usize;
             let (w, h) = (scale(width), scale(height));

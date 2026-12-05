@@ -87,7 +87,10 @@ pub struct Inventory {
     pub issues: Vec<String>,
 }
 fn cancelled() -> io::Error {
-    io::Error::new(io::ErrorKind::Interrupted, "批量转换已取消")
+    io::Error::new(
+        io::ErrorKind::Interrupted,
+        crate::i18n::tr("批量转换已取消"),
+    )
 }
 fn check(cancel: &dyn Fn() -> bool) -> io::Result<()> {
     if cancel() { Err(cancelled()) } else { Ok(()) }
@@ -202,24 +205,35 @@ impl Entry {
         let parent = self
             .target
             .parent()
-            .ok_or_else(|| io::Error::other("缺少输出目录"))?;
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少输出目录")))?;
         if parent.canonicalize()? != parent {
-            return Err(io::Error::other("输出目录位置已变化，请重新预览"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "输出目录位置已变化，请重新预览",
+            )));
         }
         if let Some(expected) = &self.existing {
             if !fs::symlink_metadata(&self.target)?.is_file() {
-                return Err(io::Error::other("目标类型已变化，请重新预览"));
+                return Err(io::Error::other(crate::i18n::tr(
+                    "目标类型已变化，请重新预览",
+                )));
             }
             let mut current = fs::File::open(&self.target)?;
-            current
-                .try_lock()
-                .map_err(|e| io::Error::other(format!("目标文件正在使用：{e}")))?;
+            current.try_lock().map_err(|e| {
+                io::Error::other(crate::ui_format!(
+                    "目标文件正在使用：{e}",
+                    "Destination file is in use: {e}"
+                ))
+            })?;
             if &FileVersion::read(&mut current, cancel)? != expected {
-                return Err(io::Error::other("目标自预览后已变化，请重新预览"));
+                return Err(io::Error::other(crate::i18n::tr(
+                    "目标自预览后已变化，请重新预览",
+                )));
             }
             #[cfg(unix)]
             if identity(&fs::symlink_metadata(&self.target)?) != expected.identity {
-                return Err(io::Error::other("目标已被替换，请重新预览"));
+                return Err(io::Error::other(crate::i18n::tr(
+                    "目标已被替换，请重新预览",
+                )));
             }
             check(cancel)?;
             file.persist(&self.target)?;
@@ -261,7 +275,7 @@ pub fn preview(
 ) -> io::Result<Vec<Entry>> {
     let destination = destination.map(Path::canonicalize).transpose()?;
     if destination.as_ref().is_some_and(|p| !p.is_dir()) {
-        return Err(io::Error::other("输出位置必须是目录"));
+        return Err(io::Error::other(crate::i18n::tr("输出位置必须是目录")));
     }
     let mut used: HashSet<_> = inputs
         .iter()
@@ -288,13 +302,13 @@ pub fn preview(
         let parent = destination
             .as_deref()
             .or(input.source.parent())
-            .ok_or_else(|| io::Error::other("缺少输出目录"))?;
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少输出目录")))?;
         let base = parent
             .join(
                 input
                     .source
                     .file_name()
-                    .ok_or_else(|| io::Error::other("缺少文件名"))?,
+                    .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少文件名")))?,
             )
             .with_extension(input.route.extension());
         let mut entry = Entry {
@@ -307,10 +321,10 @@ pub fn preview(
             skipped: !input.enabled,
         };
         if !input.enabled {
-            entry.note = "未选择".into();
+            entry.note = crate::i18n::tr("未选择").into();
         } else if !Route::choices(&input.source).contains(&input.route) {
             entry.skipped = true;
-            entry.note = "当前平台不支持此转换".into();
+            entry.note = crate::i18n::tr("当前平台不支持此转换").into();
         } else {
             for n in 1.. {
                 check(&cancel)?;
@@ -327,26 +341,28 @@ pub fn preview(
                         Collision::Rename => continue,
                         Collision::Skip => {
                             entry.skipped = true;
-                            entry.note = "跳过同名目标".into();
+                            entry.note = crate::i18n::tr("跳过同名目标").into();
                             break;
                         }
                         Collision::Replace
                             if reserved || !info.as_ref().is_some_and(fs::Metadata::is_file) =>
                         {
                             entry.skipped = true;
-                            entry.note =
-                                "目标是输入文件、已打开文档、队列目标或非普通文件，无法覆盖".into();
+                            entry.note = crate::i18n::tr(
+                                "目标是输入文件、已打开文档、队列目标或非普通文件，无法覆盖",
+                            )
+                            .into();
                             break;
                         }
                         Collision::Replace => {
                             entry.existing =
                                 Some(FileVersion::read(&mut fs::File::open(&path)?, &cancel)?);
-                            entry.note = "覆盖已有文件".into();
+                            entry.note = crate::i18n::tr("覆盖已有文件").into();
                         }
                     }
                 }
                 if n > 1 {
-                    entry.note = "重名，另取文件名".into();
+                    entry.note = crate::i18n::tr("重名，另取文件名").into();
                 }
                 used.insert(key(&path));
                 if input.route == Route::WordMarkdown {
@@ -436,9 +452,11 @@ pub fn execute_with_review(
                             .publish_alternate(choice, &cancel)
                             .map(Progress::Written),
                         ReviewChoice::Skip if cancel() => Err(cancelled()),
-                        ReviewChoice::Skip => {
-                            Ok(Progress::Skipped(format!("已跳过：{}", review.notes)))
-                        }
+                        ReviewChoice::Skip => Ok(Progress::Skipped(crate::ui_format!(
+                            "已跳过：{}",
+                            "Skipped: {}",
+                            review.notes
+                        ))),
                     }
                 }
             }

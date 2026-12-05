@@ -333,6 +333,12 @@ impl PopupMenu {
         self
     }
 
+    /// Set the height of each command and submenu row.
+    pub fn item_height(mut self, height: Pixels) -> Self {
+        self.size = Size::Size(height);
+        self
+    }
+
     /// Set min width of the popup menu, default is 120px
     pub fn min_w(mut self, width: impl Into<Pixels>) -> Self {
         self.min_width = Some(width.into());
@@ -1036,10 +1042,12 @@ impl PopupMenu {
 
         let (item_height, radius) = match self.size {
             Size::Small => (px(20.), options.radius.half()),
+            Size::Size(height) => (height, options.radius),
             _ => (px(26.), options.radius),
         };
 
         let this = MenuItemElement::new(ix, &group_name)
+            .flex_shrink_0()
             .relative()
             .text_sm()
             .py_0()
@@ -1132,7 +1140,8 @@ impl PopupMenu {
                 ))
                 .child(
                     h_flex()
-                        .w_full()
+                        .flex_1()
+                        .min_w_0()
                         .gap_3()
                         .items_center()
                         .justify_between()
@@ -1163,6 +1172,7 @@ impl PopupMenu {
             } => this
                 .selected(selected)
                 .disabled(*disabled)
+                .h(item_height)
                 .items_start()
                 .child(
                     h_flex()
@@ -1184,7 +1194,7 @@ impl PopupMenu {
                                 .items_center()
                                 .justify_between()
                                 .child(label.clone())
-                                .child(IconName::ChevronRight),
+                                .child(Icon::new(IconName::ChevronRight).xsmall()),
                         ),
                 )
                 .when(selected, |this| {

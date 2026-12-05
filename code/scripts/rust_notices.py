@@ -134,7 +134,7 @@ def selected_packages(target):
     def cargo(*args):
         return subprocess.check_output(["cargo", *args], cwd=ROOT, encoding="utf-8")
 
-    tree = cargo("tree", "--locked", "--offline", "-p", "docone", "--target", target,
+    tree = cargo("tree", "--locked", "--offline", "-p", "titora", "--target", target,
                  "--edges", "normal,no-proc-macro", "--prefix", "none", "--format", "{p}")
     keys = {tuple(row.split()[:2]) for row in tree.splitlines()}
     meta = json.loads(cargo("metadata", "--locked", "--offline", "--format-version", "1",
@@ -171,7 +171,8 @@ def icon_notices(root, *, local=False):
 
 
 def index_text(index):
-    rows = [f"DocOne {index['version']} · {index['target']} · Rust 第三方声明", "",
+    product = "Titora" if tuple(map(int, index["version"].split("."))) >= (0, 1, 137) else "DocOne"
+    rows = [f"{product} {index['version']} · {index['target']} · Rust 第三方声明", "",
             "以下为该目标的普通依赖。每条记录给出版本、crate 声明的许可和收到的许可文件。",
             "原文按 SHA-256 去重，位于本目录 texts/ 下。", ""]
     for item in index["packages"]:
@@ -203,8 +204,12 @@ def index_text(index):
     return "\n".join(rows) + "\n"
 
 
+def modification_notice(version):
+    return "NOTICE-Titora.txt" if tuple(map(int, version.split("."))) >= (0, 1, 137) else "NOTICE-DocOne.txt"
+
+
 def local_checksum(base, local_assets):
-    inputs = [base / name for name in ("Cargo.toml", "NOTICE-DocOne.txt", "LICENSE-APACHE")]
+    inputs = [base / name for name in ("Cargo.toml", "NOTICE-Titora.txt", "LICENSE-APACHE")]
     if local_assets:
         inputs.extend(base / name for name in ("Feather-MIT.txt", "Lucide-ISC.txt"))
     for folder in ("src", "assets" if local_assets else "locales"):
@@ -232,6 +237,7 @@ def stage(payload, target, version):
         item = {k: p[k] for k in ("name", "version", "source", "repository", "license")}
         local_assets = p["source"] is None and base == ROOT / "vendor/gpui-component-assets-0.5.1"
         if local_assets or (p["source"] is None and base == ROOT / "vendor/gpui-component-0.5.1"):
+            files[modification_notice(version)] = files.pop("NOTICE-Titora.txt")
             item["checksum"] = local_checksum(base, local_assets)
             item["modified"] = True
         else:
@@ -312,12 +318,12 @@ def verify(payload, target, version):
     if tuple(map(int, version.split("."))) >= (0, 1, 6):
         component = next((p for p in packages if p["name"] == "gpui-component"), None)
         if (not component or not component.get("modified")
-            or not {"LICENSE-APACHE", "NOTICE-DocOne.txt"} <= component["notices"].keys()
+            or not {"LICENSE-APACHE", modification_notice(version)} <= component["notices"].keys()
             or not re.fullmatch("[0-9a-f]{64}", component["checksum"])):
             raise ValueError("缺少本地输入组件的修改声明、许可或源码校验值")
     assets = next(p for p in packages if p["name"] == "gpui-component-assets")
     if tuple(map(int, version.split("."))) >= (0, 1, 24):
-        check_local_icons(assets)
+        check_local_icons(assets, version)
     if assets["version"] == "0.5.1":
         for name, url in SUPPLEMENTS.items():
             if assets["notices"].get(url) != hashlib.sha256((ICONS / name).read_bytes()).hexdigest():
@@ -328,11 +334,11 @@ def icon_catalog():
     return json.loads((ICONS / "docone-0.1.24-icons.json").read_bytes())
 
 
-def check_local_icons(assets):
+def check_local_icons(assets, version):
     reviewed = icon_catalog()["included"]
     if (assets["version"] != "0.5.1" or not assets.get("modified") or assets["source"] is not None
         or not re.fullmatch("[0-9a-f]{64}", assets["checksum"])
-        or "NOTICE-DocOne.txt" not in assets["notices"]
+        or modification_notice(version) not in assets["notices"]
         or assets.get("icon_checksums") != reviewed
         or assets.get("icons") != {"lucide": sorted(reviewed), "other": []}):
         raise ValueError("本地图标集与已核对的 SVG 原文不匹配")

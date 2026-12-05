@@ -5,7 +5,7 @@ mod text;
 pub(super) use text::parse_page_range;
 pub(super) struct PdfExported(pub PathBuf);
 impl EventEmitter<PdfExported> for PdfViewer {}
-use docone_core::{PdfDocument, PdfViewPosition};
+use titora_core::{PdfDocument, PdfViewPosition};
 mod editing;
 pub(super) struct PdfChanged;
 impl EventEmitter<PdfChanged> for PdfViewer {}
@@ -30,6 +30,7 @@ pub(super) struct PdfViewer {
     text: text::TextTools,
     outline: outline::Outline,
     show_pages: bool,
+    show_search: bool,
     move_target: Entity<InputState>,
     goto: Entity<InputState>,
     zoom: u8,
@@ -118,7 +119,7 @@ impl PdfViewer {
         }
     }
     pub fn new(document: PdfDocument, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let goto = cx.new(|c| InputState::new(window, c).placeholder("页码"));
+        let goto = cx.new(|c| InputState::new(window, c).placeholder_label(|| crate::tr("页码")));
         let jump = cx.subscribe(&goto, |v, _, e: &InputEvent, c| {
             if matches!(e, InputEvent::PressEnter { .. }) {
                 v.jump(c)
@@ -143,7 +144,9 @@ impl PdfViewer {
             editing: editing::Editing::new(window, cx),
             outline: Default::default(),
             show_pages: false,
-            move_target: cx.new(|c| InputState::new(window, c).placeholder("目标页码")),
+            show_search: false,
+            move_target: cx
+                .new(|c| InputState::new(window, c).placeholder_label(|| crate::tr("目标页码"))),
             text: text::TextTools::new(&document, window, cx),
             document,
             page: 1,
@@ -230,7 +233,7 @@ impl PdfViewer {
                             }
                             #[cfg(target_os = "macos")]
                             if !bitmap.has_text {
-                                v.bitmap_note = "本页没有可搜索的文字层".into();
+                                v.bitmap_note = crate::tr("本页没有可搜索的文字层").into();
                             }
                             v.image = Some(Arc::new(gpui::Image::from_bytes(
                                 gpui::ImageFormat::Png,
@@ -271,7 +274,11 @@ impl PdfViewer {
                 self.invalidate(c);
             }
             _ => {
-                self.message = format!("请输入 1 至 {} 的页码", self.document.page_count());
+                self.message = ui_format!(
+                    "请输入 1 至 {} 的页码",
+                    "Enter a page from 1 to {}",
+                    self.document.page_count()
+                );
                 c.notify();
             }
         }
@@ -343,7 +350,7 @@ impl PdfViewer {
                 pane.child(self.page_image(picture, width, c))
             };
         } else if self.bitmap_note.is_empty() {
-            pane = pane.child("正在读取页面…");
+            pane = pane.child(crate::tr("正在读取页面…"));
         }
         if !self.bitmap_note.is_empty() {
             pane = pane.child(self.bitmap_note.clone());
@@ -364,33 +371,33 @@ impl Render for PdfViewer {
                 )
             } else {
                 canvas.child(if self.bitmap_note.is_empty() {
-                    "正在绘制页面…".to_owned()
+                    crate::tr("正在绘制页面…").to_owned()
                 } else {
                     self.bitmap_note.clone()
                 })
             };
         }
         let mut nav = div().flex().items_center().flex_wrap().gap_1();
-        nav = nav.child(self.action("outline", "目录", c, Self::toggle_outline));
+        nav = nav.child(self.action("outline", crate::tr("目录"), c, Self::toggle_outline));
         if self.page > 1 {
-            nav = nav.child(self.action("previous", "上一页", c, |v, c| {
+            nav = nav.child(self.action("previous", crate::tr("上一页"), c, |v, c| {
                 v.page -= 1;
                 v.invalidate(c)
             }));
         }
         nav = nav.child(format!("{} / {}", self.page, self.document.page_count()));
         if self.page < self.document.page_count() {
-            nav = nav.child(self.action("next", "下一页", c, Self::next_page));
+            nav = nav.child(self.action("next", crate::tr("下一页"), c, Self::next_page));
         }
         nav = nav
             .child(div().w(px(68.)).child(Input::new(&self.goto)))
-            .child(self.action("go", "跳转", c, Self::jump));
+            .child(self.action("go", crate::tr("跳转"), c, Self::jump));
         if self.zoom > 1 {
-            nav = nav.child(self.action("zoom-out", "缩小", c, |v, c| v.zoom_by(-1, c)));
+            nav = nav.child(self.action("zoom-out", crate::tr("缩小"), c, |v, c| v.zoom_by(-1, c)));
         }
         nav = nav.child(format!("{}%", u16::from(self.zoom) * 50));
         if self.zoom < 4 {
-            nav = nav.child(self.action("zoom-in", "放大", c, |v, c| v.zoom_by(1, c)));
+            nav = nav.child(self.action("zoom-in", crate::tr("放大"), c, |v, c| v.zoom_by(1, c)));
         }
         let mut panel = self.editing_panel(nav, c);
         if self.outline.open {

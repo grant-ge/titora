@@ -48,7 +48,7 @@ struct Font {
 fn mark_name(slug: &str) -> String {
     use sha2::{Digest, Sha256};
     let hash = Sha256::digest(slug.as_bytes());
-    let mut name = String::from("DocOne_");
+    let mut name = String::from("Titora_");
     for b in &hash[..12] {
         write!(name, "{b:02x}").unwrap();
     }
@@ -56,7 +56,9 @@ fn mark_name(slug: &str) -> String {
 }
 fn check_depth(depth: usize) -> io::Result<()> {
     if depth > 128 {
-        Err(io::Error::other("Markdown 嵌套超过 128 层"))
+        Err(io::Error::other(crate::i18n::tr(
+            "Markdown 嵌套超过 128 层",
+        )))
     } else {
         Ok(())
     }
@@ -196,8 +198,9 @@ impl Writer<'_> {
                 let border=br#"<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="4" w:color="B8BCC0"/></w:pBdr></w:pPr></w:p>"#;
                 self.body.write_all(border)
             }
-            kind => Err(io::Error::other(format!(
+            kind => Err(io::Error::other(crate::ui_format!(
                 "第 {} 行暂不支持导出 {kind}",
+                "Cannot export {kind} on line {}",
                 node.line()
             ))),
         }
@@ -214,7 +217,9 @@ impl Writer<'_> {
     }
     fn list(&mut self, node: Node<'_>, ctx: Context, depth: usize) -> io::Result<()> {
         if ctx.level >= 9 {
-            return Err(io::Error::other("Word 编号最多支持九层嵌套"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "Word 编号最多支持九层嵌套",
+            )));
         }
         self.lists.push(Numbering {
             level: ctx.level,
@@ -303,8 +308,9 @@ impl Writer<'_> {
                 }
                 "image" => self.image(n)?,
                 _ => {
-                    return Err(io::Error::other(format!(
+                    return Err(io::Error::other(crate::ui_format!(
                         "第 {} 行暂不支持导出 {}",
+                        "Cannot export {1} on line {0}",
                         n.line(),
                         n.kind()
                     )));
@@ -318,8 +324,13 @@ impl Writer<'_> {
         let (rel, w, h) = if let Some(value) = self.images.get(&path) {
             value.clone()
         } else {
-            let mut pic = Picture::open(&path)
-                .map_err(|e| io::Error::other(format!("图片 {}：{e}", path.display())))?;
+            let mut pic = Picture::open(&path).map_err(|e| {
+                io::Error::other(crate::ui_format!(
+                    "图片 {}：{e}",
+                    "Image {}: {e}",
+                    path.display()
+                ))
+            })?;
             let name = format!("media/image{}.{}", self.images.len() + 1, pic.ext);
             let rel = self.relationship("image", &name, false);
             self.zip
@@ -347,7 +358,9 @@ impl Writer<'_> {
     fn table(&mut self, table: Node<'_>, depth: usize) -> io::Result<()> {
         let aligns = table.alignments();
         if aligns.is_empty() || aligns.len() > 63 {
-            return Err(io::Error::other("Word 表格需要 1 至 63 列"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "Word 表格需要 1 至 63 列",
+            )));
         }
         let weights = table.column_weights();
         let sum: u32 = weights.iter().sum();

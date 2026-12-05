@@ -1,6 +1,6 @@
 //! Exercise a single quotation through two independent worksheet views.
 use super::*;
-use docone_core::CellValue;
+use titora_core::CellValue;
 
 const FILE: &str = "采购报价.xlsx";
 const FIXTURE: &[u8] = include_bytes!("../../../core/tests/fixtures/print-quote.xlsx");

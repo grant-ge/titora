@@ -30,29 +30,33 @@ impl CsvVisibility {
 
     pub fn describe(&self, sheet: &str) -> String {
         let count = self.hidden_values();
-        let mut note = format!("导出「{sheet}」全表的值。");
+        let mut note = crate::ui_format!(
+            "导出「{sheet}」全表的值。",
+            "Export all values from “{sheet}”."
+        );
         if count > 0 {
             let mut groups = Vec::new();
             for (label, n) in [
-                ("仅行隐藏", self.row_only),
-                ("仅列隐藏", self.column_only),
-                ("行列均隐藏", self.both),
+                (crate::i18n::tr("仅行隐藏"), self.row_only),
+                (crate::i18n::tr("仅列隐藏"), self.column_only),
+                (crate::i18n::tr("行列均隐藏"), self.both),
             ] {
                 if n > 0 {
-                    groups.push(format!("{label} {n} 格"));
+                    groups.push(crate::ui_format!("{label} {n} 格", "{label}: {n} cells"));
                 }
             }
-            note.push_str(&format!(
+            note.push_str(&crate::ui_format!(
                 "CSV 将包含 {count} 个隐藏单元格的数据（{}）。",
+                " CSV includes data from {count} hidden cells ({}).",
                 groups.join("、")
             ));
         } else {
-            note.push_str("当前没有隐藏单元格的数据需要导出。");
+            note.push_str(crate::i18n::tr("当前没有隐藏单元格的数据需要导出。"));
         }
         if self.filtered {
-            note.push_str("导出时不按工作表的筛选条件省略行。");
+            note.push_str(crate::i18n::tr("导出时不按工作表的筛选条件省略行。"));
         }
-        note.push_str("公式取结果，样式和其他工作表将省略。");
+        note.push_str(crate::i18n::tr("公式取结果，样式和其他工作表将省略。"));
         note
     }
 
@@ -114,7 +118,10 @@ impl Workbook {
     ) -> io::Result<CsvVisibility> {
         let check = || {
             if cancelled() {
-                Err(io::Error::new(io::ErrorKind::Interrupted, "CSV 检查已取消"))
+                Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    crate::i18n::tr("CSV 检查已取消"),
+                ))
             } else {
                 Ok(())
             }
@@ -146,7 +153,7 @@ impl Workbook {
 
     pub fn csv_export(&self, index: usize) -> io::Result<CsvExport> {
         if index >= self.sheets.len() {
-            return Err(invalid("工作表不存在"));
+            return Err(invalid(crate::i18n::tr("工作表不存在")));
         }
         Ok(CsvExport {
             book: self.export_snapshot(),
@@ -175,7 +182,10 @@ impl CsvExport {
         let cancelled = std::cell::RefCell::new(cancelled);
         let check = || {
             if cancelled.borrow_mut()() {
-                Err(io::Error::new(io::ErrorKind::Interrupted, "CSV 导出已取消"))
+                Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    crate::i18n::tr("CSV 导出已取消"),
+                ))
             } else {
                 Ok(())
             }
@@ -185,13 +195,13 @@ impl CsvExport {
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("csv"))
         {
-            return Err(invalid("请使用 .csv 扩展名"));
+            return Err(invalid(crate::i18n::tr("请使用 .csv 扩展名")));
         }
         let path = std::path::absolute(path)?;
         if path.try_exists()? {
             return Err(io::Error::new(
                 io::ErrorKind::AlreadyExists,
-                "目标已存在，请为导出文件选择新名称",
+                crate::i18n::tr("目标已存在，请为导出文件选择新名称"),
             ));
         }
         let mut book = self.book;
@@ -210,7 +220,9 @@ impl CsvExport {
         let revision = book.calculation_revision();
         let dirty = book.needs_calculation();
         if dirty && sheet.grouped {
-            return Err(invalid("工作表含组合公式，无法可靠更新公式缓存"));
+            return Err(invalid(crate::i18n::tr(
+                "工作表含组合公式，无法可靠更新公式缓存",
+            )));
         }
         let mut calculation = None;
         if !sheet.grouped {
@@ -248,8 +260,7 @@ impl CsvExport {
                         cached
                     };
                     result.ok_or_else(|| {
-                        invalid(format!(
-                            "{}!{addr} 的公式待重算，无法导出此表的值",
+                        invalid(crate::ui_format!("{}!{addr} 的公式待重算，无法导出此表的值", "Formula at {}!{addr} needs recalculation. Cannot export this sheet's values.",
                             book.sheets[index].name
                         ))
                     })?
@@ -266,8 +277,10 @@ impl CsvExport {
             CsvDelimiter::Tab => b'\t',
         };
         let separators = vec![separator; width];
-        let mut file =
-            NamedTempFile::new_in(path.parent().ok_or_else(|| invalid("缺少输出目录"))?)?;
+        let mut file = NamedTempFile::new_in(
+            path.parent()
+                .ok_or_else(|| invalid(crate::i18n::tr("缺少输出目录")))?,
+        )?;
         {
             let mut out = BufWriter::new(file.as_file_mut());
             if bom {

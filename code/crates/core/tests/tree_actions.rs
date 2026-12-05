@@ -1,9 +1,9 @@
-use docone_core::{Tree, WordDocument, WorkspaceFile};
 use std::{
     fs, io,
     sync::{Arc, Barrier},
 };
 use tempfile::tempdir;
+use titora_core::{Tree, WordDocument, WorkspaceFile};
 
 #[test]
 fn selected_container_creates_editable_documents_and_preserves_names() -> io::Result<()> {
@@ -242,7 +242,7 @@ fn windows_recycle_and_restore() -> io::Result<()> {
     assert!(target.trash_if_confirmed(|_| true).is_err());
     assert_eq!(fs::read_to_string(&path)?, "原件 42");
     drop(locked);
-    let (mut tab, _) = docone_core::Document::open(&path)?;
+    let (mut tab, _) = titora_core::Document::open(&path)?;
     let folder = tree.root.join("客户 甲");
     fs::create_dir(&folder)?;
     fs::write(folder.join("签收.txt"), "签收 43")?;

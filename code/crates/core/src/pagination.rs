@@ -47,7 +47,7 @@ impl PageSetup {
             if let Some(v) = value(key)? {
                 let twips: u32 = v
                     .parse()
-                    .map_err(|_| invalid("无法排印此页边距或纸张单位"))?;
+                    .map_err(|_| invalid(crate::i18n::tr("无法排印此页边距或纸张单位")))?;
                 *dest = f64::from(twips) / 20.;
             }
             Ok(())
@@ -65,14 +65,14 @@ impl PageSetup {
                 points(b"left", &mut self.left)?;
                 points(b"right", &mut self.right)?;
                 if value(b"gutter")?.is_some_and(|v| v != "0") {
-                    return Err(invalid("暂不支持装订边"));
+                    return Err(invalid(crate::i18n::tr("暂不支持装订边")));
                 }
             }
             b"type" if value(b"val")?.is_some_and(|v| v != "nextPage") => {
-                return Err(invalid("暂不支持这种分节方式"));
+                return Err(invalid(crate::i18n::tr("暂不支持这种分节方式")));
             }
             b"cols" if value(b"num")?.is_some_and(|v| v != "1") => {
-                return Err(invalid("暂不支持多栏排印"));
+                return Err(invalid(crate::i18n::tr("暂不支持多栏排印")));
             }
             _ => {}
         }
@@ -226,9 +226,9 @@ impl<T> BodyPart<T> {
             });
             if gap + line.height() + first > flow.room() {
                 return Err(invalid(if first > 0. {
-                    "脚注首行与其引用行超过可排印区域"
+                    crate::i18n::tr("脚注首行与其引用行超过可排印区域")
                 } else {
-                    "正文行超过可排印区域"
+                    crate::i18n::tr("正文行超过可排印区域")
                 }));
             }
             let top = flow.y + gap;
@@ -362,7 +362,7 @@ impl<T> Flow<'_, T> {
                 self.note_height = NOTE_GAP;
             }
             if note.height > self.room() {
-                return Err(invalid("脚注行超过续页的可排印区域"));
+                return Err(invalid(crate::i18n::tr("脚注行超过续页的可排印区域")));
             }
             self.note_height += note.height;
             self.notes.push(note);
@@ -439,7 +439,7 @@ impl<T> Flow<'_, T> {
         while columns.iter().any(|c| !c.is_empty()) {
             let required = first_row_line(&columns);
             if required > self.capacity() {
-                return Err(invalid("表格文字或间距超过单页高度"));
+                return Err(invalid(crate::i18n::tr("表格文字或间距超过单页高度")));
             }
             if required > self.room() {
                 self.next()?;
@@ -450,7 +450,9 @@ impl<T> Flow<'_, T> {
             let first = required - 2. * PAD;
             let available = self.room() - 2. * PAD;
             if first > available + 1e-7 {
-                return Err(invalid("页眉页脚压缩后的空间不足以排印表格行"));
+                return Err(invalid(crate::i18n::tr(
+                    "页眉页脚压缩后的空间不足以排印表格行",
+                )));
             }
             let mut max_height: f64 = 0.;
             let mut x = self.setup.left + inset;
@@ -535,7 +537,7 @@ fn shape_word_line<T>(
     };
     let limit = (height / spacing).floor();
     if limit < 1. {
-        return Err(invalid("行内图片没有可排印空间"));
+        return Err(invalid(crate::i18n::tr("行内图片没有可排印空间")));
     }
     let fit = |limit: f64| {
         let pictures: Vec<_> = spans
@@ -593,7 +595,7 @@ impl<'a> Paragraph<'a> {
             let line = lines.partition_point(|l| l.source_end <= reference.offset);
             let line = lines
                 .get_mut(line)
-                .ok_or_else(|| invalid("无法定位脚注所在行"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr("无法定位脚注所在行")))?;
             for paragraph in &notes[&reference.id] {
                 let mut spans: Vec<_> = paragraph
                     .iter()
@@ -710,7 +712,7 @@ impl<'a> Paragraph<'a> {
                 let mut clip = false;
                 if let Some(raw) = self.format.line {
                     if raw == 0 {
-                        return Err(invalid("暂不支持零行距排印"));
+                        return Err(invalid(crate::i18n::tr("暂不支持零行距排印")));
                     }
                     let height = match self.format.rule.unwrap_or_default() {
                         LineRule::Auto => shaped.height * f64::from(raw) / 240.,
@@ -778,13 +780,17 @@ impl WordDocument {
                     .insert(id, area.kind())
                     .is_some_and(|old| old != area.kind())
                 {
-                    return Err(invalid("页眉和页脚引用同一关系"));
+                    return Err(invalid(crate::i18n::tr("页眉和页脚引用同一关系")));
                 }
             }
         }
         let stories = self.package.load_parts(&ids, check, |kind, bytes| {
             word_story::parse(kind, bytes).map_err(|err| {
-                let area = if kind == "header" { "页眉" } else { "页脚" };
+                let area = if kind == "header" {
+                    crate::i18n::tr("页眉")
+                } else {
+                    crate::i18n::tr("页脚")
+                };
                 invalid(format!("{area}：{err}"))
             })
         })?;
@@ -855,7 +861,7 @@ impl WordDocument {
                     }
                 }
                 if page.setup.height - page.setup.top - page.setup.bottom < FONT {
-                    return Err(invalid("页眉页脚占满整页"));
+                    return Err(invalid(crate::i18n::tr("页眉页脚占满整页")));
                 }
                 Ok(page)
             };
@@ -884,7 +890,9 @@ impl WordDocument {
                     break;
                 }
                 if !seen.insert(actual.clone()) || seen.len() > 16 {
-                    return Err(invalid("总页数域反复改变分页，无法确定版式"));
+                    return Err(invalid(crate::i18n::tr(
+                        "总页数域反复改变分页，无法确定版式",
+                    )));
                 }
                 counts = actual;
                 let total = counts.iter().sum();
@@ -912,7 +920,7 @@ impl WordDocument {
             &mut emit,
         )?;
         if needs_totals && actual != counts {
-            return Err(invalid("最终排印与已核定的各节页数不符"));
+            return Err(invalid(crate::i18n::tr("最终排印与已核定的各节页数不符")));
         }
         Ok(())
     }
@@ -950,7 +958,7 @@ impl WordDocument {
                 || setup.width > 14400.
                 || setup.height > 14400.
             {
-                return Err(invalid("纸张的可排印区域无效"));
+                return Err(invalid(crate::i18n::tr("纸张的可排印区域无效")));
             }
             flow.next()?;
             let mut trailing: f64 = 0.;
@@ -968,7 +976,7 @@ impl WordDocument {
                     let ncols = self.paragraphs()[end - 1].cell.unwrap().column;
                     let widths = match self.grids.get(&cell.table) {
                         Some(grid) if grid.len() != ncols => {
-                            return Err(invalid("表格列数与网格不符"));
+                            return Err(invalid(crate::i18n::tr("表格列数与网格不符")));
                         }
                         Some(grid) if grid.iter().all(|w| *w > 0.) => {
                             let scale = (setup.usable() / grid.iter().sum::<f64>()).min(1.);
@@ -977,7 +985,7 @@ impl WordDocument {
                         _ => vec![setup.usable() / ncols as f64; ncols],
                     };
                     if widths.iter().any(|w| *w < 2. * PAD + FONT) {
-                        return Err(invalid("单元格宽度不足以容纳正文"));
+                        return Err(invalid(crate::i18n::tr("单元格宽度不足以容纳正文")));
                     }
                     let mut columns: Vec<VecDeque<Line<T>>> =
                         (0..ncols).map(|_| VecDeque::new()).collect();
@@ -986,7 +994,7 @@ impl WordDocument {
                     for (j, p) in self.paragraphs()[i..end].iter().enumerate() {
                         let para = self.print_paragraph(i + j)?;
                         if !p.page_breaks.is_empty() || para.format.break_before == Some(true) {
-                            return Err(invalid("暂不支持表格内的手动分页"));
+                            return Err(invalid(crate::i18n::tr("暂不支持表格内的手动分页")));
                         }
                         let col = p.cell.unwrap().column - 1;
                         let mut lines = para.lines(

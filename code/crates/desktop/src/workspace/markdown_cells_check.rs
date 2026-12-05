@@ -121,7 +121,7 @@ impl MarkdownCellsCheck {
             && matches!(self.step, 1 | 6 | 9)
             && !w.context_stack().iter().any(|ctx| {
                 ctx.primary()
-                    .is_some_and(|p| p.key.as_ref() == "DocOneCell")
+                    .is_some_and(|p| p.key.as_ref() == "TitoraCell")
             })
         {
             return Ok(None);

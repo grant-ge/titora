@@ -1,7 +1,7 @@
-use docone_core::{FileIndex, IndexUsage, preferences::SearchExclusions};
 use gpui::{prelude::*, *};
 use gpui_component::ActiveTheme;
 use std::{sync::Arc, time::Duration};
+use titora_core::{FileIndex, IndexUsage, preferences::SearchExclusions};
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct Sample {
@@ -108,40 +108,52 @@ impl Render for SearchUsage {
             .child(
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child("当前工作区的索引占用"),
+                    .child(crate::tr("当前工作区的索引占用")),
             );
         let Some(sample) = self.sample.as_ref() else {
-            return panel.child("正在统计…");
+            return panel.child(crate::tr("正在统计…"));
         };
         let stats = sample.catalog;
-        let mut catalog = format!("{} 个文件 · {} 个目录", stats.files, stats.directories);
+        let mut catalog = ui_format!(
+            "{} 个文件 · {} 个目录",
+            "{} files · {} folders",
+            stats.files,
+            stats.directories
+        );
         if !stats.finished {
-            catalog.push_str(" · 扫描中");
+            catalog.push_str(crate::tr(" · 扫描中"));
         }
         if stats.skipped > 0 {
-            catalog.push_str(&format!(" · 跳过 {} 项", stats.skipped));
+            catalog.push_str(&ui_format!(" · 跳过 {} 项", " · {} skipped", stats.skipped));
         }
         for (label, value) in [
-            ("文件名索引", catalog),
-            ("正文搜索范围", format!("{} 份候选文档", stats.candidates)),
+            (crate::tr("文件名索引"), catalog),
             (
-                "索引内存估算",
+                crate::tr("正文搜索范围"),
+                ui_format!("{} 份候选文档", "{} candidate documents", stats.candidates),
+            ),
+            (
+                crate::tr("索引内存估算"),
                 byte_label(stats.estimated_catalog_bytes as u64),
             ),
             (
-                "Markdown 搜索缓存",
-                format!(
+                crate::tr("Markdown 搜索缓存"),
+                ui_format!(
                     "{} 个文件版本 · 约 {}",
+                    "{} file versions · about {}",
                     sample.markdown_cache.0,
                     byte_label(sample.markdown_cache.1 as u64)
                 ),
             ),
-            ("正文持久索引", "0 B · 正文按需读取".into()),
             (
-                "搜索临时快照",
+                crate::tr("正文持久索引"),
+                crate::tr("0 B · 正文按需读取").into(),
+            ),
+            (
+                crate::tr("搜索临时快照"),
                 match &sample.temporary_bytes {
                     Ok(bytes) => byte_label(*bytes),
-                    Err(error) => format!("读取失败 · {error}"),
+                    Err(error) => ui_format!("读取失败 · {error}", "Read failed · {error}"),
                 },
             ),
         ] {
@@ -157,6 +169,6 @@ impl Render for SearchUsage {
             );
         }
         panel.child(div().text_size(px(size - 1.)).text_color(c.theme().muted_foreground)
-            .child("文件名索引估算包括目录项、路径和检索键。Markdown 搜索缓存仅保存在内存中。临时快照按文件长度合计，读取 Word、Excel 或 PDF 时使用。"))
+            .child(crate::tr("文件名索引估算包括目录项、路径和检索键。Markdown 搜索缓存仅保存在内存中。临时快照按文件长度合计，读取 Word、Excel 或 PDF 时使用。")))
     }
 }

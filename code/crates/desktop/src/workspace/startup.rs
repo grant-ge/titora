@@ -1,5 +1,5 @@
 use super::*;
-use docone_core::RestoredTabs;
+use titora_core::RestoredTabs;
 
 #[cfg(any(windows, target_os = "macos"))]
 pub(super) mod check;
@@ -21,7 +21,10 @@ impl Workspace {
         match self.store.as_ref().map(DraftStore::entries).transpose() {
             Ok(entries) => entries.map_or(0, |v| v.len()),
             Err(e) => {
-                self.status = format!("无法读取恢复草稿 · {e}");
+                self.status = ui_format!(
+                    "无法读取恢复草稿 · {e}",
+                    "Could not read recovery drafts · {e}"
+                );
                 0
             }
         }
@@ -67,7 +70,12 @@ impl Workspace {
                             Ok((session, tabs, tree)) => {
                                 s.apply_restored_workspace(session, tabs, tree, w, c)
                             }
-                            Err(error) => s.status = format!("无法读取上次工作区：{error}"),
+                            Err(error) => {
+                                s.status = ui_format!(
+                                    "无法读取上次工作区：{error}",
+                                    "Could not read previous workspace: {error}"
+                                )
+                            }
                         }
                         s.open_files(&paths, w, c);
                         c.notify();
@@ -163,9 +171,13 @@ impl Workspace {
         self.preview = session.preview;
         self.show_outline = session.show_outline;
         if drafts > 0 {
-            restored
-                .warnings
-                .insert(0, format!("已恢复 {drafts} 份草稿，可核对后保存"));
+            restored.warnings.insert(
+                0,
+                ui_format!(
+                    "已恢复 {drafts} 份草稿，可核对后保存",
+                    "Recovered {drafts} drafts. Review them before saving."
+                ),
+            );
         }
         if !restored.warnings.is_empty() {
             if !self.status.is_empty() {

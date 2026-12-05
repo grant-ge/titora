@@ -1,11 +1,11 @@
-# Run a DocOne acceptance scenario through the registered package entry point.
+# Run a Titora acceptance scenario through the registered package entry point.
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-public static class DocOnePackageTest {
+public static class TitoraPackageTest {
     [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
     private class ActivationManager {}
 
@@ -31,12 +31,12 @@ public static class DocOnePackageTest {
             if (!String.Equals(process.MainModule.FileName, expectedExe, StringComparison.OrdinalIgnoreCase))
                 throw new System.IO.InvalidDataException("Windows launched a different installation.");
             if (!process.WaitForExit(120000))
-                throw new TimeoutException("DocOne did not finish the acceptance scenario.");
+                throw new TimeoutException("Titora did not finish the acceptance scenario.");
             if (process.ExitCode != 0)
-                throw new InvalidOperationException("DocOne exited with code " + process.ExitCode);
+                throw new InvalidOperationException("Titora exited with code " + process.ExitCode);
         }
         return pid;
     }
 }
 '@
-[DocOnePackageTest]::Run($env:DOCONE_TEST_APP_ID, $env:DOCONE_TEST_ARGUMENTS, $env:DOCONE_TEST_EXE)
+[TitoraPackageTest]::Run($env:DOCONE_TEST_APP_ID, $env:DOCONE_TEST_ARGUMENTS, $env:DOCONE_TEST_EXE)

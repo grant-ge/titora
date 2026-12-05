@@ -76,7 +76,7 @@ impl MultiCriteriaCheck {
         book.csv_export(0)?
             .write(&self.directory.join("回传.csv"), CsvDelimiter::Comma, false)?;
         book.sheet_print_revision(0)
-            .job(docone_core::SheetPrintOptions::default())(
+            .job(titora_core::SheetPrintOptions::default())(
             &self.directory.join("回传.pdf"),
             None,
             &|| false,
@@ -168,7 +168,7 @@ impl MultiCriteriaCheck {
                     false,
                 )?;
                 book.sheet_print_revision(0)
-                    .job(docone_core::SheetPrintOptions::default())(
+                    .job(titora_core::SheetPrintOptions::default())(
                     &self.directory.join("交付.pdf"),
                     None,
                     &|| false,

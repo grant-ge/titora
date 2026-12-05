@@ -1,4 +1,4 @@
-use docone_core::{Document, MarkdownOutline};
+use titora_core::{Document, MarkdownOutline};
 
 #[test]
 fn recognizes_gfm_headings_and_uses_real_parents_when_levels_are_skipped() {
@@ -92,11 +92,11 @@ fn navigation_page_survives_restart_and_older_sessions_default_to_files() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("session.json");
     std::fs::write(&path, r#"{"tabs":[],"preview":true}"#).unwrap();
-    let mut session = docone_core::Session::load(dir.path()).unwrap();
+    let mut session = titora_core::Session::load(dir.path()).unwrap();
     assert!(!session.show_outline);
     session.show_outline = true;
     session.save(dir.path()).unwrap();
-    let saved = docone_core::Session::load(dir.path()).unwrap();
+    let saved = titora_core::Session::load(dir.path()).unwrap();
     assert!(saved.show_outline && saved.preview);
 }
 

@@ -24,14 +24,14 @@ impl Bands {
         for item in raw.split_ascii_whitespace() {
             let (flag, range) = item
                 .split_once(':')
-                .ok_or_else(|| invalid("手动显隐记录无效"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr("手动显隐记录无效")))?;
             let (a, b) = range
                 .split_once('-')
-                .ok_or_else(|| invalid("手动显隐范围无效"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr("手动显隐范围无效")))?;
             let hidden = match flag {
                 "h" => true,
                 "v" => false,
-                _ => return Err(invalid("未知的行显隐状态")),
+                _ => return Err(invalid(crate::i18n::tr("未知的行显隐状态"))),
             };
             bands.push(Band {
                 first: a.parse().map_err(invalid)?,
@@ -91,7 +91,7 @@ impl Bands {
                 || filter
                     .is_some_and(|f| band.last > f.top_left().0 && band.first <= f.bottom_right().0)
             {
-                return Err(invalid("行显隐草稿的行号或范围无效"));
+                return Err(invalid(crate::i18n::tr("行显隐草稿的行号或范围无效")));
             }
             previous = band.last;
         }
@@ -210,7 +210,7 @@ pub(super) fn patch_rows(
         let ev = r.read_event().map_err(invalid)?;
         let empty = matches!(ev, Event::Empty(_));
         let (Event::Start(e) | Event::Empty(e)) = ev else {
-            return Err(invalid("工作表行标签无效"));
+            return Err(invalid(crate::i18n::tr("工作表行标签无效")));
         };
         let tag = if !hidden && row.zero_height {
             sparse::rewrite_tag(
@@ -360,7 +360,7 @@ impl Workbook {
             return Ok(excluded);
         }
         if layout.table_ids.is_empty() {
-            return Err(invalid("无法识别工作表引用的结构化表"));
+            return Err(invalid(crate::i18n::tr("无法识别工作表引用的结构化表")));
         }
         let ids = layout
             .table_ids
@@ -381,7 +381,9 @@ impl Workbook {
             {
                 continue;
             }
-            let range = table.range.ok_or_else(|| invalid("结构化表筛选区域无效"))?;
+            let range = table
+                .range
+                .ok_or_else(|| invalid(crate::i18n::tr("结构化表筛选区域无效")))?;
             let (top, left) = range.top_left();
             let (bottom, right) = range.bottom_right();
             if top < bounds.top_left().0
@@ -389,7 +391,7 @@ impl Workbook {
                 || bottom > bounds.bottom_right().0
                 || right > bounds.bottom_right().1
             {
-                return Err(invalid("结构化表筛选区域超出表范围"));
+                return Err(invalid(crate::i18n::tr("结构化表筛选区域超出表范围")));
             }
             let start = first.max(top + 1);
             let end = last.min(bottom);
@@ -433,7 +435,7 @@ impl Workbook {
         hidden: bool,
     ) -> io::Result<bool> {
         if self.protected || self.load(index)?.protected {
-            return Err(invalid("工作簿或工作表已受保护"));
+            return Err(invalid(crate::i18n::tr("工作簿或工作表已受保护")));
         }
         let first = selection.top_left().0;
         let last = selection.bottom_right().0;
@@ -443,7 +445,7 @@ impl Workbook {
             && visible_count(first, last) > 0
             && visible_count(first, last) == view.rows.count_through(Self::MAX_ROWS)
         {
-            return Err(invalid("请保留至少一行可见行"));
+            return Err(invalid(crate::i18n::tr("请保留至少一行可见行")));
         }
         let overlap = view.filter.and_then(|f| {
             let start = first.max(f.top_left().0 + 1);
@@ -453,7 +455,9 @@ impl Workbook {
         let xml = self.filter_source(index)?;
         let layout = Layout::scan(&xml, overlap.is_some())?;
         if layout.filter.is_some() && layout.range.is_none() {
-            return Err(invalid("无有效范围的筛选需保留原有的行状态"));
+            return Err(invalid(crate::i18n::tr(
+                "无有效范围的筛选需保留原有的行状态",
+            )));
         }
         let excluded = if hidden {
             Vec::new()

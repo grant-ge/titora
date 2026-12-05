@@ -1,5 +1,5 @@
 use super::*;
-use docone_core::{FormatEdit, MarkdownCell};
+use titora_core::{FormatEdit, MarkdownCell};
 
 enum CellEvent {
     Cancel,
@@ -68,7 +68,7 @@ impl Render for CellForm {
     fn render(&mut self, _: &mut Window, c: &mut Context<Self>) -> impl IntoElement {
         let size = crate::settings::control_size(c);
         div()
-            .key_context("DocOneCell")
+            .key_context("TitoraCell")
             .occlude()
             .rounded_md()
             .shadow_lg()
@@ -84,9 +84,11 @@ impl Render for CellForm {
                 div()
                     .text_size(px(size + 2.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(format!(
+                    .child(ui_format!(
                         "编辑表格 · 第 {} 行，第 {} 列",
-                        self.cell.row, self.cell.column
+                        "Edit cell · Row {}, column {}",
+                        self.cell.row,
+                        self.cell.column
                     )),
             )
             .child(Input::new(&self.input).text_size(px(size)))
@@ -94,7 +96,7 @@ impl Render for CellForm {
                 div()
                     .text_size(px(size - 1.))
                     .text_color(c.theme().muted_foreground)
-                    .child("支持行内 Markdown，竖线会自动转义。"),
+                    .child(crate::tr("支持行内 Markdown，竖线会自动转义。")),
             )
             .when(!self.error.is_empty(), |v| {
                 v.child(div().text_color(c.theme().danger).child(self.error.clone()))
@@ -110,7 +112,7 @@ impl Render for CellForm {
                             .cursor_pointer()
                             .px_3()
                             .py_1()
-                            .child("取消")
+                            .child(crate::tr("取消"))
                             .on_click(c.listener(|_, _, _, c| c.emit(CellEvent::Cancel))),
                     )
                     .child(
@@ -123,9 +125,9 @@ impl Render for CellForm {
                             .bg(c.theme().primary)
                             .text_color(c.theme().primary_foreground)
                             .child(if self.pending {
-                                "应用中…"
+                                crate::tr("应用中…")
                             } else {
-                                "应用"
+                                crate::tr("应用")
                             })
                             .on_click(c.listener(|s, _, _, c| s.submit(c))),
                     ),
@@ -209,12 +211,13 @@ impl Workspace {
                                             c,
                                         )
                                     }) {
-                                        s.status = "已更新表格单元格".into();
+                                        s.status = crate::tr("已更新表格单元格").into();
                                     } else {
                                         form.update(c, |form, c| {
-                                            form.error =
-                                                "源文已变化。可复制当前输入，再重新打开单元格。"
-                                                    .into();
+                                            form.error = crate::tr(
+                                                "源文已变化。可复制当前输入，再重新打开单元格。",
+                                            )
+                                            .into();
                                             c.notify();
                                         });
                                         return;
@@ -226,7 +229,9 @@ impl Workspace {
                             });
                         s.quick_open = Some((form.into(), events));
                     }
-                    Ok((_, None)) => s.status = "光标所在位置没有 Markdown 表格单元格".into(),
+                    Ok((_, None)) => {
+                        s.status = crate::tr("光标所在位置没有 Markdown 表格单元格").into()
+                    }
                     Err(e) => s.status = e.to_string(),
                 }
                 c.notify();

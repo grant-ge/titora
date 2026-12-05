@@ -1,0 +1,59 @@
+<div id="titora-editor-layout">
+<style>
+#titora-editor-layout{--paper:light-dark(#fffefa,#262625);--desk:light-dark(#eae8e2,#222321);--bar:light-dark(#f4f3ef,#333431);--ink:light-dark(#2c2c28,#f2efe7);--line:light-dark(#d4d2c9,#53534f);--gold:light-dark(#805a20,#e1bf79);color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+#titora-editor-layout *{box-sizing:border-box}
+#titora-editor-layout .switches,#titora-editor-layout .bar,#titora-editor-layout .tools,#titora-editor-layout .formula{display:flex;align-items:center;gap:8px}
+#titora-editor-layout .switches{margin:0 0 12px;flex-wrap:wrap}
+#titora-editor-layout button,#titora-editor-layout select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:5px;background:var(--paper);min-height:28px;padding:3px 7px}
+#titora-editor-layout .switches button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#titora-editor-layout .win{border:1px solid var(--line);border-radius:10px;background:var(--desk);overflow:hidden}
+#titora-editor-layout .bar{height:44px;padding:0 12px;background:var(--bar);border-bottom:1px solid var(--line)}
+#titora-editor-layout .spacer{flex:1}
+#titora-editor-layout .panes{display:flex}
+#titora-editor-layout section{flex:1;min-width:0}
+#titora-editor-layout section+section{border-left:1px solid var(--line)}
+#titora-editor-layout .tools,#titora-editor-layout .formula{padding:5px 9px;min-height:38px;background:var(--bar);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#titora-editor-layout .glyph{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px}
+#titora-editor-layout svg{width:16px;height:16px}
+#titora-editor-layout .group{display:inline-flex;align-items:center;border-left:1px solid var(--line);padding-left:7px;gap:2px}
+#titora-editor-layout .page{margin:14px;padding:20px 22px;background:var(--paper);min-height:198px}
+#titora-editor-layout .page h2{margin:0 0 18px;font:500 23px Georgia,"Songti SC",serif}
+#titora-editor-layout p{margin:9px 0}
+#titora-editor-layout .num{font-variant-numeric:tabular-nums;text-align:right}
+#titora-editor-layout table{width:100%;border-collapse:collapse;background:var(--paper)}
+#titora-editor-layout td,#titora-editor-layout th{border:1px solid var(--line);padding:6px 8px;text-align:start}
+#titora-editor-layout td.sel{outline:2px solid var(--gold);outline-offset:-2px}
+#titora-editor-layout .formula{background:var(--paper);min-height:32px}
+#titora-editor-layout .formula span{padding-right:8px;border-right:1px solid var(--line)}
+#titora-editor-layout .pane-title{display:none;width:100%;text-align:left!important}
+#titora-editor-layout[data-mode=both] .pane-title{display:block;border-radius:0;background:var(--bar)}
+#titora-editor-layout .pane-title[aria-pressed=true]{box-shadow:inset 0 -2px var(--gold)}
+#titora-editor-layout [hidden]{display:none!important}
+#titora-editor-layout .foot{padding:7px 12px;background:var(--bar);border-top:1px solid var(--line);font-size:12px}
+#titora-editor-layout .formats{background:var(--paper);padding:9px 12px;border-bottom:1px solid var(--line)}
+@media(max-width:550px){#titora-editor-layout[data-mode=both] .panes{display:block}#titora-editor-layout section+section{border:0}#titora-editor-layout[data-mode=both] section[data-focus=no]>*:not(.pane-title){display:none}}
+</style>
+<div class="switches" aria-label="查看布局"><button data-view="word" aria-pressed="true">Word</button><button data-view="sheet" aria-pressed="false">Excel</button><button data-view="both" aria-pressed="false">并排核对</button></div>
+<div class="win">
+<div class="bar"><i data-lucide="panel-left" aria-hidden="true"></i><strong data-name>采购合同.docx</strong><span class="spacer"></span><button data-export aria-expanded="false">导出 ▾</button></div>
+<div class="formats" hidden aria-live="polite"></div>
+<div class="panes">
+<section data-pane="word"><button class="pane-title">采购合同.docx</button>
+<div class="tools"><select aria-label="当前段落样式"><option>正文</option><option>标题</option></select><span class="group"><button class="glyph" aria-label="左对齐" data-align="left" data-tooltip="左对齐"><i data-lucide="align-left"></i></button><button class="glyph" aria-label="居中" data-align="center" data-tooltip="居中"><i data-lucide="align-center"></i></button><button class="glyph" aria-label="右对齐" data-align="right" data-tooltip="右对齐"><i data-lucide="align-right"></i></button></span><span class="spacer"></span><small>条款 ▾</small></div>
+<article class="page"><h2>采购合同</h2><p data-para>第一条　供货范围</p><p>乙方按报价明细提供设备、安装服务和现场调试。</p></article></section>
+<section data-pane="sheet" hidden><button class="pane-title">项目报价.xlsx</button>
+<div class="tools"><span class="glyph" data-tooltip="复制值" aria-label="复制值"><i data-lucide="copy"></i></span><span class="glyph" data-tooltip="粘贴值" aria-label="粘贴值"><i data-lucide="clipboard"></i></span><span class="group"><i data-lucide="list-filter"></i> 数据 ▾</span><span class="spacer"></span><small>行列 ▾</small></div>
+<div class="formula"><span>C2</span><i>ƒx</i> 1280</div>
+<table><thead><tr><th></th><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><th>1</th><td>品项</td><td>数量</td><td>单价</td></tr><tr><th>2</th><td>现场勘测</td><td class="num">1</td><td class="num sel">1280</td></tr><tr><th>3</th><td>安装服务</td><td class="num">2</td><td class="num">650</td></tr></tbody></table><div class="foot">报价明细</div></section>
+</div></div>
+<script>
+(()=>{const r=document.getElementById('titora-editor-layout'),panels=[...r.querySelectorAll('[data-pane]')],views=[...r.querySelectorAll('[data-view]')],exp=r.querySelector('[data-export]'),formats=r.querySelector('.formats');let mode='word',active='word';
+function draw(){r.dataset.mode=mode;views.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===mode)));panels.forEach(p=>{p.hidden=mode!=='both'&&p.dataset.pane!==mode;p.dataset.focus=p.dataset.pane===active?'yes':'no';p.querySelector('.pane-title').setAttribute('aria-pressed',String(p.dataset.pane===active))});r.querySelector('[data-name]').textContent=mode==='both'?'合同与报价':mode==='word'?'采购合同.docx':'项目报价.xlsx';formats.textContent=active==='word'?'采购合同.docx　·　PDF / Markdown':'项目报价.xlsx　·　报价明细　·　PDF / CSV'}
+function close(){formats.hidden=true;exp.setAttribute('aria-expanded','false')}
+views.forEach(b=>b.onclick=()=>{mode=b.dataset.view;if(mode!=='both')active=mode;close();draw()});
+panels.forEach(p=>{p.addEventListener('click',()=>{if(active!==p.dataset.pane){active=p.dataset.pane;close();draw()}})});
+exp.onclick=()=>{formats.hidden=!formats.hidden;exp.setAttribute('aria-expanded',String(!formats.hidden))};r.addEventListener('keydown',e=>{if(e.key==='Escape'&&!formats.hidden){close();exp.focus()}});
+r.querySelectorAll('[data-align]').forEach(b=>b.onclick=()=>{r.querySelector('[data-para]').style.textAlign=b.dataset.align});
+r.querySelector('select').onchange=e=>{r.querySelector('[data-para]').style.fontWeight=e.target.selectedIndex?'bold':'normal'};draw()})()
+</script>
+</div>

@@ -1,6 +1,6 @@
-use docone_core::{Document, WordDocument, WordExportOptions, WordPaper, WordSpacing};
 use std::{fs, io::Read, path::Path, process::Command};
 use tempfile::tempdir;
+use titora_core::{Document, WordDocument, WordExportOptions, WordPaper, WordSpacing};
 use zip::ZipArchive;
 const SOURCE: &str = include_str!("fixtures/markdown-quote.md");
 const IMAGE: &[u8] = include_bytes!("fixtures/registration.png");

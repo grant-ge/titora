@@ -1,8 +1,8 @@
 use super::*;
 use crate::folder_find::FolderFind;
-use docone_core::{Document, Workbook};
 use serde_json::{Value, json};
 use std::time::Instant;
+use titora_core::{Document, Workbook};
 
 const CONTRACT: &str = "合同.docx";
 const WORKING: &str = "待签条款 245.00";
@@ -36,10 +36,10 @@ impl LocalDataCheck {
                 &word,
                 include_bytes!("../../../../core/tests/fixtures/keep-contract.docx"),
             )?;
-            let mut doc = docone_core::WordDocument::open(&word)?;
+            let mut doc = titora_core::WordDocument::open(&word)?;
             doc.set_text(1, WORKING)?;
             store.checkpoint_word(None, &doc)?;
-            let mut customer = docone_core::WordDocument::open(&word)?;
+            let mut customer = titora_core::WordDocument::open(&word)?;
             customer.set_text(1, EXTERNAL)?;
             customer.save()?;
             let xlsx = project.join(QUOTE);
@@ -56,7 +56,7 @@ impl LocalDataCheck {
                 &pdf,
                 include_bytes!("../../../../core/tests/fixtures/page-review.pdf"),
             )?;
-            store.checkpoint_pdf(None, &docone_core::PdfDocument::open(&pdf)?)?;
+            store.checkpoint_pdf(None, &titora_core::PdfDocument::open(&pdf)?)?;
             fs::write(project.join("未打开.md"), "交接文件")?;
             initial.extend([project, md, xlsx]);
             let copies = directory.join("初始恢复文件");

@@ -14,6 +14,8 @@ use std::{
 
 pub(crate) fn supported(path: &Path) -> bool {
     is_markdown(path)
+        || crate::is_plain_text(path)
+        || crate::is_text_preview(path)
         || path.extension().and_then(|s| s.to_str()).is_some_and(|e| {
             ["docx", "xlsx", "pdf"]
                 .iter()
@@ -24,6 +26,10 @@ pub(crate) fn supported(path: &Path) -> bool {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Location {
     Markdown {
+        line: usize,
+        range: Range<usize>,
+    },
+    Text {
         line: usize,
         range: Range<usize>,
     },
@@ -46,11 +52,15 @@ pub enum Location {
 impl Location {
     pub fn label(&self) -> String {
         match self {
-            Self::Markdown { line, .. } => format!("第 {line} 行"),
-            Self::Word { paragraph, .. } => format!("第 {} 段", paragraph + 1),
+            Self::Markdown { line, .. } | Self::Text { line, .. } => {
+                crate::ui_format!("第 {line} 行", "Line {line}")
+            }
+            Self::Word { paragraph, .. } => {
+                crate::ui_format!("第 {} 段", "Paragraph {}", paragraph + 1)
+            }
             Self::Excel { sheet, address } => format!("{sheet} · {address}"),
             #[cfg(any(windows, target_os = "macos"))]
-            Self::Pdf { page, .. } => format!("第 {page} 页"),
+            Self::Pdf { page, .. } => crate::ui_format!("第 {page} 页", "Page {page}"),
         }
     }
 }
@@ -74,6 +84,7 @@ pub struct Matches {
 
 pub enum SearchDocument {
     Markdown(std::sync::LazyLock<String, Box<dyn FnOnce() -> String + Send>>),
+    Text(std::sync::LazyLock<String, Box<dyn FnOnce() -> String + Send>>),
     Word(WordFindIndex),
     Excel(Box<Workbook>),
     #[cfg(any(windows, target_os = "macos"))]
@@ -83,12 +94,13 @@ pub enum SearchDocument {
 impl SearchDocument {
     pub fn snapshot(
         file: &WorkspaceFile,
-        markdown: impl FnOnce() -> String + Send + 'static,
+        source: impl FnOnce() -> String + Send + 'static,
     ) -> Self {
         match file {
             WorkspaceFile::Markdown(_) => {
-                Self::Markdown(std::sync::LazyLock::new(Box::new(markdown)))
+                Self::Markdown(std::sync::LazyLock::new(Box::new(source)))
             }
+            WorkspaceFile::Text(_) => Self::Text(std::sync::LazyLock::new(Box::new(source))),
             WorkspaceFile::Word(doc) => Self::Word(doc.find_index()),
             WorkspaceFile::Excel(book) => Self::Excel(Box::new(book.export_snapshot())),
             #[cfg(any(windows, target_os = "macos"))]
@@ -96,15 +108,19 @@ impl SearchDocument {
         }
     }
     fn open(path: &Path, monitor: &dyn Monitor) -> io::Result<Self> {
-        let directory = monitor.scratch_directory()?;
+        let directory = if crate::is_plain_text(path) || crate::is_text_preview(path) {
+            None
+        } else {
+            monitor.scratch_directory()?
+        };
         let (file, text) = WorkspaceFile::open_checked(
             path,
             &|| check_search(monitor),
             directory.as_ref().map(|dir| dir.path()),
         )?;
         Ok(match file {
-            WorkspaceFile::Markdown(_) => {
-                Self::Markdown(std::sync::LazyLock::new(Box::new(move || text)))
+            file @ (WorkspaceFile::Markdown(_) | WorkspaceFile::Text(_)) => {
+                Self::snapshot(&file, move || text)
             }
             WorkspaceFile::Word(doc) => Self::Word(doc.find_index()),
             WorkspaceFile::Excel(book) => Self::Excel(book),
@@ -123,7 +139,10 @@ struct Query<'a> {
 
 fn check_search(monitor: &dyn Monitor) -> io::Result<()> {
     if monitor.checkpoint() {
-        return Err(io::Error::new(io::ErrorKind::Interrupted, "搜索已取消"));
+        return Err(io::Error::new(
+            io::ErrorKind::Interrupted,
+            crate::i18n::tr("搜索已取消"),
+        ));
     }
     Ok(())
 }
@@ -208,7 +227,7 @@ impl Query<'_> {
                     .replace(current)
                     .is_some_and(|before| before != current)
                 {
-                    return Err(io::Error::other("文件使用混合换行"));
+                    return Err(io::Error::other(crate::i18n::tr("文件使用混合换行")));
                 }
                 body.strip_suffix('\r').unwrap_or(body)
             } else {
@@ -220,7 +239,7 @@ impl Query<'_> {
                 body
             };
             if body.contains(['\0', '\r']) {
-                return Err(io::Error::other("无法编辑的文本格式"));
+                return Err(io::Error::other(crate::i18n::tr("无法编辑的文本格式")));
             }
             if let Some(summary) = &mut summary {
                 summary.add_line(body.as_bytes());
@@ -236,14 +255,20 @@ impl Query<'_> {
     }
 
     fn document(&mut self, path: &Path, file: &mut SearchDocument) -> io::Result<()> {
+        let plain = matches!(file, SearchDocument::Text(_));
         match file {
-            SearchDocument::Markdown(text) => {
+            SearchDocument::Markdown(text) | SearchDocument::Text(text) => {
                 let mut offset = 0;
                 for (i, line) in text.split('\n').enumerate() {
                     self.check()?;
-                    self.text(path, line, |r| Location::Markdown {
-                        line: i + 1,
-                        range: offset + r.start..offset + r.end,
+                    self.text(path, line, |r| {
+                        let range = offset + r.start..offset + r.end;
+                        let line = i + 1;
+                        if plain {
+                            Location::Text { line, range }
+                        } else {
+                            Location::Markdown { line, range }
+                        }
                     });
                     if self.found.truncated {
                         break;
@@ -359,7 +384,7 @@ fn run(
     if needle.is_empty() || limit == 0 || limit == usize::MAX {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "请输入搜索文字并指定结果上限",
+            crate::i18n::tr("请输入搜索文字并指定结果上限"),
         ));
     }
     let root = root.canonicalize()?;

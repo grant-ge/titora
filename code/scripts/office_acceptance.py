@@ -42,8 +42,8 @@ def installed_payload(package, registration, version, identity=ENGINEERING_IDENT
             if digest(location / name) != expected:
                 raise ValueError(f"安装目录与候选包的运行文件不同 · {name}")
             hashes[name] = expected
-    if not {"docone.exe", "pdfium.dll"}.issubset(hashes):
-        raise ValueError("候选包缺少 DocOne 程序或 PDFium")
+    if "pdfium.dll" not in hashes or not {"docone.exe", "titora.exe"}.intersection(k.lower() for k in hashes):
+        raise ValueError("候选包缺少 Titora 程序或 PDFium")
     return hashes
 
 
@@ -159,7 +159,7 @@ $packages = @(Get-AppxPackage -Name $env:DOCONE_TEST_PACKAGE_NAME -PackageTypeFi
                    $_.Publisher -ceq $env:DOCONE_TEST_PACKAGE_PUBLISHER -and
                    ([string]$_.Architecture) -eq 'X64' })
 if ($packages.Count -eq 0) { 'null'; return }
-if ($packages.Count -ne 1) { throw 'Ambiguous installed DocOne identity' }
+if ($packages.Count -ne 1) { throw 'Ambiguous installed Titora identity' }
 $p = $packages[0]
 @{ name=$p.Name; fullName=$p.PackageFullName; family=$p.PackageFamilyName; version=[string]$p.Version; publisher=$p.Publisher;
    status=[string]$p.Status; development=[bool]$p.IsDevelopmentMode; location=$p.InstallLocation } | ConvertTo-Json -Compress

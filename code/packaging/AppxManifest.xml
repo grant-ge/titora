@@ -6,7 +6,7 @@
          IgnorableNamespaces="uap uap3 rescap">
   <Identity Name="@PACKAGE_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64"/>
   <Properties>
-    <DisplayName>titora</DisplayName>
+    <DisplayName>Titora</DisplayName>
     <PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -16,8 +16,8 @@
   </Dependencies>
   <Resources><Resource Language="zh-CN"/></Resources>
   <Applications>
-    <Application Id="DocOne" Executable="docone.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="titora" Description="本地文档编辑器" BackgroundColor="#292A2E"
+    <Application Id="DocOne" Executable="@EXECUTABLE@" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Titora" Description="本地文档编辑器" BackgroundColor="#292A2E"
                           Square150x150Logo="Assets\Square150.png" Square44x44Logo="Assets\Square44.png"/>
       <Extensions>
         <uap:Extension Category="windows.fileTypeAssociation">
@@ -29,6 +29,20 @@
               <uap:FileType>.docx</uap:FileType>
               <uap:FileType>.xlsx</uap:FileType>
               <uap:FileType>.pdf</uap:FileType>
+              <uap:FileType>.txt</uap:FileType>
+              <uap:FileType>.json</uap:FileType>
+              <uap:FileType>.jsonl</uap:FileType>
+              <uap:FileType>.ndjson</uap:FileType>
+              <uap:FileType>.yaml</uap:FileType>
+              <uap:FileType>.yml</uap:FileType>
+              <uap:FileType>.toml</uap:FileType>
+              <uap:FileType>.csv</uap:FileType>
+              <uap:FileType>.tsv</uap:FileType>
+              <uap:FileType>.log</uap:FileType>
+              <uap:FileType>.xml</uap:FileType>
+              <uap:FileType>.html</uap:FileType>
+              <uap:FileType>.htm</uap:FileType>
+              <uap:FileType>.css</uap:FileType>
             </uap:SupportedFileTypes>
           </uap3:FileTypeAssociation>
         </uap:Extension>

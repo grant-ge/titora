@@ -1,6 +1,6 @@
 use super::*;
-use docone_core::{PreviewImages, preferences::Writing};
 use gpui_component::text::{LocateMarkdownBlock, MarkdownCursor, MarkdownViewport};
+use titora_core::{PreviewImages, preferences::Writing};
 
 /// Translate the viewer's image destinations into GPUI file resources for this document only.
 struct LocalImages {
@@ -18,15 +18,25 @@ impl ImageCache for LocalImages {
         let target: &str = match resource {
             Resource::Uri(uri) => uri.as_ref(),
             Resource::Embedded(key) => key.as_ref(),
-            Resource::Path(_) => return Some(Err(ImageCacheError::Asset("未知的预览图片".into()))),
+            Resource::Path(_) => {
+                return Some(Err(ImageCacheError::Asset(
+                    crate::tr("未知的预览图片").into(),
+                )));
+            }
         };
         let Some(path) = self.manifest.file_for(target) else {
-            return Some(Err(ImageCacheError::Asset("预览图片不可用".into())));
+            return Some(Err(ImageCacheError::Asset(
+                crate::tr("预览图片不可用").into(),
+            )));
         };
         let file = Resource::from(path.to_owned());
         let result = self.decoded.update(c, |cache, c| cache.load(&file, w, c));
         if let Some(Err(err)) = &result {
-            let reason = format!("图片读取失败 · {} · {err}", path.display());
+            let reason = ui_format!(
+                "图片读取失败 · {} · {err}",
+                "Could not read image · {} · {err}",
+                path.display()
+            );
             if !self.failures.contains(&reason) {
                 self.failures.push(reason);
                 w.refresh();
@@ -105,7 +115,10 @@ impl MarkdownPane {
                     Err(err) => {
                         s.display = Some(s.source.clone());
                         s.cache = Self::cache(PreviewImages::default(), c);
-                        s.problem = Some(format!("图片预览失败：{err}"));
+                        s.problem = Some(ui_format!(
+                            "图片预览失败：{err}",
+                            "Could not preview image: {err}"
+                        ));
                     }
                 }
                 c.notify();
@@ -215,7 +228,7 @@ impl Render for MarkdownPane {
                         .id("reload-markdown-pictures")
                         .cursor_pointer()
                         .py_1()
-                        .child("刷新图片")
+                        .child(crate::tr("刷新图片"))
                         .on_click(c.listener(|s, _, _, c| s.prepare(true, c))),
                 ),
             );
@@ -265,7 +278,7 @@ impl Render for MarkdownPane {
                     .child(image_cache(self.cache.clone()).size_full().child(view)),
             )
         } else {
-            pane.child("正在读取图片…")
+            pane.child(crate::tr("正在读取图片…"))
         }
     }
 }
@@ -312,11 +325,7 @@ impl Workspace {
         if !self.preview {
             self.toggle_preview(c);
         }
-        let panes = self.settings.panes(
-            w.viewport_size().width.into(),
-            true,
-            self.tree.as_ref().map(|tree| tree.root.as_path()),
-        );
+        let panes = self.pane_layout(w.viewport_size().width, true);
         self.narrow_preview = panes.left.is_none();
         if self.narrow_preview {
             // The source field leaves the dispatch tree while only the preview is visible.

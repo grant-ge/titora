@@ -12,7 +12,7 @@ impl PagePoint {
         if (0.0..=1.0).contains(&self.x) && (0.0..=1.0).contains(&self.y) {
             Ok(())
         } else {
-            Err(io::Error::other("批注位置超出页面"))
+            Err(io::Error::other(crate::i18n::tr("批注位置超出页面")))
         }
     }
 }

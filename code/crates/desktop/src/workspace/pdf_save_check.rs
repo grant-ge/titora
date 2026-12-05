@@ -1,9 +1,9 @@
 //! Exercise the actual foreground and background save callbacks without waiting for display frames.
 use super::*;
-use docone_core::{PagePoint, PdfDocument};
 use gpui::AsyncApp;
 use serde_json::{Value, json};
 use std::time::Instant;
+use titora_core::{PagePoint, PdfDocument};
 
 pub(crate) struct PdfSaveCheck {
     pub(crate) directory: PathBuf,

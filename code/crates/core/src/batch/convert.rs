@@ -46,7 +46,7 @@ impl FormatReview {
         let (_, publish) = self
             .alternate
             .filter(|(available, _)| *available == choice)
-            .ok_or_else(|| crate::office::invalid("此项不支持所选排印方式"))?;
+            .ok_or_else(|| crate::office::invalid(crate::i18n::tr("此项不支持所选排印方式")))?;
         publish(cancel)
     }
     pub fn publish(self, cancel: impl Fn() -> bool) -> io::Result<String> {
@@ -116,9 +116,9 @@ impl BatchRevision {
                     let job = revision.job(final_text);
                     if revision.has_comments() {
                         let notes = note.get_or_insert_with(String::new);
-                        notes.push_str(
+                        notes.push_str(crate::i18n::tr(
                             "正文含批注。可仅导出正文，或在文末附上批注、作者和引用文字。",
-                        );
+                        ));
                     }
                     let (file, pages) =
                         entry.prepare_single(cancel, |stage| job(stage, None, cancel))?;
@@ -131,7 +131,10 @@ impl BatchRevision {
                                     let count = revision.job_with_comments(final_text, true)(
                                         path, None, cancel,
                                     )?;
-                                    Ok(format!("正文及批注附录 · {count} 页"))
+                                    Ok(crate::ui_format!(
+                                        "正文及批注附录 · {count} 页",
+                                        "Body and comment appendix · {count} pages"
+                                    ))
                                 })
                             }) as Publish
                         });
@@ -141,31 +144,35 @@ impl BatchRevision {
                             notes,
                             publish: Box::new(move |cancel| {
                                 file.publish(&entry, cancel)?;
-                                Ok(format!(
+                                Ok(crate::ui_format!(
                                     "{} · {pages} 页",
+                                    "{} · {pages} pages",
                                     if final_text {
-                                        "最终正文"
+                                        crate::i18n::tr("最终正文")
                                     } else {
-                                        "仅正文"
+                                        crate::i18n::tr("仅正文")
                                     }
                                 ))
                             }),
                         })))
                     } else {
                         file.publish(&entry, cancel)?;
-                        Ok(Conversion::Written(format!("{pages} 页")))
+                        Ok(Conversion::Written(crate::ui_format!(
+                            "{pages} 页",
+                            "{pages} pages"
+                        )))
                     }
                 })
             }
             (Route::SheetCsv | Route::SheetPdf, WorkspaceFile::Excel(book)) => {
                 let i = sheet
                     .or_else(|| book.sheets().iter().position(|s| !s.hidden))
-                    .ok_or_else(|| io::Error::other("没有可见工作表"))?;
+                    .ok_or_else(|| io::Error::other(crate::i18n::tr("没有可见工作表")))?;
                 let name = book
                     .sheets()
                     .get(i)
                     .filter(|s| !s.hidden)
-                    .ok_or_else(|| io::Error::other("所选工作表不可用"))?
+                    .ok_or_else(|| io::Error::other(crate::i18n::tr("所选工作表不可用")))?
                     .name
                     .clone();
                 if route == Route::SheetCsv {
@@ -183,7 +190,10 @@ impl BatchRevision {
                             entry.stage_single(c, |stage| {
                                 job.write_cancellable(stage, CsvDelimiter::Comma, true, c)?;
                                 Ok(if hidden > 0 {
-                                    format!("{name} · 包含 {hidden} 个隐藏单元格的数据")
+                                    crate::ui_format!(
+                                        "{name} · 包含 {hidden} 个隐藏单元格的数据",
+                                        "{name} · includes data from {hidden} hidden cells"
+                                    )
                                 } else {
                                     name
                                 })
@@ -207,7 +217,11 @@ impl BatchRevision {
                             let (file, (pages, scope)) = entry.prepare_single(cancel, |path| {
                                 revision.write(Default::default(), path, None, cancel)
                             })?;
-                            let notes = format!("{}共 {pages} 页。", scope.description);
+                            let notes = crate::ui_format!(
+                                "{}共 {pages} 页。",
+                                "{}Total: {pages} pages.",
+                                scope.description
+                            );
                             let summary = notes.clone();
                             let entry = entry.clone();
                             let alternate = (!scope.clipped_ranges.is_empty()).then(|| {
@@ -220,8 +234,9 @@ impl BatchRevision {
                                         };
                                         let (pages, scope) =
                                             revision.write(options, path, None, cancel)?;
-                                        Ok(format!(
+                                        Ok(crate::ui_format!(
                                             "{}按列宽换行，共 {pages} 页。",
+                                            "{}Wrapped to column width, {pages} pages.",
                                             scope.description
                                         ))
                                     })
@@ -245,7 +260,9 @@ impl BatchRevision {
                     }
                     #[cfg(not(any(windows, target_os = "macos")))]
                     {
-                        return Err(io::Error::other("此平台尚未接入工作表排印"));
+                        return Err(io::Error::other(crate::i18n::tr(
+                            "此平台尚未接入工作表排印",
+                        )));
                     }
                 }
             }
@@ -255,8 +272,9 @@ impl BatchRevision {
                 Box::new(move |e, c| {
                     let plan = pdf.prepare_text_export(1..=pdf.page_count(), e.target(), c)?;
                     let notes = plan.review_note();
-                    let summary = format!(
+                    let summary = crate::ui_format!(
                         "{} 页，其中 {} 页没有可提取文字",
+                        "{} pages, including {} without extractable text",
                         pdf.page_count(),
                         plan.pages_without_text().len()
                     );
@@ -276,7 +294,11 @@ impl BatchRevision {
                     }
                 })
             }
-            _ => return Err(io::Error::other("输入文件与转换方向不匹配")),
+            _ => {
+                return Err(io::Error::other(crate::i18n::tr(
+                    "输入文件与转换方向不匹配",
+                )));
+            }
         };
         Ok(Self {
             source,
@@ -298,8 +320,9 @@ impl Entry {
             entry.stage_single(cancel, |stage| {
                 #[cfg(any(target_os = "macos", windows))]
                 if entry.route() == Route::MarkdownPdf {
-                    return Ok(format!(
+                    return Ok(crate::ui_format!(
                         "{} 页",
+                        "{} pages",
                         doc.write_markdown_pdf_revision(
                             &text,
                             stage,
@@ -329,9 +352,12 @@ impl Entry {
             alternate: None,
             publish: Box::new(move |c| {
                 let output = write(c)?;
-                Ok(format!("{output} 已保留待核对链接：{description}")
-                    .trim_start()
-                    .to_owned())
+                Ok(crate::ui_format!(
+                    "{output} 已保留待核对链接：{description}",
+                    "{output} kept links for review: {description}"
+                )
+                .trim_start()
+                .to_owned())
             }),
             notes,
         })))
@@ -355,12 +381,12 @@ impl Entry {
         let dir = tempdir_in(
             self.target
                 .parent()
-                .ok_or_else(|| io::Error::other("缺少输出目录"))?,
+                .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少输出目录")))?,
         )?;
         let stage = dir.path().join(
             self.target
                 .file_name()
-                .ok_or_else(|| io::Error::other("缺少文件名"))?,
+                .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少文件名")))?,
         );
         check(cancel)?;
         let info = write(&stage)?;
@@ -379,14 +405,16 @@ impl Entry {
     ) -> io::Result<Conversion> {
         check(&cancel)?;
         if self.skipped {
-            return Err(io::Error::other("此项已跳过"));
+            return Err(io::Error::other(crate::i18n::tr("此项已跳过")));
         }
         let parent = self
             .target
             .parent()
-            .ok_or_else(|| io::Error::other("缺少输出目录"))?;
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少输出目录")))?;
         if parent.canonicalize()? != parent {
-            return Err(io::Error::other("输出目录位置已变化，请重新预览"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "输出目录位置已变化，请重新预览",
+            )));
         }
         let job = if let Some(job) = revision {
             job
@@ -394,7 +422,9 @@ impl Entry {
             if !fs::symlink_metadata(self.source())?.is_file()
                 || self.source().canonicalize()? != self.source()
             {
-                return Err(io::Error::other("源文件位置已变化，请重新预览"));
+                return Err(io::Error::other(crate::i18n::tr(
+                    "源文件位置已变化，请重新预览",
+                )));
             }
             let (doc, text) = WorkspaceFile::open(self.source())?;
             check(&cancel)?;
@@ -408,7 +438,9 @@ impl Entry {
             }
         };
         if job.source != self.source || job.route != self.route {
-            return Err(io::Error::other("编辑快照与预览的文件或格式不符"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "编辑快照与预览的文件或格式不符",
+            )));
         }
         (job.convert)(self, &cancel)
     }

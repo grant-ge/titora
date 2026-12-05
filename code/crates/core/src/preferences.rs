@@ -25,9 +25,19 @@ pub enum Typeface {
     Mono,
 }
 
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Language {
+    #[default]
+    #[serde(rename = "zh-CN")]
+    Chinese,
+    #[serde(rename = "en")]
+    English,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Interface {
+    pub language: Language,
     pub theme: Appearance,
     pub font: Typeface,
     pub size: u8,
@@ -35,6 +45,7 @@ pub struct Interface {
 impl Default for Interface {
     fn default() -> Self {
         Self {
+            language: Language::Chinese,
             theme: Appearance::System,
             font: Typeface::System,
             size: 13,
@@ -147,7 +158,10 @@ impl Settings {
             .ok()
             .filter(|path| !path.as_os_str().is_empty() && directory.is_dir())
             .ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidInput, "请选择当前工作区内的子目录")
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    crate::i18n::tr("请选择当前工作区内的子目录"),
+                )
             })?;
         self.workspace_search_exclusions
             .entry(root.to_owned())
@@ -237,13 +251,23 @@ impl Settings {
     }
 
     pub fn panes(&self, width: f32, split: bool, root: Option<&Path>) -> PaneLayout {
+        self.panes_with_sidebar(width, split, root, true)
+    }
+
+    pub fn panes_with_sidebar(
+        &self,
+        width: f32,
+        split: bool,
+        root: Option<&Path>,
+        show_sidebar: bool,
+    ) -> PaneLayout {
         let sidebar_width = f32::from(self.layout.width);
         let required = if split {
             MIN_PANE * 2. + SPLITTER
         } else {
             MIN_PANE
         };
-        let sidebar = if width - sidebar_width >= required {
+        let sidebar = if show_sidebar && width - sidebar_width >= required {
             sidebar_width
         } else {
             0.

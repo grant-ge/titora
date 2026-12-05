@@ -24,8 +24,9 @@ pub fn open_default(path: &Path) -> io::Result<()> {
     let output = std::process::Command::new(launcher).arg(path).output()?;
     if !output.status.success() {
         let error = String::from_utf8_lossy(&output.stderr);
-        return Err(io::Error::other(format!(
+        return Err(io::Error::other(crate::ui_format!(
             "系统打开失败（{}） {}",
+            "System open failed ({}) {}",
             output.status,
             error.trim()
         )));
@@ -36,11 +37,13 @@ pub fn open_default(path: &Path) -> io::Result<()> {
 impl Tree {
     pub fn target(&self, path: &Path) -> io::Result<TreeTarget> {
         if !path.starts_with(&self.root) || path.canonicalize()? != path {
-            return Err(io::Error::other("请选择工作区中的普通文件或文件夹"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "请选择工作区中的普通文件或文件夹",
+            )));
         }
         let meta = fs::symlink_metadata(path)?;
         if !(meta.is_dir() || meta.is_file()) {
-            return Err(io::Error::other("此条目不支持目录操作"));
+            return Err(io::Error::other(crate::i18n::tr("此条目不支持目录操作")));
         }
         let parent = if path == self.root {
             path
@@ -70,7 +73,7 @@ impl TreeTarget {
     pub fn open_with_default_app(&self) -> io::Result<()> {
         self.validate()?;
         if self.directory {
-            return Err(io::Error::other("请选择文件"));
+            return Err(io::Error::other(crate::i18n::tr("请选择文件")));
         }
         crate::open_default(&self.path)
     }
@@ -91,13 +94,17 @@ impl TreeTarget {
             || !self.selected.still_at(&self.path)
             || !self.parent.still_at(parent)
         {
-            return Err(io::Error::other("所选条目已变化，请重新选择"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "所选条目已变化，请重新选择",
+            )));
         }
         Ok(())
     }
     fn mutable_entry(&self) -> io::Result<()> {
         if self.is_root() {
-            return Err(io::Error::other("工作区根目录不能执行此操作"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "工作区根目录不能执行此操作",
+            )));
         }
         self.validate()
     }
@@ -107,7 +114,21 @@ impl TreeTarget {
         Ok(self.container().join(name))
     }
     pub fn create_markdown(&self, name: &str) -> io::Result<Document> {
-        Document::create(&self.new_path(name)?)
+        let path = self.new_path(name)?;
+        if !crate::is_markdown(&path) {
+            return Err(io::Error::other(crate::i18n::tr("请使用 Markdown 扩展名")));
+        }
+        Document::create(&path)
+    }
+    pub fn create_plain_text(&self, name: &str) -> io::Result<Document> {
+        let path = self.new_path(name)?;
+        if !crate::is_plain_text(&path) {
+            return Err(io::Error::other(crate::ui_format!(
+                "请使用 .txt 扩展名",
+                "Use a .txt extension"
+            )));
+        }
+        Document::create(&path)
     }
     pub fn create_workbook(&self, name: &str) -> io::Result<PathBuf> {
         let path = self.new_path(name)?;
@@ -133,10 +154,14 @@ impl TreeTarget {
         self.mutable_entry()?;
         let directory = directory.canonicalize()?;
         if !directory.starts_with(&self.root) || !directory.is_dir() {
-            return Err(io::Error::other("请选择当前工作区中的目标文件夹"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "请选择当前工作区中的目标文件夹",
+            )));
         }
         if self.directory && directory.starts_with(&self.path) {
-            return Err(io::Error::other("不能把文件夹移入自身或其子目录"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "不能把文件夹移入自身或其子目录",
+            )));
         }
         self.relocate(directory.join(self.path.file_name().unwrap()))
     }
@@ -187,7 +212,7 @@ fn validate_name(name: &str) -> io::Result<()> {
     {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "请输入有效的单个文件名",
+            crate::i18n::tr("请输入有效的单个文件名"),
         ));
     }
     Ok(())
@@ -197,14 +222,14 @@ fn validate_name(name: &str) -> io::Result<()> {
 fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
     use std::{ffi::CString, os::unix::ffi::OsStrExt};
     unsafe extern "C" {
-        fn docone_rename_exclusive(
+        fn titora_rename_exclusive(
             from: *const std::ffi::c_char,
             to: *const std::ffi::c_char,
         ) -> i32;
     }
     let from = CString::new(from.as_os_str().as_bytes())?;
     let to = CString::new(to.as_os_str().as_bytes())?;
-    if unsafe { docone_rename_exclusive(from.as_ptr(), to.as_ptr()) } != 0 {
+    if unsafe { titora_rename_exclusive(from.as_ptr(), to.as_ptr()) } != 0 {
         return Err(io::Error::last_os_error());
     }
     Ok(())
@@ -231,7 +256,7 @@ fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
 fn rename_exclusive(_: &Path, _: &Path) -> io::Result<()> {
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
-        "此平台尚未接入安全移动",
+        crate::i18n::tr("此平台尚未接入安全移动"),
     ))
 }
 
@@ -242,11 +267,11 @@ fn platform_trash(path: &Path) -> io::Result<()> {
         os::unix::ffi::OsStrExt,
     };
     unsafe extern "C" {
-        fn docone_trash(path: *const c_char, error: *mut c_char, capacity: usize) -> i32;
+        fn titora_trash(path: *const c_char, error: *mut c_char, capacity: usize) -> i32;
     }
     let path = CString::new(path.as_os_str().as_bytes())?;
     let mut message = [0; 1024];
-    if unsafe { docone_trash(path.as_ptr(), message.as_mut_ptr(), message.len()) } == 0 {
+    if unsafe { titora_trash(path.as_ptr(), message.as_mut_ptr(), message.len()) } == 0 {
         return Err(io::Error::other(
             unsafe { CStr::from_ptr(message.as_ptr()) }
                 .to_string_lossy()
@@ -260,6 +285,6 @@ fn platform_trash(path: &Path) -> io::Result<()> {
 fn platform_trash(_: &Path) -> io::Result<()> {
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
-        "当前平台的回收站尚未接入",
+        crate::i18n::tr("当前平台的回收站尚未接入"),
     ))
 }

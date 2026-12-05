@@ -1,8 +1,3 @@
-use docone_core::{
-    FileIndex,
-    folder_search::{self, Hit, Matches, SearchControl, SearchDocument, SearchProgress},
-    preferences::SearchExclusions,
-};
 use gpui::{prelude::*, *};
 use gpui_component::{
     ActiveTheme,
@@ -13,6 +8,11 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
     time::Duration,
+};
+use titora_core::{
+    FileIndex,
+    folder_search::{self, Hit, Matches, SearchControl, SearchDocument, SearchProgress},
+    preferences::SearchExclusions,
 };
 
 pub enum Pick {
@@ -55,7 +55,9 @@ impl FolderFind {
         w: &mut Window,
         c: &mut Context<Self>,
     ) -> Self {
-        let input = c.new(|c| InputState::new(w, c).placeholder("输入要在文件夹中查找的文字"));
+        let input = c.new(|c| {
+            InputState::new(w, c).placeholder_label(|| crate::tr("输入要在文件夹中查找的文字"))
+        });
         input.focus_handle(c).focus(w);
         let changes = c.subscribe(&input, |this, _, event: &InputEvent, c| match event {
             InputEvent::Change => this.search(c),
@@ -181,20 +183,30 @@ impl FolderFind {
                         ..
                     }) => {
                         view.status = if truncated {
-                            format!("已显示前 {LIMIT} 处，请缩小搜索范围")
+                            ui_format!(
+                                "已显示前 {LIMIT} 处，请缩小搜索范围",
+                                "Showing the first {LIMIT} results. Narrow your search."
+                            )
                         } else {
-                            format!("{} 处匹配", hits.len())
+                            ui_format!("{} 处匹配", "{} matches", hits.len())
                         };
-                        view.status.push_str(&format!(
+                        view.status.push_str(&ui_format!(
                             " · 已查 {}/{} 个文件",
-                            position.completed, position.total
+                            " · searched {}/{} files",
+                            position.completed,
+                            position.total
                         ));
                         if skipped > 0 {
-                            view.status.push_str(&format!(" · 跳过 {skipped} 项"));
+                            view.status.push_str(&ui_format!(
+                                " · 跳过 {skipped} 项",
+                                " · {skipped} skipped"
+                            ));
                         }
                         if pages_without_text > 0 {
-                            view.status
-                                .push_str(&format!(" · {pages_without_text} 页无可搜索文字"));
+                            view.status.push_str(&ui_format!(
+                                " · {pages_without_text} 页无可搜索文字",
+                                " · {pages_without_text} pages without searchable text"
+                            ));
                         }
                         view.hits = hits;
                     }
@@ -239,7 +251,7 @@ impl Render for FolderFind {
                 div()
                     .text_size(px(size + 2.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child("在文件夹中查找"),
+                    .child(crate::tr("在文件夹中查找")),
             )
             .child(Input::new(&self.input).text_size(px(size)))
             .capture_key_down(c.listener(|this, e: &KeyDownEvent, w, c| {
@@ -291,16 +303,21 @@ impl Render for FolderFind {
         let status = match &progress {
             Some(p) => {
                 let state = if p.paused {
-                    "已暂停"
+                    crate::tr("已暂停")
                 } else if p.pause_requested {
-                    "正在暂停"
+                    crate::tr("正在暂停")
                 } else if p.current.is_none() && p.total == 0 {
-                    "正在准备文件列表"
+                    crate::tr("正在准备文件列表")
                 } else {
-                    "正在搜索"
+                    crate::tr("正在搜索")
                 };
                 if p.current.is_some() || p.total > 0 {
-                    format!("{state} · 已查 {}/{} 个文件", p.completed, p.total)
+                    ui_format!(
+                        "{state} · 已查 {}/{} 个文件",
+                        "{state} · searched {}/{} files",
+                        p.completed,
+                        p.total
+                    )
                 } else {
                     state.to_owned()
                 }
@@ -337,9 +354,9 @@ impl Render for FolderFind {
                         .py_1()
                         .focus(move |s| s.border_color(ring))
                         .child(if p.paused || p.pause_requested {
-                            "继续搜索"
+                            crate::tr("继续搜索")
                         } else {
-                            "暂停搜索"
+                            crate::tr("暂停搜索")
                         })
                         .on_click(c.listener(|s, _, w, c| s.toggle_pause(w, c)))
                         .on_key_down(c.listener(|s, e: &KeyDownEvent, w, c| {
@@ -352,16 +369,17 @@ impl Render for FolderFind {
                 )
             })
             .when(!self.excluded.directories().is_empty(), |f| {
-                f.child(format!(
+                f.child(ui_format!(
                     "已排除 {} 个目录",
+                    "{} folders excluded",
                     self.excluded.directories().len()
                 ))
             });
         for (id, label, delta, available) in [
-            ("prev", "上一页", -(PAGE as isize), first > 0),
+            ("prev", crate::tr("上一页"), -(PAGE as isize), first > 0),
             (
                 "next",
-                "下一页",
+                crate::tr("下一页"),
                 PAGE as isize,
                 first + PAGE < self.hits.len(),
             ),

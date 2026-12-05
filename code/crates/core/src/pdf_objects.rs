@@ -11,13 +11,19 @@ mod cairo;
 
 fn check(cancelled: &impl Fn() -> bool) -> io::Result<()> {
     if cancelled() {
-        Err(io::Error::new(io::ErrorKind::Interrupted, "PDF 导出已取消"))
+        Err(io::Error::new(
+            io::ErrorKind::Interrupted,
+            crate::i18n::tr("PDF 导出已取消"),
+        ))
     } else {
         Ok(())
     }
 }
 fn invalid() -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, "无法读取导出 PDF 的对象目录")
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        crate::i18n::tr("无法读取导出 PDF 的对象目录"),
+    )
 }
 #[derive(Clone, Debug)]
 pub(crate) enum Value {

@@ -21,9 +21,14 @@ impl PdfViewer {
             .unwrap_or_default()
             .to_string_lossy();
         let filename = if self.editing.attachments.is_empty() {
-            format!("{stem}-第{}至{}页.pdf", range.start(), range.end())
+            ui_format!(
+                "{stem}-第{}至{}页.pdf",
+                "{stem}-pages-{}-{}.pdf",
+                range.start(),
+                range.end()
+            )
         } else {
-            format!("{stem}-合订本.pdf")
+            ui_format!("{stem}-合订本.pdf", "{stem}-combined.pdf")
         };
         let response = FileDialog::new()
             .add_filter("PDF", &["pdf"])
@@ -50,7 +55,7 @@ impl PdfViewer {
         let attachments = self.editing.attachments.clone();
         let token = Arc::new(AtomicBool::new(false));
         self.editing.assembly_cancel = Some(token.clone());
-        self.message = "正在生成 PDF…".into();
+        self.message = crate::tr("正在生成 PDF…").into();
         c.notify();
         let task = c.background_executor().spawn(async move {
             (
@@ -67,10 +72,14 @@ impl PdfViewer {
                 v.message = match result {
                     Ok(count) => {
                         c.emit(PdfExported(path.clone()));
-                        format!("已导出 {count} 页到 {}", path.display())
+                        ui_format!(
+                            "已导出 {count} 页到 {}",
+                            "Exported {count} pages to {}",
+                            path.display()
+                        )
                     }
                     Err(err) if err.kind() == io::ErrorKind::Interrupted => err.to_string(),
-                    Err(err) => format!("PDF 导出失败：{err}"),
+                    Err(err) => ui_format!("PDF 导出失败：{err}", "PDF export failed: {err}"),
                 };
                 c.notify();
             });
@@ -84,29 +93,39 @@ impl PdfViewer {
             .flex_wrap()
             .items_center()
             .gap_1()
-            .child("导出当前文件页码")
+            .child(crate::tr("导出当前文件页码"))
             .child(div().w(px(95.)).child(Input::new(&self.text.export_range)))
-            .child(self.action("attach-pdf", "追加 PDF…", c, |_, c| {
-                let response = FileDialog::new().add_filter("PDF", &["pdf"]).pick_files();
-                dialogs::run(c, response, |v, files, c| {
-                    if let Some(files) = files {
-                        v.editing
-                            .attachments
-                            .extend(files.into_iter().map(|f| f.path().to_owned()));
-                        c.notify();
-                    }
-                });
-            }));
+            .child(
+                self.action("attach-pdf", crate::tr("追加 PDF…"), c, |_, c| {
+                    let response = FileDialog::new().add_filter("PDF", &["pdf"]).pick_files();
+                    dialogs::run(c, response, |v, files, c| {
+                        if let Some(files) = files {
+                            v.editing
+                                .attachments
+                                .extend(files.into_iter().map(|f| f.path().to_owned()));
+                            c.notify();
+                        }
+                    });
+                }),
+            );
         if let Some(token) = self.editing.assembly_cancel.clone() {
-            export =
-                export.child(self.action("cancel-assembly", "取消导出", c, move |v, c| {
+            export = export.child(self.action(
+                "cancel-assembly",
+                crate::tr("取消导出"),
+                c,
+                move |v, c| {
                     token.store(true, Ordering::Relaxed);
-                    v.message = "正在取消导出…".into();
+                    v.message = crate::tr("正在取消导出…").into();
                     c.notify();
-                }));
+                },
+            ));
         } else {
-            export =
-                export.child(self.action("save-assembly", "导出 PDF…", c, Self::export_assembly));
+            export = export.child(self.action(
+                "save-assembly",
+                crate::tr("导出 PDF…"),
+                c,
+                Self::export_assembly,
+            ));
         }
         panel = panel.child(export);
         let mut list = div()
@@ -121,10 +140,10 @@ impl PdfViewer {
                     .gap_2()
                     .child(format!("{}. {}", i + 1, path.display()));
             for (id, label, to) in [
-                ("attach-up", "上移", i.checked_sub(1)),
+                ("attach-up", crate::tr("上移"), i.checked_sub(1)),
                 (
                     "attach-down",
-                    "下移",
+                    crate::tr("下移"),
                     (i + 1 < self.editing.attachments.len()).then_some(i + 1),
                 ),
             ] {
@@ -143,7 +162,7 @@ impl PdfViewer {
                 div()
                     .id(("detach-pdf", i))
                     .cursor_pointer()
-                    .child("移除")
+                    .child(crate::tr("移除"))
                     .on_click(c.listener(move |v, _, _, c| {
                         if i < v.editing.attachments.len() {
                             v.editing.attachments.remove(i);

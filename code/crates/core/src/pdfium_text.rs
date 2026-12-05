@@ -143,7 +143,8 @@ struct Handle(NonNull<c_void>, unsafe extern "system" fn(Raw));
 impl Handle {
     fn new(raw: Raw, close: unsafe extern "system" fn(Raw)) -> io::Result<Self> {
         Ok(Self(
-            NonNull::new(raw).ok_or_else(|| io::Error::other("无法载入 PDF 对象"))?,
+            NonNull::new(raw)
+                .ok_or_else(|| io::Error::other(crate::i18n::tr("无法载入 PDF 对象")))?,
             close,
         ))
     }
@@ -217,7 +218,7 @@ fn reversed_glyphs(
             if cancelled() {
                 return Err(io::Error::new(
                     io::ErrorKind::Interrupted,
-                    "PDF 文字读取已取消",
+                    crate::i18n::tr("PDF 文字读取已取消"),
                 ));
             }
             next_check = i.saturating_add(512);
@@ -327,7 +328,7 @@ fn extract_bounded(p: Raw, t: Raw) -> io::Result<(Bounds, Vec<u16>)> {
     unsafe {
         let mut bounds = Bounds::default();
         if FPDF_GetPageBoundingBox(p, &mut bounds) == 0 {
-            return Err(io::Error::other("无法读取页面裁切框"));
+            return Err(io::Error::other(crate::i18n::tr("无法读取页面裁切框")));
         }
         let get = |out, cap| {
             FPDFText_GetBoundedText(
@@ -342,12 +343,12 @@ fn extract_bounded(p: Raw, t: Raw) -> io::Result<(Bounds, Vec<u16>)> {
         };
         let len = get(ptr::null_mut(), 0);
         if len < 0 {
-            return Err(io::Error::other("无法读取页面文字"));
+            return Err(io::Error::other(crate::i18n::tr("无法读取页面文字")));
         }
 
         let mut chars = vec![0u16; len as usize];
         if get(chars.as_mut_ptr(), len) != len {
-            return Err(io::Error::other("PDF 文字长度发生变化"));
+            return Err(io::Error::other(crate::i18n::tr("PDF 文字长度发生变化")));
         }
         Ok((bounds, chars))
     }
@@ -383,7 +384,10 @@ fn search_logical_text(
     while i < count {
         if i >= next_check {
             if cancelled() {
-                return Err(io::Error::new(io::ErrorKind::Interrupted, "PDF 搜索已取消"));
+                return Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    crate::i18n::tr("PDF 搜索已取消"),
+                ));
             }
             next_check = i.saturating_add(512);
         }
@@ -430,8 +434,8 @@ impl TextDocument {
         let length = file.metadata()?.len();
         // PDFium uses a 32-bit unsigned long for file offsets on Windows x64.
         #[cfg(windows)]
-        let length =
-            c_ulong::try_from(length).map_err(|_| io::Error::other("PDF 超出文字引擎寻址范围"))?;
+        let length = c_ulong::try_from(length)
+            .map_err(|_| io::Error::other(crate::i18n::tr("PDF 超出文字引擎寻址范围")))?;
         let mut access = Box::new(Access {
             length,
             read: read_at,
@@ -439,7 +443,9 @@ impl TextDocument {
         });
         let _lock = engine();
         let raw = NonNull::new(unsafe { FPDF_LoadCustomDocument(&raw mut *access, ptr::null()) })
-            .ok_or_else(|| io::Error::other("无法读取 PDF 文字层或文档需要密码"))?;
+            .ok_or_else(|| {
+            io::Error::other(crate::i18n::tr("无法读取 PDF 文字层或文档需要密码"))
+        })?;
         let count = unsafe { FPDF_GetPageCount(raw.as_ptr()) }.max(0) as usize;
         let copyable = unsafe { FPDF_GetDocUserPermissions(raw.as_ptr()) } & 0x10 != 0;
         Ok(Self {
@@ -451,7 +457,7 @@ impl TextDocument {
     }
     fn read_page<T>(&self, page: usize, read: impl FnOnce(Raw) -> io::Result<T>) -> io::Result<T> {
         if !(1..=self.count).contains(&page) {
-            return Err(io::Error::other("页码超出范围"));
+            return Err(io::Error::other(crate::i18n::tr("页码超出范围")));
         }
         let _lock = engine();
         let p = Handle::new(
@@ -476,7 +482,7 @@ impl TextDocument {
             let mut regions = vec![];
             let count = FPDFText_CountRects(t, start, len);
             if count < 0 {
-                return Err(io::Error::other("无法定位选区文字"));
+                return Err(io::Error::other(crate::i18n::tr("无法定位选区文字")));
             }
             for i in 0..count {
                 let (mut l, mut top, mut r, mut b) = (0., 0., 0., 0.);
@@ -528,7 +534,9 @@ impl TextDocument {
     ) -> io::Result<PdfMatches> {
         let query = query.trim();
         if query.is_empty() || query.contains('\0') || limit == 0 {
-            return Err(io::Error::other("请输入有效的搜索文字并指定结果数"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "请输入有效的搜索文字并指定结果数",
+            )));
         }
         let supplementary = query.chars().any(|c| c.len_utf16() == 2);
         let normalized = {
@@ -546,7 +554,10 @@ impl TextDocument {
         };
         for page in 1..=self.count {
             if monitor.checkpoint() {
-                return Err(io::Error::new(io::ErrorKind::Interrupted, "PDF 搜索已取消"));
+                return Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    crate::i18n::tr("PDF 搜索已取消"),
+                ));
             }
             let cancelled = || monitor.cancelled();
             self.with_logical_page(page, &cancelled, |p, t, semantic| unsafe {
@@ -556,7 +567,9 @@ impl TextDocument {
                         out.pages_without_text += 1;
                         return Ok(());
                     }
-                    n if n < 0 => return Err(io::Error::other("无法读取页面字符")),
+                    n if n < 0 => {
+                        return Err(io::Error::other(crate::i18n::tr("无法读取页面字符")));
+                    }
                     _ => {}
                 }
                 let mut hit = |start, len| {

@@ -3,7 +3,6 @@ use std::io;
 
 #[cfg(any(windows, target_os = "macos"))]
 fn main() -> io::Result<()> {
-    use docone_core::WordDocument;
     use serde_json::json;
     use std::{
         cell::Cell,
@@ -11,6 +10,7 @@ fn main() -> io::Result<()> {
         path::Path,
         time::{Duration, Instant},
     };
+    use titora_core::WordDocument;
 
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let [source, directory, tail @ ..] = args.as_slice() else {

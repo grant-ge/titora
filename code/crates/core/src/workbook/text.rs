@@ -104,9 +104,9 @@ pub(super) fn validate(value: &str) -> io::Result<()> {
             matches!(c, '\u{fffe}' | '\u{ffff}') || (c < ' ' && !matches!(c, '\r' | '\n' | '\t'))
         })
     {
-        return Err(invalid(
+        return Err(invalid(crate::i18n::tr(
             "单元格文本含不支持的字符或超过 32767 个 UTF-16 单元",
-        ));
+        )));
     }
     Ok(())
 }
@@ -242,7 +242,9 @@ pub(super) fn read_item(
                 }
                 return Ok(item);
             }
-            Event::Eof | Event::DocType(_) => return Err(invalid("字符串 XML 不完整")),
+            Event::Eof | Event::DocType(_) => {
+                return Err(invalid(crate::i18n::tr("字符串 XML 不完整")));
+            }
             _ => {}
         }
     }
@@ -265,7 +267,7 @@ pub(super) fn shared_strings(
                 strings.push(read_item(xml, start, &mut r, empty)?);
             }
             Event::Eof => return Ok(strings),
-            Event::DocType(_) => return Err(invalid("不支持 DTD")),
+            Event::DocType(_) => return Err(invalid(crate::i18n::tr("不支持 DTD"))),
             _ => {}
         }
     }
@@ -369,7 +371,7 @@ impl<'a> SharedEdits<'a> {
                     true
                 }
                 Event::End(_) if depth == 1 => true,
-                Event::Eof => return Err(invalid("共享字符串表不完整")),
+                Event::Eof => return Err(invalid(crate::i18n::tr("共享字符串表不完整"))),
                 _ => false,
             };
             if insert {

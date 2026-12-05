@@ -1,9 +1,9 @@
 //! Native PDF readers use the same immutable fixture and page coordinates.
 #![cfg(any(windows, target_os = "macos"))]
 
-use docone_core::{PdfDocument, PdfRaster, SavedTab, Session, WorkspaceFile};
 use std::{fs, io, process::Command};
 use tempfile::tempdir;
+use titora_core::{PdfDocument, PdfRaster, SavedTab, Session, WorkspaceFile};
 
 const SAMPLE: &[u8] = include_bytes!("fixtures/reader.pdf");
 
@@ -136,7 +136,7 @@ fn check_pdf_pixels() -> io::Result<()> {
 
 #[test]
 fn batch_pdf_text_preserves_scan_pages_and_checks_copy_permissions() -> io::Result<()> {
-    use docone_core::batch::{self, Request, Route};
+    use titora_core::batch::{self, Request, Route};
     let folder = tempdir()?;
     let dest = folder.path().join("交付");
     fs::create_dir(&dest)?;
@@ -177,7 +177,7 @@ fn batch_pdf_text_preserves_scan_pages_and_checks_copy_permissions() -> io::Resu
 
 #[test]
 fn reordered_review_survives_draft_conflict_save_as_and_overwrite() -> io::Result<()> {
-    use docone_core::{DraftStore, Session};
+    use titora_core::{DraftStore, Session};
     let dir = tempdir()?;
     let source = dir.path().join("客户审阅.pdf");
     let original = include_bytes!("fixtures/page-review.pdf");
@@ -244,7 +244,7 @@ fn reordered_review_survives_draft_conflict_save_as_and_overwrite() -> io::Resul
 
 #[test]
 fn reviewing_a_form_preserves_its_filled_amount_in_preview_and_after_save() -> io::Result<()> {
-    use docone_core::PagePoint;
+    use titora_core::PagePoint;
     fn amount_pixels(raster: PdfRaster) -> io::Result<Vec<bool>> {
         assert_eq!((raster.width, raster.height), (320, 240));
         let mut decoder = png::Decoder::new(std::io::Cursor::new(raster.png));
@@ -352,7 +352,7 @@ fn two_readers_keep_snapshot_page_identity_through_moves_and_undo() -> io::Resul
 
 #[test]
 fn staged_copy_can_be_discarded_or_published_without_losing_new_edits() -> io::Result<()> {
-    use docone_core::PagePoint;
+    use titora_core::PagePoint;
     let directory = tempdir()?;
     let root = directory.path().canonicalize()?;
     let source = root.join("original.pdf");

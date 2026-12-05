@@ -36,7 +36,7 @@ impl Tree {
             return Ok(());
         }
         if !path.starts_with(&self.root) || !path.canonicalize()?.starts_with(&self.root) {
-            return Err(io::Error::other("目录已移出工作区"));
+            return Err(io::Error::other(crate::i18n::tr("目录已移出工作区")));
         }
         let entries = read_children(path)?;
         if let Ok(handle) = DirectoryHandle::open(path) {
@@ -179,7 +179,9 @@ impl Tree {
 
 fn read_children(path: &Path) -> io::Result<Vec<Entry>> {
     if !fs::symlink_metadata(path)?.is_dir() {
-        return Err(io::Error::other("目录已移动或不再是普通目录"));
+        return Err(io::Error::other(crate::i18n::tr(
+            "目录已移动或不再是普通目录",
+        )));
     }
     let mut entries = Vec::new();
     for item in fs::read_dir(path)? {

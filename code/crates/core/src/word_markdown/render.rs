@@ -255,13 +255,13 @@ impl Renderer<'_, '_> {
                 if let Some(num) = style.num.filter(|id| *id != 0) {
                     let level = style.level.unwrap_or(0);
                     if level > 8 {
-                        return Err(invalid("Word 列表层级超出范围"));
+                        return Err(invalid(crate::i18n::tr("Word 列表层级超出范围")));
                     }
                     let (mut marker, custom) = self.lists.marker(num, level)?;
                     if self.options.lists == MarkdownListMode::Bullets {
                         marker = "-".into();
                     } else if custom {
-                        self.warn("自定义编号样式按十进制列表导出");
+                        self.warn(crate::i18n::tr("自定义编号样式按十进制列表导出"));
                     }
                     for (symbol, check) in [("☑ ", "[x] "), ("☒ ", "[x] "), ("☐ ", "[ ] ")] {
                         if let Some(rest) = text.strip_prefix(symbol) {
@@ -315,13 +315,15 @@ impl Renderer<'_, '_> {
                     .iter()
                     .any(|c| matches!(c.name.as_str(), "headerReference" | "footerReference"))
                 {
-                    self.warn("仅导出正文，页眉页脚省略");
+                    self.warn(crate::i18n::tr("仅导出正文，页眉页脚省略"));
                 }
                 Ok(())
             }
             "bookmarkStart" | "bookmarkEnd" | "proofErr" => Ok(()),
             _ => {
-                self.warn("正文包含无法表示的 Word 对象，导出将省略该对象");
+                self.warn(crate::i18n::tr(
+                    "正文包含无法表示的 Word 对象，导出将省略该对象",
+                ));
                 for child in n.descendants() {
                     self.paragraphs += usize::from(child.name == "p");
                     self.tables += usize::from(child.name == "tbl");
@@ -364,10 +366,10 @@ impl Renderer<'_, '_> {
         match n.name.as_str() {
             "pPr" => {
                 if n.enabled("pageBreakBefore") {
-                    self.warn("段前分页设置省略");
+                    self.warn(crate::i18n::tr("段前分页设置省略"));
                 }
                 if n.child("sectPr").is_some() {
-                    self.warn("分节及其页眉页脚版式省略");
+                    self.warn(crate::i18n::tr("分节及其页眉页脚版式省略"));
                 }
             }
             "r" => {
@@ -375,7 +377,7 @@ impl Renderer<'_, '_> {
                 if let Some(r) = n.child("rPr") {
                     let style = self.styles.run(r)?;
                     if style.hidden {
-                        self.warn("隐藏文字省略");
+                        self.warn(crate::i18n::tr("隐藏文字省略"));
                         return Ok(());
                     }
                     face = Face {
@@ -392,7 +394,7 @@ impl Renderer<'_, '_> {
             "t" => out.add(&n.text, face),
             "br" | "cr" => {
                 if n.attr("type") == Some("page") {
-                    self.warn("手动分页转换为换行");
+                    self.warn(crate::i18n::tr("手动分页转换为换行"));
                 }
                 out.raw(if out.literal { "\n" } else { "  \n" });
             }
@@ -400,7 +402,7 @@ impl Renderer<'_, '_> {
             "noBreakHyphen" => out.add("‑", face),
             "softHyphen" => out.add("\u{ad}", face),
             "hyperlink" if out.literal => {
-                self.warn("代码段内的链接仅保留显示文字");
+                self.warn(crate::i18n::tr("代码段内的链接仅保留显示文字"));
                 self.inline_children(n, out)?;
             }
             "hyperlink" => {
@@ -417,7 +419,7 @@ impl Renderer<'_, '_> {
                     } else if let Some(slug) = self.anchors.get(anchor) {
                         url = format!("#{slug}");
                     } else {
-                        self.warn("非标题书签的链接仅保留显示文字");
+                        self.warn(crate::i18n::tr("非标题书签的链接仅保留显示文字"));
                     }
                 }
                 if url.is_empty() {
@@ -426,20 +428,20 @@ impl Renderer<'_, '_> {
                     out.raw(&format!("[{label}]({})", url_target(&url)));
                 }
             }
-            "drawing" if out.literal => self.warn("代码段内的绘图对象省略"),
+            "drawing" if out.literal => self.warn(crate::i18n::tr("代码段内的绘图对象省略")),
             "drawing" => {
                 if n.descendants().any(|n| n.name == "wp:anchor") {
-                    self.warn("浮动图片转为正文行内图片，环绕与定位省略");
+                    self.warn(crate::i18n::tr("浮动图片转为正文行内图片，环绕与定位省略"));
                 }
                 let mut pics = n.descendants().filter(|p| p.name == "a:blip").peekable();
                 if pics.peek().is_none() {
-                    self.warn("图表或其他绘图对象省略");
+                    self.warn(crate::i18n::tr("图表或其他绘图对象省略"));
                 }
                 let alt = n
                     .descendants()
                     .find(|p| p.name == "wp:docPr")
                     .and_then(|p| p.attr("plain:descr").or(p.attr("plain:name")))
-                    .unwrap_or("图片");
+                    .unwrap_or(crate::i18n::tr("图片"));
                 let frame = n
                     .descendants()
                     .find(|item| item.name == "wp:extent")
@@ -452,36 +454,40 @@ impl Renderer<'_, '_> {
                 for p in pics {
                     let id = p
                         .attr("r:embed")
-                        .ok_or_else(|| invalid("图片缺少嵌入资源"))?;
+                        .ok_or_else(|| invalid(crate::i18n::tr("图片缺少嵌入资源")))?;
                     let asset = self.media.image(id)?;
                     if frame.is_some_and(|(cx, cy)| !asset.matches_extent(cx, cy)) {
-                        self.warn("Markdown 使用原图尺寸，Word 图框尺寸省略");
+                        self.warn(crate::i18n::tr("Markdown 使用原图尺寸，Word 图框尺寸省略"));
                     }
                     out.raw(&format!("![{}]({})", escape(alt), url_target(&asset.link)));
                 }
                 if n.descendants().any(|n| n.name == "a:srcRect") {
-                    self.warn("图片使用原始文件，裁剪效果省略");
+                    self.warn(crate::i18n::tr("图片使用原始文件，裁剪效果省略"));
                 }
             }
             "ins" | "moveTo" => {
-                self.warn("按接受修订后的正文导出，修订记录省略");
+                self.warn(crate::i18n::tr("按接受修订后的正文导出，修订记录省略"));
                 for child in &n.children {
                     self.inline(child, face, out)?;
                 }
             }
-            "del" | "moveFrom" => self.warn("按接受修订后的正文导出，修订记录省略"),
+            "del" | "moveFrom" => {
+                self.warn(crate::i18n::tr("按接受修订后的正文导出，修订记录省略"))
+            }
             "fldSimple" | "fldChar" | "instrText" => {
-                self.warn("Word 字段保留已保存的显示结果，字段指令省略");
+                self.warn(crate::i18n::tr(
+                    "Word 字段保留已保存的显示结果，字段指令省略",
+                ));
                 if n.name == "fldSimple" {
                     for child in &n.children {
                         self.inline(child, face, out)?;
                     }
                 }
             }
-            "footnoteReference" => self.warn("脚注及其引用省略"),
-            "endnoteReference" => self.warn("尾注及其引用省略"),
+            "footnoteReference" => self.warn(crate::i18n::tr("脚注及其引用省略")),
+            "endnoteReference" => self.warn(crate::i18n::tr("尾注及其引用省略")),
             "commentRangeStart" | "commentRangeEnd" | "commentReference" => {
-                self.warn("批注及批注范围省略")
+                self.warn(crate::i18n::tr("批注及批注范围省略"))
             }
             "rPr"
             | "bookmarkStart"
@@ -495,7 +501,9 @@ impl Renderer<'_, '_> {
                     self.inline(child, face, out)?;
                 }
             }
-            _ => self.warn("正文包含无法表示的 Word 对象，导出将省略该对象"),
+            _ => self.warn(crate::i18n::tr(
+                "正文包含无法表示的 Word 对象，导出将省略该对象",
+            )),
         }
         Ok(())
     }
@@ -511,12 +519,12 @@ impl Renderer<'_, '_> {
             });
             if let Some(props) = row.child("trPr") {
                 if props.child("del").is_some() {
-                    self.warn("按最终版本省略已删除的表格行");
+                    self.warn(crate::i18n::tr("按最终版本省略已删除的表格行"));
                     self.paragraphs += row.descendants().filter(|n| n.name == "p").count();
                     continue;
                 }
                 if props.child("ins").is_some() {
-                    self.warn("保留新增表格行，修订记录省略");
+                    self.warn(crate::i18n::tr("保留新增表格行，修订记录省略"));
                 }
             }
             let first = rows.is_empty();
@@ -539,8 +547,9 @@ impl Renderer<'_, '_> {
                         }
                         "tcPr" => {}
                         _ => {
-                            return Err(invalid(format!(
+                            return Err(invalid(crate::ui_format!(
                                 "{}含嵌套结构，无法可靠转换为 Markdown",
+                                "{} contains a nested structure and cannot be reliably converted to Markdown",
                                 self.location
                             )));
                         }
@@ -564,15 +573,16 @@ impl Renderer<'_, '_> {
                         .iter()
                         .any(|n| matches!(n.name.as_str(), "cellDel" | "cellIns" | "cellMerge"))
                     {
-                        return Err(invalid(format!(
+                        return Err(invalid(crate::ui_format!(
                             "{}含单元格结构修订，请在 Word 中处理修订后再转换",
+                            "{} contains cell revisions. Resolve the revisions in Word before converting.",
                             self.location
                         )));
                     }
                     if props.child("vMerge").is_some()
                         || props.val("gridSpan").is_some_and(|s| s != "1")
                     {
-                        self.warn("合并单元格展开，内容保留在起始格");
+                        self.warn(crate::i18n::tr("合并单元格展开，内容保留在起始格"));
                     }
                     let span = props
                         .val("gridSpan")
@@ -580,7 +590,7 @@ impl Renderer<'_, '_> {
                         .parse::<usize>()
                         .map_err(invalid)?;
                     if !(1..=63).contains(&span) || cells.len() + span - 1 > 63 {
-                        return Err(invalid("无效的 Word 表格列数"));
+                        return Err(invalid(crate::i18n::tr("无效的 Word 表格列数")));
                     }
                     for _ in 1..span {
                         cells.push(String::new());
@@ -602,13 +612,13 @@ impl Renderer<'_, '_> {
                     if header {
                         rows[0].get(i).cloned().unwrap_or_default()
                     } else {
-                        format!("第 {} 列", i + 1)
+                        crate::ui_format!("第 {} 列", "Column {}", i + 1)
                     }
                 })
                 .collect();
             let mut out = Vec::new();
             for (i, row) in rows.iter().skip(usize::from(header)).enumerate() {
-                let mut fields = vec![format!("第 {} 行", i + 1)];
+                let mut fields = vec![crate::ui_format!("第 {} 行", "Row {}", i + 1)];
                 for (label, value) in labels.iter().zip(row) {
                     fields.push(format!("- {label}：{value}"));
                 }

@@ -74,7 +74,9 @@ impl Workbook {
         edit: AxisEdit,
     ) -> io::Result<()> {
         if self.protected || self.load(sheet)?.protected {
-            return Err(invalid("工作表已受保护，无法修改工作表结构"));
+            return Err(invalid(crate::i18n::tr(
+                "工作表已受保护，无法修改工作表结构",
+            )));
         }
 
         let work = tempfile::tempdir()?;
@@ -158,17 +160,18 @@ fn removed_filter_fields(xml: &str, edit: AxisEdit) -> io::Result<Vec<usize>> {
         let (ns, event) = reader.read_resolved_event().map_err(invalid)?;
         match event {
             Event::Start(e) if spreadsheet(&ns) && e.local_name().as_ref() == b"autoFilter" => {
-                let range = attr(&e, b"ref")?.ok_or_else(|| invalid("筛选范围缺少地址"))?;
+                let range = attr(&e, b"ref")?
+                    .ok_or_else(|| invalid(crate::i18n::tr("筛选范围缺少地址")))?;
                 first = Some(range.parse::<CellRange>()?.top_left().1);
             }
             Event::Start(e) | Event::Empty(e)
                 if spreadsheet(&ns) && e.local_name().as_ref() == b"filterColumn" =>
             {
                 let id = super::input_style::index(&e, b"colId")?
-                    .ok_or_else(|| invalid("筛选列缺少索引"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr("筛选列缺少索引")))?;
                 let col = first
                     .and_then(|n: usize| n.checked_add(id))
-                    .ok_or_else(|| invalid("筛选列地址无效"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr("筛选列地址无效")))?;
                 if edit.map(col)?.is_none() {
                     columns.push(col);
                 }
@@ -205,8 +208,9 @@ fn check_relationships(xml: &str) -> io::Result<()> {
                         | "vbaProject"
                 ) || kind.contains("/digital-signature/")
                 {
-                    return Err(invalid(format!(
+                    return Err(invalid(crate::ui_format!(
                         "工作簿含尚不能随工作表结构修改更新的关联（{}）",
+                        "Workbook contains relationships that cannot follow structural changes ({})",
                         kind.rsplit('/').next().unwrap_or("")
                     )));
                 }
@@ -252,11 +256,11 @@ impl AxisEdit {
 
     pub(super) fn map(self, n: usize) -> io::Result<Option<usize>> {
         if !(1..=self.limit()).contains(&n) {
-            return Err(invalid("地址超出工作表范围"));
+            return Err(invalid(crate::i18n::tr("地址超出工作表范围")));
         }
         match self {
             Self::InsertColumn(at) | Self::InsertRow(at) if n >= at && n == self.limit() => {
-                Err(invalid("插入后地址超出工作表范围"))
+                Err(invalid(crate::i18n::tr("插入后地址超出工作表范围")))
             }
             Self::InsertColumn(at) | Self::InsertRow(at) => Ok(Some(n + usize::from(n >= at))),
             Self::DeleteRows { first, last } | Self::DeleteColumns { first, last }
@@ -307,10 +311,10 @@ impl StructureChange<'_> {
         let col_start = value.len() - raw.len();
         if axes && n == 0 {
             if raw != row {
-                return Err(invalid("整行引用无效"));
+                return Err(invalid(crate::i18n::tr("整行引用无效")));
             }
         } else if n == 0 {
-            return Err(invalid("单元格缺少列号"));
+            return Err(invalid(crate::i18n::tr("单元格缺少列号")));
         }
         let col = if n != 0 {
             let addr = super::address(&format!("{letters}1"))?;
@@ -322,11 +326,11 @@ impl StructureChange<'_> {
             return Ok(if self.edit.column() { col } else { None });
         }
         if row.is_empty() || row.starts_with('0') || !row.bytes().all(|c| c.is_ascii_digit()) {
-            return Err(invalid("无法调整工作表地址"));
+            return Err(invalid(crate::i18n::tr("无法调整工作表地址")));
         }
         let index = row.parse::<usize>().map_err(invalid)?;
         if index > Workbook::MAX_ROWS {
-            return Err(invalid("工作表行号越界"));
+            return Err(invalid(crate::i18n::tr("工作表行号越界")));
         }
         Ok(if self.edit.column() {
             col
@@ -364,7 +368,7 @@ impl StructureChange<'_> {
                     first
                 }
             })),
-            _ => Err(invalid("工作表区域的行列格式不一致")),
+            _ => Err(invalid(crate::i18n::tr("工作表区域的行列格式不一致"))),
         }
     }
     fn view_area(&self, value: &str) -> io::Result<String> {
@@ -376,7 +380,7 @@ impl StructureChange<'_> {
             .map(|v| {
                 let (span, _) = self
                     .endpoint(v, false)?
-                    .ok_or_else(|| invalid("视图坐标无效"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr("视图坐标无效")))?;
                 Ok(self.render_endpoint(v, span, self.edit.first()))
             })
             .collect::<io::Result<Vec<_>>>()
@@ -419,14 +423,18 @@ impl StructureChange<'_> {
                     .sheets
                     .iter()
                     .position(|s| s.name.to_lowercase() == decoded.to_lowercase())
-                    .ok_or_else(|| invalid("定义名称引用外部或未知工作表"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr("定义名称引用外部或未知工作表")))?;
                 (&part[..name.len() + 1], area, sheet)
             } else {
                 let sheet = local
                     .as_ref()
                     .and_then(|s| s.parse::<usize>().ok())
                     .filter(|&n| n < self.sheets.len())
-                    .ok_or_else(|| invalid("暂不能随工作表结构修改更新此工作簿定义名称"))?;
+                    .ok_or_else(|| {
+                        invalid(crate::i18n::tr(
+                            "暂不能随工作表结构修改更新此工作簿定义名称",
+                        ))
+                    })?;
                 ("", part, sheet)
             };
             if sheet != self.target {
@@ -443,7 +451,7 @@ impl StructureChange<'_> {
             start = i + 1;
         }
         if quoted {
-            return Err(invalid("定义名称中的表名无效"));
+            return Err(invalid(crate::i18n::tr("定义名称中的表名无效")));
         }
         Ok(parts.join(","))
     }
@@ -516,7 +524,9 @@ impl StructureChange<'_> {
             if !standard {
                 // Extension elements inside the worksheet/workbook may carry formulas or addresses.
                 if !own {
-                    return Err(invalid("此工作簿含尚不能随工作表结构修改更新的扩展节点"));
+                    return Err(invalid(crate::i18n::tr(
+                        "此工作簿含尚不能随工作表结构修改更新的扩展节点",
+                    )));
                 }
                 continue;
             }
@@ -544,8 +554,9 @@ impl StructureChange<'_> {
                     | b"webPublishItems"
             ) || tag == b"hyperlink" && attr(&e, b"location")?.is_some()
             {
-                return Err(invalid(format!(
+                return Err(invalid(crate::ui_format!(
                     "工作表结构修改尚不支持更新 {}",
+                    "Cannot update {} after a structural change",
                     String::from_utf8_lossy(tag)
                 )));
             }
@@ -561,14 +572,17 @@ impl StructureChange<'_> {
                     }
                     let header = Workbook::cell_position(r.split(':').next().unwrap())?.0;
                     if !self.edit.column() && self.edit.map(header)?.is_none() {
-                        return Err(invalid("选区包含筛选表头，请选择表头下方的明细行"));
+                        return Err(invalid(crate::i18n::tr(
+                            "选区包含筛选表头，请选择表头下方的明细行",
+                        )));
                     }
                 }
                 if removed_filter_range
                     && (tag == b"autoFilter"
                         || tag == b"ext" && attr(&e, b"uri")?.as_deref() == Some(filter::EXT))
                     || self.edit.column() && tag == b"c" && {
-                        let r = attr(&e, b"r")?.ok_or_else(|| invalid("单元格缺少列地址"))?;
+                        let r = attr(&e, b"r")?
+                            .ok_or_else(|| invalid(crate::i18n::tr("单元格缺少列地址")))?;
                         self.edit.map(Workbook::cell_position(&r)?.1)?.is_none()
                     }
                 {
@@ -606,7 +620,7 @@ impl StructureChange<'_> {
                     && (attr(&e, b"t")?.is_some_and(|v| v != "normal")
                         || attr(&e, b"ref")?.is_some())
                 {
-                    return Err(invalid("组合公式暂不支持修改工作表结构"));
+                    return Err(invalid(crate::i18n::tr("组合公式暂不支持修改工作表结构")));
                 }
                 let open_end = reader.buffer_position() as usize;
                 let body = xml_text(&mut reader, &e, empty)?;
@@ -669,10 +683,13 @@ impl StructureChange<'_> {
                     None
                 }
             } else if target && self.edit.column() && tag == b"filterColumn" {
-                let first: usize = filter_origin.ok_or_else(|| invalid("筛选列缺少筛选区域"))?;
+                let first: usize =
+                    filter_origin.ok_or_else(|| invalid(crate::i18n::tr("筛选列缺少筛选区域")))?;
                 let id = super::input_style::index(&e, b"colId")?
-                    .ok_or_else(|| invalid("筛选列缺少索引"))?;
-                let col = first.checked_add(id).ok_or_else(|| invalid("筛选列越界"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr("筛选列缺少索引")))?;
+                let col = first
+                    .checked_add(id)
+                    .ok_or_else(|| invalid(crate::i18n::tr("筛选列越界")))?;
                 let Some(moved) = self.edit.map(col)? else {
                     // The staged filter clear can leave a column's button attributes in place.
                     // The header itself is now being deleted.
@@ -686,7 +703,7 @@ impl StructureChange<'_> {
                 let origin = self.edit.map(first)?.unwrap_or(at);
                 let offset = moved
                     .checked_sub(origin)
-                    .ok_or_else(|| invalid("筛选列越界"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr("筛选列越界")))?;
                 if offset != id {
                     Some(super::sparse::tag_with_attribute(
                         &e,
@@ -742,7 +759,8 @@ impl StructureChange<'_> {
                 )
             {
                 if self.edit.column() && tag == b"autoFilter" {
-                    let reference = attr(&e, b"ref")?.ok_or_else(|| invalid("筛选区域缺少引用"))?;
+                    let reference = attr(&e, b"ref")?
+                        .ok_or_else(|| invalid(crate::i18n::tr("筛选区域缺少引用")))?;
                     filter_origin =
                         Some(Workbook::cell_position(reference.split(':').next().unwrap())?.1);
                 }
@@ -906,7 +924,7 @@ impl StructureChange<'_> {
 fn parse_frozen_count(s: &str) -> io::Result<usize> {
     let n = s.parse::<f64>().map_err(invalid)?;
     if n.fract() != 0. || !(0. ..Workbook::MAX_ROWS as f64).contains(&n) {
-        return Err(invalid("冻结行数无效"));
+        return Err(invalid(crate::i18n::tr("冻结行数无效")));
     }
     Ok(n as usize)
 }

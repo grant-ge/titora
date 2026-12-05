@@ -31,7 +31,10 @@ pub(crate) struct PageEdits {
 impl PageEdits {
     pub(crate) fn source(&self, page: usize, count: usize) -> io::Result<(usize, u8)> {
         if !(1..=count).contains(&page) {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "页码超出范围"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::i18n::tr("页码超出范围"),
+            ));
         }
         let source = self.order.get(page - 1).copied().unwrap_or(page);
         Ok((source, self.turns.get(&source).copied().unwrap_or(0)))
@@ -79,7 +82,7 @@ impl PageEdits {
     }
     fn push(&mut self, edit: Edit, count: usize) -> io::Result<()> {
         if !(1..=count).contains(&edit.page) {
-            return Err(io::Error::other("PDF 草稿来源页无效"));
+            return Err(io::Error::other(crate::i18n::tr("PDF 草稿来源页无效")));
         }
         match edit.kind {
             Change::Mark(_) => {
@@ -98,7 +101,7 @@ impl PageEdits {
             }
             Change::Move { to } => {
                 if !(1..=count).contains(&to) {
-                    return Err(io::Error::other("目标页码超出范围"));
+                    return Err(io::Error::other(crate::i18n::tr("目标页码超出范围")));
                 }
                 let order = Arc::make_mut(&mut self.order);
                 if order.is_empty() {
@@ -107,7 +110,7 @@ impl PageEdits {
                 let from = order
                     .iter()
                     .position(|&p| p == edit.page)
-                    .ok_or_else(|| io::Error::other("找不到来源页"))?;
+                    .ok_or_else(|| io::Error::other(crate::i18n::tr("找不到来源页")))?;
                 let to = to - 1;
                 if from < to {
                     order[from..=to].rotate_left(1);
@@ -220,7 +223,7 @@ impl TextDocument {
         if has_page_edits && !self.allows_page_edits() {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "此 PDF 限制页面整理",
+                crate::i18n::tr("此 PDF 限制页面整理"),
             ));
         }
         for edit in edits.history.iter() {
@@ -236,7 +239,7 @@ impl TextDocument {
         if !edits.order.is_empty() {
             let order: Vec<c_int> = edits.order.iter().map(|p| (p - 1) as c_int).collect();
             if unsafe { FPDF_MovePages(doc, order.as_ptr(), order.len() as c_ulong, 0) } == 0 {
-                return Err(io::Error::other("无法调整 PDF 页序"));
+                return Err(io::Error::other(crate::i18n::tr("无法调整 PDF 页序")));
             }
         }
         Ok(())
@@ -248,12 +251,12 @@ impl TextDocument {
         self.read_page(source, |p| {
             let old = unsafe { FPDFPage_GetRotation(p) };
             if !(0..=3).contains(&old) {
-                return Err(io::Error::other("无法读取页面方向"));
+                return Err(io::Error::other(crate::i18n::tr("无法读取页面方向")));
             }
             let rotation = (old + i32::from(turns)) % 4;
             unsafe { FPDFPage_SetRotation(p, rotation) };
             if unsafe { FPDFPage_GetRotation(p) } != rotation {
-                return Err(io::Error::other("无法旋转 PDF 页面"));
+                return Err(io::Error::other(crate::i18n::tr("无法旋转 PDF 页面")));
             }
             Ok(())
         })
@@ -262,7 +265,7 @@ impl TextDocument {
         if !self.allows_marks() {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "此 PDF 限制批注写入",
+                crate::i18n::tr("此 PDF 限制批注写入"),
             ));
         }
         self.read_page(page, |p| mark.apply(p))
@@ -282,7 +285,7 @@ impl TextDocument {
     }
     pub(crate) fn verify_saved(&self, reopened: &Self) -> io::Result<()> {
         if self.count != reopened.count {
-            return Err(io::Error::other("写入后 PDF 页数发生变化"));
+            return Err(io::Error::other(crate::i18n::tr("写入后 PDF 页数发生变化")));
         }
         for page in 0..self.count {
             let _lock = engine();
@@ -302,9 +305,9 @@ impl TextDocument {
                 })
             };
             if inspect(self)? != inspect(reopened)? {
-                return Err(io::Error::other(
+                return Err(io::Error::other(crate::i18n::tr(
                     "重新打开后页面方向、尺寸或批注数量发生变化",
-                ));
+                )));
             }
         }
         Ok(())
@@ -324,7 +327,7 @@ impl TextDocument {
             return Err(e);
         }
         if ok == 0 {
-            return Err(io::Error::other("无法写入 PDF"));
+            return Err(io::Error::other(crate::i18n::tr("无法写入 PDF")));
         }
         Ok(())
     }

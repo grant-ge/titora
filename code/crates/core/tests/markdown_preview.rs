@@ -1,6 +1,6 @@
-use docone_core::{Document, PreviewImages, Tree};
 use std::{fs, io::Read};
 use tempfile::tempdir;
+use titora_core::{Document, PreviewImages, Tree};
 
 const PNG: &[u8] = include_bytes!("fixtures/registration.png");
 const JPEG: &[u8] = include_bytes!("fixtures/registration.jpg");

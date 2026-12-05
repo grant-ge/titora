@@ -30,7 +30,7 @@ struct Note {
 
 fn paragraph_id(value: &str) -> io::Result<u32> {
     if value.len() != 8 || !value.bytes().all(|c| c.is_ascii_hexdigit()) {
-        return Err(invalid("批注段落标识无效"));
+        return Err(invalid(crate::i18n::tr("批注段落标识无效")));
     }
     u32::from_str_radix(value, 16).map_err(invalid)
 }
@@ -51,13 +51,15 @@ pub(super) fn read(
         if node.name != "comment" {
             return Ok(());
         }
-        let id = node.attr("id").ok_or_else(|| invalid("批注缺少编号"))?;
+        let id = node
+            .attr("id")
+            .ok_or_else(|| invalid(crate::i18n::tr("批注缺少编号")))?;
         if extended.is_none() && !anchored.contains(id) {
             return Ok(());
         }
         let index = notes.len();
         if ids.insert(id.to_owned(), index).is_some() {
-            return Err(invalid("批注编号重复"));
+            return Err(invalid(crate::i18n::tr("批注编号重复")));
         }
         let paragraph = if extended.is_some() {
             node.descendants()
@@ -72,7 +74,9 @@ pub(super) fn read(
         if let Some(key) = paragraph
             && paragraphs.insert(key, index).is_some()
         {
-            return Err(invalid("多条批注使用相同的段落标识，无法确认回复归属"));
+            return Err(invalid(crate::i18n::tr(
+                "多条批注使用相同的段落标识，无法确认回复归属",
+            )));
         }
         // Unsupported content in a detached thread is never part of the appendix.
         let author = node.attr("author").unwrap_or("").to_owned();
@@ -94,25 +98,25 @@ pub(super) fn read(
             }
             let key = paragraph_id(
                 node.attr("w15:paraId")
-                    .ok_or_else(|| invalid("批注回复记录缺少段落标识"))?,
+                    .ok_or_else(|| invalid(crate::i18n::tr("批注回复记录缺少段落标识")))?,
             )?;
             let index = *paragraphs
                 .get(&key)
-                .ok_or_else(|| invalid("批注回复记录找不到对应段落"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr("批注回复记录找不到对应段落")))?;
             let note = &mut notes[index];
             if note.done.is_some() {
-                return Err(invalid("批注状态记录重复"));
+                return Err(invalid(crate::i18n::tr("批注状态记录重复")));
             }
             note.done = Some(match node.attr("w15:done").unwrap_or("0") {
                 "0" | "false" | "off" => false,
                 "1" | "true" | "on" => true,
-                _ => return Err(invalid("批注解决状态无效")),
+                _ => return Err(invalid(crate::i18n::tr("批注解决状态无效"))),
             });
             if let Some(parent) = node.attr("w15:paraIdParent") {
                 note.parent = Some(
                     *paragraphs
                         .get(&paragraph_id(parent)?)
-                        .ok_or_else(|| invalid("批注回复找不到父批注"))?,
+                        .ok_or_else(|| invalid(crate::i18n::tr("批注回复找不到父批注")))?,
                 );
             }
             Ok(())
@@ -127,9 +131,12 @@ pub(super) fn read(
 
     let mut roots = Vec::new();
     for id in references {
-        let index = *ids
-            .get(id)
-            .ok_or_else(|| invalid(format!("找不到正文引用的批注 {id}")))?;
+        let index = *ids.get(id).ok_or_else(|| {
+            invalid(crate::ui_format!(
+                "找不到正文引用的批注 {id}",
+                "Comment {id} referenced in the text is missing"
+            ))
+        })?;
         if notes[index].parent.is_none() {
             roots.push((id, index));
         }
@@ -166,7 +173,9 @@ pub(super) fn read(
     }
     // A referenced reply whose root is detached or cyclic has no trustworthy anchor.
     if references.iter().any(|id| !emitted[ids[id]]) {
-        return Err(invalid("批注回复关系循环或父对话缺少正文引用"));
+        return Err(invalid(crate::i18n::tr(
+            "批注回复关系循环或父对话缺少正文引用",
+        )));
     }
     Ok(result)
 }

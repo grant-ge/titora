@@ -44,7 +44,7 @@ impl NumberFormats {
                     parents.pop();
                 }
                 Event::Eof => return Ok(Self { formats, xfs }),
-                Event::DocType(_) => return Err(invalid("不支持 DTD")),
+                Event::DocType(_) => return Err(invalid(crate::i18n::tr("不支持 DTD"))),
                 _ => {}
             }
         }
@@ -57,7 +57,7 @@ impl NumberFormats {
         self.xfs
             .get(style)
             .copied()
-            .ok_or_else(|| invalid("单元格样式索引无效"))
+            .ok_or_else(|| invalid(crate::i18n::tr("单元格样式索引无效")))
     }
     pub(super) fn is_text(&self, style: usize) -> bool {
         self.code(style).ok() == Some("@")
@@ -86,7 +86,12 @@ impl NumberFormats {
                 9 => "0%",
                 10 => "0.00%",
                 49 => "@",
-                _ => return Err(invalid(format!("暂不支持数字格式编号 {id}"))),
+                _ => {
+                    return Err(invalid(crate::ui_format!(
+                        "暂不支持数字格式编号 {id}",
+                        "Unsupported number format ID {id}"
+                    )));
+                }
             },
         })
     }
@@ -94,7 +99,7 @@ impl NumberFormats {
 
 fn format_number(code: &str, value: f64) -> io::Result<String> {
     if !value.is_finite() {
-        return Err(invalid("无法显示非有限数值"));
+        return Err(invalid(crate::i18n::tr("无法显示非有限数值")));
     }
     if code.eq_ignore_ascii_case("general") || code == "@" {
         return Ok(value.to_string());
@@ -133,7 +138,10 @@ impl DecimalPattern {
             || fraction.len() > 15
             || !fraction.bytes().all(|c| c == b'0')
         {
-            return Err(invalid(format!("暂不支持数字格式 {code}")));
+            return Err(invalid(crate::ui_format!(
+                "暂不支持数字格式 {code}",
+                "Unsupported number format {code}"
+            )));
         }
         Ok(Self {
             places: fraction.len(),

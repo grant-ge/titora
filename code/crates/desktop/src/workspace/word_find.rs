@@ -1,5 +1,5 @@
 use super::*;
-use docone_core::{WordFindIndex, WordMatch, WordMatches, WordReplacement};
+use titora_core::{WordFindIndex, WordMatch, WordMatches, WordReplacement};
 
 pub(super) struct Find {
     pub(super) visible: bool,
@@ -62,8 +62,11 @@ impl Workspace {
             return;
         };
         let find = tab.word_find.get_or_insert_with(|| {
-            let query = c.new(|c| InputState::new(w, c).placeholder("查找文字（区分大小写）"));
-            let replacement = c.new(|c| InputState::new(w, c).placeholder("替换为"));
+            let query = c.new(|c| {
+                InputState::new(w, c).placeholder_label(|| crate::tr("查找文字（区分大小写）"))
+            });
+            let replacement =
+                c.new(|c| InputState::new(w, c).placeholder_label(|| crate::tr("替换为")));
             let changes = c.subscribe(&query, |s, field, e: &InputEvent, c| {
                 if matches!(e, InputEvent::Change)
                     && let Some(i) = s.tabs.iter().position(|t| {
@@ -202,7 +205,12 @@ impl Workspace {
         };
         match operation {
             Ok(op) => {
-                self.status = format!("已替换 {} 处，跳过 {} 处只读内容", op.count, op.skipped);
+                self.status = ui_format!(
+                    "已替换 {} 处，跳过 {} 处只读内容",
+                    "Replaced {} matches. Skipped {} read-only matches.",
+                    op.count,
+                    op.skipped
+                );
                 if op.count > 0 {
                     f.undo.push(op);
                     f.redo.clear();
@@ -236,9 +244,9 @@ impl Workspace {
                     f.replacement.focus_handle(c).focus(w);
                 }
                 self.status = if redo {
-                    "已重做替换"
+                    crate::tr("已重做替换")
                 } else {
-                    "已撤销替换"
+                    crate::tr("已撤销替换")
                 }
                 .into();
                 self.finish_word_replacement(i, None, c);
@@ -263,7 +271,10 @@ impl Workspace {
         tab.dirty = true;
         tab.local_edits += 1;
         if let Err(e) = self.checkpoint(i, c) {
-            self.status = format!("正文已更新，草稿写入失败：{e}");
+            self.status = ui_format!(
+                "正文已更新，草稿写入失败：{e}",
+                "Document updated, but draft could not be saved: {e}"
+            );
         }
         self.refresh_word_find(i, at, c);
     }
@@ -295,14 +306,14 @@ impl Workspace {
         let size = px(crate::settings::control_size(c));
         let (_, total) = f.progress();
         let current = if f.task.is_some() {
-            "查找中…".into()
+            crate::tr("查找中…").into()
         } else if f.query.read(c).committed_value().is_empty() {
             "".into()
         } else if total == 0 {
-            "无匹配".into()
+            crate::tr("无匹配").into()
         } else {
             let suffix = if f.current().is_some_and(|h| !h.editable) {
-                " · 只读"
+                crate::tr(" · 只读")
             } else {
                 ""
             };
@@ -310,7 +321,7 @@ impl Workspace {
         };
         let button = |id, label, action: fn(&mut Self, &mut Context<Self>)| {
             self.keyboard_button(id, label, c, move |s, _, c| action(s, c))
-                .key_context("DocOneWordFindButton")
+                .key_context("TitoraWordFindButton")
         };
         let mut row = div()
             .flex()
@@ -321,7 +332,7 @@ impl Workspace {
             .py_2()
             .border_b_1()
             .border_color(c.theme().border)
-            .key_context("DocOneWordFind")
+            .key_context("TitoraWordFind")
             .tab_group()
             .on_action(c.listener(|_, _: &crate::NextFindField, w, _| w.focus_next()))
             .on_action(c.listener(|_, _: &crate::PrevFindField, w, _| w.focus_prev()))
@@ -334,50 +345,53 @@ impl Workspace {
             .on_action(c.listener(|s, _: &crate::CloseWordFind, w, c| s.close_word_find(w, c)))
             .child(
                 div()
-                    .key_context("DocOneWordQuery")
+                    .key_context("TitoraWordQuery")
                     .w(px(190.))
                     .child(Input::new(&f.query).text_size(size)),
             )
             .child(current)
-            .child(button("word-find-prev", "上一处", |s, c| {
+            .child(button("word-find-prev", crate::tr("上一处"), |s, c| {
                 s.word_step(true, c)
             }))
-            .child(button("word-find-next", "下一处", |s, c| {
+            .child(button("word-find-next", crate::tr("下一处"), |s, c| {
                 s.word_step(false, c)
             }))
             .child(
                 div()
-                    .key_context("DocOneWordReplace")
+                    .key_context("TitoraWordReplace")
                     .w(px(145.))
                     .child(Input::new(&f.replacement).text_size(size)),
             )
-            .child(button("word-replace-one", "替换", |s, c| {
+            .child(button("word-replace-one", crate::tr("替换"), |s, c| {
                 s.word_replace(false, c)
             }))
-            .child(button("word-replace-all", "全部替换", |s, c| {
-                s.word_replace(true, c)
-            }));
+            .child(button(
+                "word-replace-all",
+                crate::tr("全部替换"),
+                |s, c| s.word_replace(true, c),
+            ));
         if !f.undo.is_empty() {
             row = row.child(
-                self.keyboard_button("word-find-undo", "撤销替换", c, |s, w, c| {
+                self.keyboard_button("word-find-undo", crate::tr("撤销替换"), c, |s, w, c| {
                     s.word_history(false, w, c)
                 })
-                .key_context("DocOneWordFindButton"),
+                .key_context("TitoraWordFindButton"),
             );
         }
         if !f.redo.is_empty() {
             row = row.child(
-                self.keyboard_button("word-find-redo", "重做替换", c, |s, w, c| {
+                self.keyboard_button("word-find-redo", crate::tr("重做替换"), c, |s, w, c| {
                     s.word_history(true, w, c)
                 })
-                .key_context("DocOneWordFindButton"),
+                .key_context("TitoraWordFindButton"),
             );
         }
-        row.child(
-            self.keyboard_button("word-find-close", "关闭查找", c, |s, w, c| {
-                s.close_word_find(w, c)
-            }),
-        )
+        row.child(self.keyboard_button(
+            "word-find-close",
+            crate::tr("关闭查找"),
+            c,
+            |s, w, c| s.close_word_find(w, c),
+        ))
     }
 }
 

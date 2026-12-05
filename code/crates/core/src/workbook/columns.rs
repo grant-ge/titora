@@ -16,7 +16,7 @@ impl Workbook {
         hidden: bool,
     ) -> io::Result<bool> {
         if self.protected || self.load(sheet)?.protected {
-            return Err(invalid("工作簿或工作表已受保护"));
+            return Err(invalid(crate::i18n::tr("工作簿或工作表已受保护")));
         }
         let visible = self.visibility(sheet)?.columns;
         let first = selection.top_left().1;
@@ -34,7 +34,7 @@ impl Workbook {
             return Ok(false);
         }
         if hidden && changes.len() == visible.count_through(Self::MAX_COLUMNS) {
-            return Err(invalid("请保留至少一列可见列"));
+            return Err(invalid(crate::i18n::tr("请保留至少一列可见列")));
         }
         // Validate the entire change before making it available to the grid or history.
         let mut next = self.column_edits.get(&sheet).cloned().unwrap_or_default();
@@ -133,7 +133,7 @@ pub(super) fn rewrite(xml: &str, edits: &Columns) -> io::Result<String> {
         .keys()
         .any(|n| !(1..=Workbook::MAX_COLUMNS).contains(n))
     {
-        return Err(invalid("列号超出工作表范围"));
+        return Err(invalid(crate::i18n::tr("列号超出工作表范围")));
     }
     let mut reader = NsReader::from_str(xml);
     let mut depth = 0;
@@ -161,7 +161,7 @@ pub(super) fn rewrite(xml: &str, edits: &Columns) -> io::Result<String> {
                             .is_some_and(|v| v.parse::<f64>() == Ok(0.))
                     }
                     (1, b"cols") if container.is_some() => {
-                        return Err(invalid("工作表含重复列定义"));
+                        return Err(invalid(crate::i18n::tr("工作表含重复列定义")));
                     }
                     (1, b"cols") => {
                         let p = sparse::prefix(&e)?;
@@ -187,7 +187,7 @@ pub(super) fn rewrite(xml: &str, edits: &Columns) -> io::Result<String> {
                         let first = index(&e, b"min")?.unwrap_or(0);
                         let last = index(&e, b"max")?.unwrap_or(0);
                         if first <= prev || last < first || last > Workbook::MAX_COLUMNS {
-                            return Err(invalid("列定义顺序或范围无效"));
+                            return Err(invalid(crate::i18n::tr("列定义顺序或范围无效")));
                         }
                         out.push_str(&xml[at..start]);
                         if first > prev + 1 {
@@ -211,7 +211,9 @@ pub(super) fn rewrite(xml: &str, edits: &Columns) -> io::Result<String> {
                         };
                         if edits.range(first..=last).next().is_some() {
                             if !empty && !xml[end..finish].trim_start().starts_with("</") {
-                                return Err(invalid("所选列含扩展内容，无法改写列定义"));
+                                return Err(invalid(crate::i18n::tr(
+                                    "所选列含扩展内容，无法改写列定义",
+                                )));
                             }
                             emit(&mut out, &e, edits, first, last, default_zero, true)?;
                         } else {
@@ -254,7 +256,9 @@ pub(super) fn rewrite(xml: &str, edits: &Columns) -> io::Result<String> {
                     if prev == Workbook::MAX_COLUMNS {
                         continue;
                     }
-                    let p = container.as_ref().ok_or_else(|| invalid("缺少列定义"))?;
+                    let p = container
+                        .as_ref()
+                        .ok_or_else(|| invalid(crate::i18n::tr("缺少列定义")))?;
                     out.push_str(&xml[at..start]);
                     emit(
                         &mut out,
@@ -268,7 +272,7 @@ pub(super) fn rewrite(xml: &str, edits: &Columns) -> io::Result<String> {
                     at = start;
                 }
             }
-            Event::Eof => return Err(invalid("缺少工作表数据")),
+            Event::Eof => return Err(invalid(crate::i18n::tr("缺少工作表数据"))),
             _ => {}
         }
     }
@@ -287,13 +291,13 @@ pub(super) fn edit_definition(
     let first = index(e, b"min")?.unwrap_or(0);
     let last = index(e, b"max")?.unwrap_or(0);
     if first == 0 || last < first || last > Workbook::MAX_COLUMNS {
-        return Err(invalid("列定义范围无效"));
+        return Err(invalid(crate::i18n::tr("列定义范围无效")));
     }
     if last < at {
         Ok(None)
     } else {
         if !edit.deleting() && first.max(at) == Workbook::MAX_COLUMNS {
-            return Err(invalid("插列会挤出 XFD 列的列设置"));
+            return Err(invalid(crate::i18n::tr("插列会挤出 XFD 列的列设置")));
         }
         if !empty {
             let body = reader.read_to_end(e.name()).map_err(invalid)?;
@@ -301,7 +305,7 @@ pub(super) fn edit_definition(
                 .trim()
                 .is_empty()
             {
-                return Err(invalid("受影响的列定义含扩展内容"));
+                return Err(invalid(crate::i18n::tr("受影响的列定义含扩展内容")));
             }
         }
         let mut runs = String::new();

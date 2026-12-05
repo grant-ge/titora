@@ -20,7 +20,7 @@ pub(super) struct Regions {
 
 fn bounds(a: usize, b: usize) -> io::Result<RangeInclusive<usize>> {
     if a == 0 || a > b {
-        return Err(invalid("打印范围无效"));
+        return Err(invalid(crate::i18n::tr("打印范围无效")));
     }
     Ok(a..=b)
 }
@@ -70,7 +70,9 @@ impl Regions {
                             .trim_start()
                             .strip_prefix(&quoted)
                             .or_else(|| tail.trim_start().strip_prefix(&plain))
-                            .ok_or_else(|| invalid("打印范围应引用当前工作表中的固定地址"))?;
+                            .ok_or_else(|| {
+                                invalid(crate::i18n::tr("打印范围应引用当前工作表中的固定地址"))
+                            })?;
                         let (part, next) = body
                             .split_once(',')
                             .map_or((body, None), |(a, b)| (a, Some(b)));
@@ -209,7 +211,7 @@ impl Setup {
                             .transpose()?
                             .unwrap_or(d);
                         if !n.is_finite() || n < 0. {
-                            return Err(invalid("工作表打印尺寸无效"));
+                            return Err(invalid(crate::i18n::tr("工作表打印尺寸无效")));
                         }
                         Ok(n)
                     };
@@ -231,7 +233,12 @@ impl Setup {
                                 8 => (841.89, 1190.55),
                                 9 => (595.28, 841.89),
                                 11 => (419.53, 595.28),
-                                n => return Err(invalid(format!("暂不支持纸张编号 {n}"))),
+                                n => {
+                                    return Err(invalid(crate::ui_format!(
+                                        "暂不支持纸张编号 {n}",
+                                        "Unsupported paper size {n}"
+                                    )));
+                                }
                             };
                             if val(b"orientation")?.as_deref() == Some("landscape") {
                                 s.paper = (s.paper.1, s.paper.0)
@@ -257,7 +264,7 @@ impl Setup {
                             let lo = int(b"min", 0)?;
                             let hi = int(b"max", 0)?;
                             if lo == 0 || hi < lo || hi > 16384 {
-                                return Err(invalid("列宽范围无效"));
+                                return Err(invalid(crate::i18n::tr("列宽范围无效")));
                             }
                             let width = if flag(b"hidden")? {
                                 0.
@@ -298,7 +305,7 @@ impl Setup {
                             let addr = val(b"ref")?.unwrap_or_default();
                             let (a, b) = addr
                                 .split_once(':')
-                                .ok_or_else(|| invalid("无效的合并单元格"))?;
+                                .ok_or_else(|| invalid(crate::i18n::tr("无效的合并单元格")))?;
                             let (y, x) = Workbook::cell_position(a)?;
                             let (y2, x2) = Workbook::cell_position(b)?;
                             s.merges.push(Area {
@@ -338,7 +345,7 @@ impl Setup {
             || s.paper.0 <= s.margins[0] + s.margins[1]
             || s.paper.1 <= s.margins[2] + s.margins[3]
         {
-            return Err(invalid("纸张、缩放或页边距无效"));
+            return Err(invalid(crate::i18n::tr("纸张、缩放或页边距无效")));
         }
         Ok(s)
     }

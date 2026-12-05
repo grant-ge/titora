@@ -93,7 +93,7 @@ impl TextDocument {
                             FPDFAction_GetURIPath(doc, action, bytes.as_mut_ptr().cast(), size)
                         } != size
                     {
-                        return Err(io::Error::other("无法读取 PDF 网页链接"));
+                        return Err(io::Error::other(crate::i18n::tr("无法读取 PDF 网页链接")));
                     }
                     if bytes.last() == Some(&0) {
                         bytes.pop();
@@ -167,7 +167,7 @@ impl TextDocument {
             };
             let count = unsafe { FPDFPage_GetAnnotCount(p) };
             if count < 0 {
-                return Err(io::Error::other("无法读取页面批注"));
+                return Err(io::Error::other(crate::i18n::tr("无法读取页面批注")));
             }
             for i in 0..count {
                 let a = Handle::new(unsafe { FPDFPage_GetAnnot(p, i) }, FPDFPage_CloseAnnot)?;
@@ -176,7 +176,7 @@ impl TextDocument {
                 if kind == 2 {
                     let link = unsafe { FPDFAnnot_GetLink(a.raw()) };
                     if link.is_null() {
-                        return Err(io::Error::other("无法读取 PDF 页内链接"));
+                        return Err(io::Error::other(crate::i18n::tr("无法读取 PDF 页内链接")));
                     }
                     let mut target = self.target(
                         unsafe { FPDFLink_GetDest(self.raw.as_ptr(), link) },
@@ -196,7 +196,7 @@ impl TextDocument {
 }
 fn append_number(out: &mut String, value: f32) -> io::Result<()> {
     if !value.is_finite() {
-        return Err(io::Error::other("PDF 跳转坐标无效"));
+        return Err(io::Error::other(crate::i18n::tr("PDF 跳转坐标无效")));
     }
     use std::fmt::Write;
     write!(out, " {value}").unwrap();

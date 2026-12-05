@@ -26,31 +26,31 @@ struct NativeLine(*mut c_void);
 impl Drop for NativeLine {
     fn drop(&mut self) {
         unsafe {
-            docone_line_release(self.0);
+            titora_line_release(self.0);
         }
     }
 }
 struct NativeImage(*mut c_void);
 impl NativeImage {
     fn decode(bytes: &[u8]) -> io::Result<Self> {
-        let image = unsafe { docone_image(bytes.as_ptr(), bytes.len()) };
+        let image = unsafe { titora_image(bytes.as_ptr(), bytes.len()) };
         if image.is_null() {
-            return Err(invalid("需要可读取的 PNG 或 JPEG 图片"));
+            return Err(invalid(crate::i18n::tr("需要可读取的 PNG 或 JPEG 图片")));
         }
         Ok(Self(image))
     }
 }
 impl Drop for NativeImage {
     fn drop(&mut self) {
-        unsafe { docone_image_release(self.0) }
+        unsafe { titora_image_release(self.0) }
     }
 }
 unsafe extern "C" {
-    fn docone_image(bytes: *const u8, len: usize) -> *mut c_void;
-    fn docone_image_release(image: *mut c_void);
-    fn docone_image_width(image: *mut c_void) -> usize;
-    fn docone_image_height(image: *mut c_void) -> usize;
-    fn docone_shape(
+    fn titora_image(bytes: *const u8, len: usize) -> *mut c_void;
+    fn titora_image_release(image: *mut c_void);
+    fn titora_image_width(image: *mut c_void) -> usize;
+    fn titora_image_height(image: *mut c_void) -> usize;
+    fn titora_shape(
         spans: *const NativeSpan,
         count: usize,
         width: f64,
@@ -59,16 +59,16 @@ unsafe extern "C" {
         output: *mut c_void,
         emit: extern "C" fn(*mut c_void, *mut c_void, f64, f64, f64, usize),
     ) -> i32;
-    fn docone_line_release(line: *mut c_void);
-    fn docone_pdf_create(
+    fn titora_line_release(line: *mut c_void);
+    fn titora_pdf_create(
         output: *mut c_void,
         write: extern "C" fn(*mut c_void, *const u8, usize) -> bool,
     ) -> *mut c_void;
-    fn docone_pdf_page(pdf: *mut c_void, width: f64, height: f64, scale: f64);
-    fn docone_pdf_fill(pdf: *mut c_void, x: f64, y: f64, w: f64, h: f64, rgb: u32);
-    fn docone_pdf_cell(pdf: *mut c_void, x: f64, y: f64, w: f64, h: f64);
-    fn docone_pdf_destination(pdf: *mut c_void, name: *const u8, length: usize, x: f64, y: f64);
-    fn docone_pdf_text(
+    fn titora_pdf_page(pdf: *mut c_void, width: f64, height: f64, scale: f64);
+    fn titora_pdf_fill(pdf: *mut c_void, x: f64, y: f64, w: f64, h: f64, rgb: u32);
+    fn titora_pdf_cell(pdf: *mut c_void, x: f64, y: f64, w: f64, h: f64);
+    fn titora_pdf_destination(pdf: *mut c_void, name: *const u8, length: usize, x: f64, y: f64);
+    fn titora_pdf_text(
         pdf: *mut c_void,
         line: *mut c_void,
         x: f64,
@@ -79,17 +79,17 @@ unsafe extern "C" {
         clip_height: f64,
     );
     #[cfg(any(windows, feature = "cairo-print-validation"))]
-    fn docone_pdf_cluster_labels(
+    fn titora_pdf_cluster_labels(
         pdf: *mut c_void,
         context: *mut c_void,
         label: extern "C" fn(*mut c_void, *const u8, usize),
     );
-    fn docone_pdf_end_page(pdf: *mut c_void);
+    fn titora_pdf_end_page(pdf: *mut c_void);
     #[cfg(all(target_os = "macos", not(feature = "cairo-print-validation")))]
-    fn docone_pdf_has_tags(pdf: *mut c_void) -> bool;
+    fn titora_pdf_has_tags(pdf: *mut c_void) -> bool;
     #[cfg(all(target_os = "macos", not(feature = "cairo-print-validation")))]
-    fn docone_pdf_has_mapping_fonts(pdf: *mut c_void) -> bool;
-    fn docone_pdf_close(pdf: *mut c_void) -> bool;
+    fn titora_pdf_has_mapping_fonts(pdf: *mut c_void) -> bool;
+    fn titora_pdf_close(pdf: *mut c_void) -> bool;
 }
 
 fn shape(
@@ -142,7 +142,7 @@ fn shape(
         .collect();
     let mut lines = Vec::new();
     let ok = unsafe {
-        docone_shape(
+        titora_shape(
             runs.as_ptr(),
             runs.len(),
             width,
@@ -153,12 +153,12 @@ fn shape(
         )
     };
     if ok == -1 {
-        return Err(invalid(
+        return Err(invalid(crate::i18n::tr(
             "系统字体缺少部分文字，请安装相应语言字体后重新导出",
-        ));
+        )));
     }
     if ok != 1 || lines.is_empty() {
-        return Err(invalid("当前行宽无法排下文字或行内图片"));
+        return Err(invalid(crate::i18n::tr("当前行宽无法排下文字或行内图片")));
     }
     Ok(lines)
 }
@@ -182,8 +182,7 @@ impl WordPrintRevision {
             insertions,
             deletions,
         } = self.changes;
-        (insertions + deletions > 0).then(|| format!(
-            "正文有 {insertions} 处插入、{deletions} 处删除。最终正文显示新增内容，省略已删除内容。原合同保留修订记录。"
+        (insertions + deletions > 0).then(|| crate::ui_format!("正文有 {insertions} 处插入、{deletions} 处删除。最终正文显示新增内容，省略已删除内容。原合同保留修订记录。", "The body contains {insertions} insertions and {deletions} deletions. Final text shows insertions and omits deletions. The original retains its revision history."
         ))
     }
 
@@ -262,14 +261,15 @@ impl WordDocument {
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
         {
-            return Err(invalid("请使用 .pdf 扩展名"));
+            return Err(invalid(crate::i18n::tr("请使用 .pdf 扩展名")));
         }
         if let Some(issue) = &self.print_issue {
             return Err(invalid(issue));
         }
         if let Some(index) = self.paragraphs().iter().position(|p| p.unresolved_list()) {
-            return Err(invalid(format!(
+            return Err(invalid(crate::ui_format!(
                 "正文第 {} 段使用了当前排印无法还原的编号格式",
+                "Paragraph {} uses a numbering format that cannot be reproduced in print",
                 index + 1
             )));
         }
@@ -379,10 +379,15 @@ impl<S: AsRef<str>> MarkdownPrintRevision<S> {
             std::collections::btree_map::Entry::Vacant(e) => {
                 let path = e.key();
                 if !path.metadata()?.is_file() {
-                    return Err(invalid("图片必须是普通文件"));
+                    return Err(invalid(crate::i18n::tr("图片必须是普通文件")));
                 }
-                let data = std::fs::read(path)
-                    .map_err(|err| invalid(format!("图片 {}：{err}", path.display())))?;
+                let data = std::fs::read(path).map_err(|err| {
+                    invalid(crate::ui_format!(
+                        "图片 {}：{err}",
+                        "Image {}: {err}",
+                        path.display()
+                    ))
+                })?;
                 Ok(e.insert(data.into()).clone())
             }
         }
@@ -397,19 +402,20 @@ impl<S: AsRef<str>> MarkdownPrintRevision<S> {
         range: Option<RangeInclusive<usize>>,
         cancelled: &dyn Fn() -> bool,
     ) -> io::Result<usize> {
+        self.document.require_markdown()?;
         use crate::pagination::markdown::{self, Resources};
         use std::cell::RefCell;
         if !path
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
         {
-            return Err(invalid("请使用 .pdf 扩展名"));
+            return Err(invalid(crate::i18n::tr("请使用 .pdf 扩展名")));
         }
         let check = || {
             if cancelled() {
                 Err(io::Error::new(
                     io::ErrorKind::Interrupted,
-                    "Markdown 排印已取消",
+                    crate::i18n::tr("Markdown 排印已取消"),
                 ))
             } else {
                 Ok(())
@@ -430,7 +436,7 @@ impl<S: AsRef<str>> MarkdownPrintRevision<S> {
                             .map(|(name, _)| name.clone())
                             .collect::<std::collections::HashSet<_>>()
                     })
-                    .ok_or_else(|| invalid("请先生成完整预览，再选择页码"))
+                    .ok_or_else(|| invalid(crate::i18n::tr("请先生成完整预览，再选择页码")))
             })
             .transpose()?;
         let mut headings = BTreeMap::new();
@@ -441,7 +447,9 @@ impl<S: AsRef<str>> MarkdownPrintRevision<S> {
             let image = match images.entry(url.to_string()) {
                 std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
                 std::collections::btree_map::Entry::Vacant(e) => {
-                    let path = url.to_file_path().map_err(|_| invalid("图片路径无效"))?;
+                    let path = url
+                        .to_file_path()
+                        .map_err(|_| invalid(crate::i18n::tr("图片路径无效")))?;
                     let bytes = self.image_bytes(path)?;
                     check()?;
                     e.insert(Rc::new(NativeImage::decode(&bytes)?))
@@ -449,8 +457,8 @@ impl<S: AsRef<str>> MarkdownPrintRevision<S> {
             };
             Ok(unsafe {
                 (
-                    docone_image_width(image.0).try_into().map_err(invalid)?,
-                    docone_image_height(image.0).try_into().map_err(invalid)?,
+                    titora_image_width(image.0).try_into().map_err(invalid)?,
+                    titora_image_height(image.0).try_into().map_err(invalid)?,
                 )
             })
         };
@@ -507,7 +515,7 @@ impl crate::Workbook {
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
         {
-            return Err(invalid("请使用 .pdf 扩展名"));
+            return Err(invalid(crate::i18n::tr("请使用 .pdf 扩展名")));
         }
         let images = BTreeMap::new();
         let check = || check_print(cancelled);
@@ -532,7 +540,10 @@ type EmitPage<'a> = dyn FnMut(&Page<Rc<NativeLine>>, f64) + 'a;
 
 fn check_print(cancelled: &dyn Fn() -> bool) -> io::Result<()> {
     if cancelled() {
-        Err(io::Error::new(io::ErrorKind::Interrupted, "排印已取消"))
+        Err(io::Error::new(
+            io::ErrorKind::Interrupted,
+            crate::i18n::tr("排印已取消"),
+        ))
     } else {
         Ok(())
     }
@@ -547,7 +558,7 @@ fn write_pages(
     let mut output = NamedTempFile::new_in(
         std::path::absolute(path)?
             .parent()
-            .ok_or_else(|| invalid("缺少输出目录"))?,
+            .ok_or_else(|| invalid(crate::i18n::tr("缺少输出目录")))?,
     )?;
     // Both backends synchronously borrow the Rust file until the surface closes.
     extern "C" fn write(output: *mut c_void, bytes: *const u8, size: usize) -> bool {
@@ -562,12 +573,12 @@ fn write_pages(
         }
     }
     unsafe {
-        let pdf = docone_pdf_create(
+        let pdf = titora_pdf_create(
             std::ptr::from_ref(output.as_file()).cast_mut().cast(),
             write,
         );
         if pdf.is_null() {
-            return Err(io::Error::other("无法创建 PDF 输出"));
+            return Err(io::Error::other(crate::i18n::tr("无法创建 PDF 输出")));
         }
         #[cfg(any(windows, feature = "cairo-print-validation"))]
         let mut labels = crate::cairo_tags::Labels::default();
@@ -582,18 +593,18 @@ fn write_pages(
             #[cfg(any(windows, feature = "cairo-print-validation"))]
             {
                 labels.page = pages;
-                docone_pdf_cluster_labels(
+                titora_pdf_cluster_labels(
                     pdf,
                     std::ptr::from_mut(&mut labels).cast(),
                     crate::cairo_tags::record,
                 );
             }
             let h = page.setup.height / scale;
-            docone_pdf_page(pdf, page.setup.width, page.setup.height, scale);
+            titora_pdf_page(pdf, page.setup.width, page.setup.height, scale);
             for mark in &page.marks {
                 match mark {
                     Mark::Destination { name, x, top } => {
-                        docone_pdf_destination(pdf, name.as_ptr(), name.len(), *x, h - top)
+                        titora_pdf_destination(pdf, name.as_ptr(), name.len(), *x, h - top)
                     }
                     Mark::Fill {
                         x,
@@ -601,7 +612,7 @@ fn write_pages(
                         width,
                         height,
                         rgb,
-                    } => docone_pdf_fill(pdf, *x, h - top - height, *width, *height, *rgb),
+                    } => titora_pdf_fill(pdf, *x, h - top - height, *width, *height, *rgb),
                     Mark::Text {
                         x,
                         baseline,
@@ -615,22 +626,22 @@ fn write_pages(
                                 (left, h - rect.top - rect.height, width, rect.height)
                             })
                             .unwrap_or_default();
-                        docone_pdf_text(pdf, paint.0, *x, h - baseline, left, y, width, height)
+                        titora_pdf_text(pdf, paint.0, *x, h - baseline, left, y, width, height)
                     }
                     Mark::Cell {
                         x,
                         top,
                         width,
                         height,
-                    } => docone_pdf_cell(pdf, *x, h - top - height, *width, *height),
+                    } => titora_pdf_cell(pdf, *x, h - top - height, *width, *height),
                 }
             }
-            docone_pdf_end_page(pdf);
+            titora_pdf_end_page(pdf);
         });
         #[cfg(all(target_os = "macos", not(feature = "cairo-print-validation")))]
-        let (fonts, tagged) = (docone_pdf_has_mapping_fonts(pdf), docone_pdf_has_tags(pdf));
-        if !docone_pdf_close(pdf) {
-            return Err(io::Error::other("PDF 写入失败"));
+        let (fonts, tagged) = (titora_pdf_has_mapping_fonts(pdf), titora_pdf_has_tags(pdf));
+        if !titora_pdf_close(pdf) {
+            return Err(io::Error::other(crate::i18n::tr("PDF 写入失败")));
         }
         result?;
         check()?;
@@ -638,7 +649,7 @@ fn write_pages(
             .as_ref()
             .is_some_and(|r| r.is_empty() || *r.start() == 0 || *r.end() > source_page)
         {
-            return Err(invalid("无效的排印页码范围"));
+            return Err(invalid(crate::i18n::tr("无效的排印页码范围")));
         }
         #[cfg(all(target_os = "macos", not(feature = "cairo-print-validation")))]
         {

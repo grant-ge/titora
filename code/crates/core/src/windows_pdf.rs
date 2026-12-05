@@ -88,7 +88,7 @@ impl PdfDocument {
         let (requests, next) = mpsc::channel::<PageRequest>();
         let (ready, result) = mpsc::channel();
         thread::Builder::new()
-            .name("DocOne PDF".into())
+            .name("Titora PDF".into())
             .spawn(move || {
                 if let Err(err) = unsafe { RoInitialize(RO_INIT_MULTITHREADED) } {
                     let _ = ready.send(Err(io::Error::other(err)));
@@ -205,7 +205,7 @@ impl PdfDocument {
         if !(1..=self.pages).contains(&page) || !(1..=4096).contains(&long_edge) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "页码或渲染尺寸超出范围",
+                crate::i18n::tr("页码或渲染尺寸超出范围"),
             ));
         }
         let (source, turns) = self.edits.source(page, self.pages)?;
@@ -243,7 +243,7 @@ impl PdfDocument {
                 edge: long_edge as u32,
                 reply,
             })
-            .map_err(|_| io::Error::other("PDF 阅读线程已退出"))?;
+            .map_err(|_| io::Error::other(crate::i18n::tr("PDF 阅读线程已退出")))?;
         response.recv().map_err(io::Error::other)?
     }
 
@@ -251,7 +251,7 @@ impl PdfDocument {
         let mut cached = self
             .form_preview
             .lock()
-            .map_err(|_| io::Error::other("无法读取表单预览"))?;
+            .map_err(|_| io::Error::other(crate::i18n::tr("无法读取表单预览")))?;
         if let Some(path) = cached.as_ref() {
             return Ok(path.clone());
         }
@@ -330,7 +330,10 @@ impl PdfDocument {
         cancelled: impl Fn() -> bool,
     ) -> io::Result<usize> {
         if cancelled() {
-            return Err(io::Error::new(io::ErrorKind::Interrupted, "PDF 导出已取消"));
+            return Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                crate::i18n::tr("PDF 导出已取消"),
+            ));
         }
         self.ordered_reader()?
             .export_pages(range, attachments, path, cancelled)
@@ -353,7 +356,7 @@ impl PdfDocument {
         if !self.assemblable {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "此 PDF 的保护、签名或表单限制页面整理",
+                crate::i18n::tr("此 PDF 的保护、签名或表单限制页面整理"),
             ));
         }
         Ok(())
@@ -389,7 +392,9 @@ impl PdfDocument {
     pub(crate) fn from_checkpoint(base: &Path, draft: PdfDraft) -> io::Result<Self> {
         let mut doc = Self::open(base)?;
         if doc.source_digest != draft.source_digest {
-            return Err(io::Error::other("PDF 草稿与原始快照不一致"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "PDF 草稿与原始快照不一致",
+            )));
         }
         doc.edits = PageEdits::restore(draft.edits, doc.pages)?;
         if doc.has_changes() {
@@ -417,16 +422,20 @@ impl PdfDocument {
         for index in 1..=self.pages {
             let (source, _) = self.edits.source(index, self.pages)?;
             if self.edits.touched_marks(source) && saved.marks(index)? != reader.marks(index)? {
-                return Err(io::Error::other("重新打开后批注内容发生变化"));
+                return Err(io::Error::other(crate::i18n::tr(
+                    "重新打开后批注内容发生变化",
+                )));
             }
         }
         if saved.outline()? != self.outline()? {
-            return Err(io::Error::other("重排后目录目标发生变化"));
+            return Err(io::Error::other(crate::i18n::tr("重排后目录目标发生变化")));
         }
         drop(saved);
         let next = Self::open(out.path())?;
         if next.pages != self.pages {
-            return Err(io::Error::other("系统阅读器重新打开后的页数发生变化"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "系统阅读器重新打开后的页数发生变化",
+            )));
         }
         Ok((out.into_temp_path(), next))
     }
@@ -441,11 +450,17 @@ fn open_snapshot(path: &Path) -> io::Result<(NativePdf, usize)> {
     let pdf = NativePdf::LoadFromStreamAsync(&stream)
         .and_then(|task| task.get())
         .map_err(|error| {
-            io::Error::new(io::ErrorKind::InvalidData, format!("无法读取 PDF：{error}"))
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                crate::ui_format!("无法读取 PDF：{error}", "Could not read PDF: {error}"),
+            )
         })?;
     let count = pdf.PageCount().map_err(io::Error::other)?;
     if count == 0 {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "PDF 没有页面"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            crate::i18n::tr("PDF 没有页面"),
+        ));
     }
     Ok((pdf, count as usize))
 }
@@ -466,7 +481,7 @@ fn rasterize(
             || size.Width <= 0.
             || size.Height <= 0.
         {
-            return Err(io::Error::other("PDF 页面尺寸无效"));
+            return Err(io::Error::other(crate::i18n::tr("PDF 页面尺寸无效")));
         }
         let longest = size.Width.max(size.Height);
         let pixels = |n: f32| (n / longest * edge as f32).round().max(1.) as u32;
@@ -498,13 +513,13 @@ fn rasterize(
         };
         let length = u32::try_from(output.Size()?).map_err(io::Error::other)?;
         if length == 0 || u64::from(length) > u64::from(width) * u64::from(height) * 5 + 65536 {
-            return Err(io::Error::other("页面图像长度异常"));
+            return Err(io::Error::other(crate::i18n::tr("页面图像长度异常")));
         }
         let reader = DataReader::CreateDataReader(&output.GetInputStreamAt(0)?)?;
         if reader.LoadAsync(length)?.get()? != length {
             return Err(io::Error::new(
                 io::ErrorKind::UnexpectedEof,
-                "页面图像不完整",
+                crate::i18n::tr("页面图像不完整"),
             ));
         }
         let mut png = vec![0; length as usize];

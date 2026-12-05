@@ -167,7 +167,7 @@ impl PreferencesCheck {
             "随包声明" => {
                 s.settings_notices.is_focused(w)
                     && fs::read_to_string(preferences::bundled_notices()?)?
-                        .contains(concat!("DocOne ", env!("CARGO_PKG_VERSION")))
+                        .contains(concat!("Titora ", env!("CARGO_PKG_VERSION")))
             }
             "末项" => s.show_settings && s.settings_last.is_focused(w),
             "浅色" => settings.interface.theme == Appearance::Light && !c.theme().is_dark(),

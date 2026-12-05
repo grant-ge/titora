@@ -241,7 +241,12 @@ impl WordDocument {
         let styles = match styles {
             Ok(styles) => styles.unwrap_or_default(),
             Err(err) => {
-                print_issue.get_or_insert_with(|| format!("无法读取排印样式：{err}"));
+                print_issue.get_or_insert_with(|| {
+                    crate::ui_format!(
+                        "无法读取排印样式：{err}",
+                        "Could not read print styles: {err}"
+                    )
+                });
                 Styles::default()
             }
         };
@@ -327,7 +332,7 @@ impl WordDocument {
                     || (!p.images.is_empty() && runs.iter().any(|r| r.contains('\u{fffc}')))
                     || find::assemble(p, runs) != *text
                 {
-                    return Err(invalid("恢复草稿的段落文字与格式不一致"));
+                    return Err(invalid(crate::i18n::tr("恢复草稿的段落文字与格式不一致")));
                 }
                 doc.edits.insert(index, edit);
             }
@@ -418,15 +423,17 @@ impl WordDocument {
         let p = self
             .paragraphs
             .get(index)
-            .ok_or_else(|| invalid("段落不存在"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("段落不存在")))?;
         if !p.editable() {
-            return Err(invalid("此段落包含当前无法可靠修改的结构"));
+            return Err(invalid(crate::i18n::tr("此段落包含当前无法可靠修改的结构")));
         }
         if text
             .chars()
             .any(|c| c < ' ' || matches!(c, '\u{fffe}' | '\u{ffff}'))
         {
-            return Err(invalid("一次编辑仅支持单个段落中的普通文字"));
+            return Err(invalid(crate::i18n::tr(
+                "一次编辑仅支持单个段落中的普通文字",
+            )));
         }
         if self.text(index) == Some(text) {
             return Ok(());
@@ -467,14 +474,18 @@ impl WordDocument {
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("docx"))
         {
-            return Err(invalid("请使用 .docx 扩展名"));
+            return Err(invalid(crate::i18n::tr("请使用 .docx 扩展名")));
         }
         let absolute = std::path::absolute(path)?;
         let target = absolute
             .parent()
-            .ok_or_else(|| invalid("缺少目标目录"))?
+            .ok_or_else(|| invalid(crate::i18n::tr("缺少目标目录")))?
             .canonicalize()?
-            .join(absolute.file_name().ok_or_else(|| invalid("缺少文件名"))?);
+            .join(
+                absolute
+                    .file_name()
+                    .ok_or_else(|| invalid(crate::i18n::tr("缺少文件名")))?,
+            );
         self.write(&target, false)
     }
     fn write(&mut self, path: &Path, replace: bool) -> io::Result<()> {
@@ -548,13 +559,15 @@ fn edit_restriction(xml: &str) -> io::Result<Option<&'static str>> {
         match event {
             Event::Empty(e) | Event::Start(e) if in_word => {
                 let (attribute, default, reason) = match e.local_name().as_ref() {
-                    b"documentProtection" => {
-                        (b"enforcement".as_slice(), false, "此文档启用了编辑保护")
-                    }
+                    b"documentProtection" => (
+                        b"enforcement".as_slice(),
+                        false,
+                        crate::i18n::tr("此文档启用了编辑保护"),
+                    ),
                     b"trackRevisions" => (
                         b"val".as_slice(),
                         true,
-                        "此文档要求记录修订，当前以只读方式打开",
+                        crate::i18n::tr("此文档要求记录修订，当前以只读方式打开"),
                     ),
                     _ => continue,
                 };
@@ -607,10 +620,10 @@ fn updated_nodes(
         let piece = pieces
             .as_mut()
             .map_or(Some(new), |p| p.next())
-            .ok_or_else(|| invalid("请保留行内图片占位符"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("请保留行内图片占位符")))?;
         let n = nodes.partition_point(|node| node.offset <= end);
         if n == 0 && !piece.is_empty() {
-            return Err(invalid("该图片旁缺少可编辑的文字段"));
+            return Err(invalid(crate::i18n::tr("该图片旁缺少可编辑的文字段")));
         }
         if n != 0 {
             let first = output.len();
@@ -633,7 +646,7 @@ fn updated_nodes(
         start = end + '\u{fffc}'.len_utf8();
     }
     if pieces.is_some_and(|mut p| p.next().is_some()) {
-        return Err(invalid("图片占位符数量与原件不符"));
+        return Err(invalid(crate::i18n::tr("图片占位符数量与原件不符")));
     }
     Ok(output)
 }
@@ -669,7 +682,7 @@ fn patches(
             } else {
                 let mut parser = quick_xml::Reader::from_str(opening);
                 let Event::Start(tag) = parser.read_event().map_err(invalid)? else {
-                    return Err(invalid("文字起始标签无效"));
+                    return Err(invalid(crate::i18n::tr("文字起始标签无效")));
                 };
                 let mut replacement = tag.to_owned();
                 replacement.clear_attributes();
@@ -713,15 +726,25 @@ fn print_location(
     in_paragraph: bool,
 ) -> String {
     match cell {
-        Some(cell) if cell.column > 0 => format!(
+        Some(cell) if cell.column > 0 => crate::ui_format!(
             "表 {} 第 {} 行第 {} 个单元格",
-            cell.table, cell.row, cell.column
+            "Table {}, row {}, cell {}",
+            cell.table,
+            cell.row,
+            cell.column
         ),
-        Some(cell) if cell.row > 0 => format!("表 {} 第 {} 行", cell.table, cell.row),
-        Some(cell) => format!("表 {}", cell.table),
-        None if in_paragraph => format!("正文第 {} 段", finished_paragraphs + 1),
-        None if finished_paragraphs == 0 => "正文开头".into(),
-        None => format!("正文第 {finished_paragraphs} 段之后"),
+        Some(cell) if cell.row > 0 => {
+            crate::ui_format!("表 {} 第 {} 行", "Table {}, row {}", cell.table, cell.row)
+        }
+        Some(cell) => crate::ui_format!("表 {}", "Table {}", cell.table),
+        None if in_paragraph => {
+            crate::ui_format!("正文第 {} 段", "Body paragraph {}", finished_paragraphs + 1)
+        }
+        None if finished_paragraphs == 0 => crate::i18n::tr("正文开头").into(),
+        None => crate::ui_format!(
+            "正文第 {finished_paragraphs} 段之后",
+            "After paragraph {finished_paragraphs}"
+        ),
     }
 }
 
@@ -731,30 +754,30 @@ fn unsupported_print_object(
     ns: &ResolveResult<'_>,
 ) -> Option<&'static str> {
     Some(match tag {
-        b"pict" => "旧式图形（VML）",
-        b"object" => "嵌入对象（OLE）",
-        b"footnoteReference" => "脚注引用",
-        b"endnoteReference" => "尾注引用",
-        b"altChunk" => "外部格式内容块",
-        b"fldChar" | b"fldSimple" => "正文域",
-        b"sym" => "符号字体字符",
-        b"moveFrom" | b"moveTo" => "移动修订",
-        b"ins" => "插入修订",
-        b"del" => "删除修订",
+        b"pict" => crate::i18n::tr("旧式图形（VML）"),
+        b"object" => crate::i18n::tr("嵌入对象（OLE）"),
+        b"footnoteReference" => crate::i18n::tr("脚注引用"),
+        b"endnoteReference" => crate::i18n::tr("尾注引用"),
+        b"altChunk" => crate::i18n::tr("外部格式内容块"),
+        b"fldChar" | b"fldSimple" => crate::i18n::tr("正文域"),
+        b"sym" => crate::i18n::tr("符号字体字符"),
+        b"moveFrom" | b"moveTo" => crate::i18n::tr("移动修订"),
+        b"ins" => crate::i18n::tr("插入修订"),
+        b"del" => crate::i18n::tr("删除修订"),
         b"pPrChange" | b"rPrChange" | b"sectPrChange" | b"tcPrChange" | b"trPrChange"
-        | b"tblPrChange" | b"tblGridChange" | b"tblPrExChange" => "格式修订",
-        b"cellIns" | b"cellDel" | b"cellMerge" => "表格单元格修订",
-        b"vanish" => "隐藏文字",
-        b"gridBefore" | b"gridAfter" => "表格行首或行尾的省略单元格",
-        b"gridSpan" | b"hMerge" => "横向合并单元格",
-        b"vMerge" => "纵向合并单元格",
+        | b"tblPrChange" | b"tblGridChange" | b"tblPrExChange" => crate::i18n::tr("格式修订"),
+        b"cellIns" | b"cellDel" | b"cellMerge" => crate::i18n::tr("表格单元格修订"),
+        b"vanish" => crate::i18n::tr("隐藏文字"),
+        b"gridBefore" | b"gridAfter" => crate::i18n::tr("表格行首或行尾的省略单元格"),
+        b"gridSpan" | b"hMerge" => crate::i18n::tr("横向合并单元格"),
+        b"vMerge" => crate::i18n::tr("纵向合并单元格"),
         _ if local == b"oMath"
             && (ns_is(
                 ns,
                 b"http://schemas.openxmlformats.org/officeDocument/2006/math",
             ) || ns_is(ns, b"http://purl.oclc.org/ooxml/officeDocument/math")) =>
         {
-            "数学公式"
+            crate::i18n::tr("数学公式")
         }
         _ if local == b"AlternateContent"
             && ns_is(
@@ -762,7 +785,7 @@ fn unsupported_print_object(
                 b"http://schemas.openxmlformats.org/markup-compatibility/2006",
             ) =>
         {
-            "兼容性替代内容"
+            crate::i18n::tr("兼容性替代内容")
         }
         _ => return None,
     })
@@ -835,7 +858,7 @@ fn paragraphs(
                     }
                 }
                 if stack.is_empty() && tag != b"document" {
-                    return Err(invalid("正文缺少 Word 文档根元素"));
+                    return Err(invalid(crate::i18n::tr("正文缺少 Word 文档根元素")));
                 }
                 if tag == b"body" && stack.len() == 1 {
                     body = true;
@@ -907,7 +930,7 @@ fn paragraphs(
                 if print_issue.is_none() {
                     let object = match tag {
                         _ if print_note || final_text && inline_change => None,
-                        b"tbl" if nested_table => Some("嵌套表格"),
+                        b"tbl" if nested_table => Some(crate::i18n::tr("嵌套表格")),
                         b"vanish"
                             if matches!(
                                 word_value(b"val")?.as_deref(),
@@ -937,7 +960,10 @@ fn paragraphs(
                             tables.last()
                         };
                         let location = print_location(cell, paras.len(), active.is_some());
-                        print_issue = Some(format!("{location}含{object}，暂不支持排印"));
+                        print_issue = Some(crate::ui_format!(
+                            "{location}含{object}，暂不支持排印",
+                            "Cannot print {object} at {location}"
+                        ));
                     }
                 }
                 if let Some((depth, setup)) = &mut section
@@ -949,14 +975,18 @@ fn paragraphs(
                         .and_then(|_| setup.setup.property(tag, &word_value))
                 {
                     print_issue.get_or_insert_with(|| {
-                        format!("第 {} 节页面设置：{err}", sections.len() + 1)
+                        crate::ui_format!(
+                            "第 {} 节页面设置：{err}",
+                            "Section {} page setup: {err}",
+                            sections.len() + 1
+                        )
                     });
                 }
                 if tag == b"drawing" {
                     let in_paragraph = active.is_some();
                     let location = || print_location(tables.last(), paras.len(), in_paragraph);
                     let picture = if empty {
-                        Err("图片内容为空")
+                        Err(crate::i18n::tr("图片内容为空"))
                     } else {
                         read_inline(&mut reader, drawing_ordinal)?
                     };
@@ -991,19 +1021,31 @@ fn paragraphs(
                                 }
                                 Err(err) => {
                                     print_issue.get_or_insert_with(|| {
-                                        format!("{}的图片：{err}", location())
+                                        crate::ui_format!(
+                                            "{}的图片：{err}",
+                                            "Image at {}: {err}",
+                                            location()
+                                        )
                                     });
                                 }
                             }
                             Arc::make_mut(&mut p.original).push('\u{fffc}');
                         } else {
                             print_issue.get_or_insert_with(|| {
-                                format!("{}的图片位置暂不支持排印", location())
+                                crate::ui_format!(
+                                    "{}的图片位置暂不支持排印",
+                                    "Image position at {} is unsupported for printing",
+                                    location()
+                                )
                             });
                         }
                     } else {
                         print_issue.get_or_insert_with(|| {
-                            format!("{}的段落外图片暂不支持排印", location())
+                            crate::ui_format!(
+                                "{}的段落外图片暂不支持排印",
+                                "Cannot print image outside a paragraph at {}",
+                                location()
+                            )
                         });
                     }
                     continue;
@@ -1112,7 +1154,7 @@ fn paragraphs(
                             }
                             b"footnoteReference" if print_note => {
                                 let id = word_value(b"id")?
-                                    .ok_or_else(|| invalid("脚注引用缺少编号"))?
+                                    .ok_or_else(|| invalid(crate::i18n::tr("脚注引用缺少编号")))?
                                     .parse::<i64>()
                                     .map_err(invalid)?;
                                 note_number += 1;
@@ -1144,7 +1186,9 @@ fn paragraphs(
             }
             Event::End(_) => {
                 let end = reader.buffer_position() as usize;
-                let tag = stack.pop().ok_or_else(|| invalid("XML 标签不匹配"))?;
+                let tag = stack
+                    .pop()
+                    .ok_or_else(|| invalid(crate::i18n::tr("XML 标签不匹配")))?;
                 if tag == b"sectPr"
                     && section
                         .as_ref()
@@ -1221,13 +1265,15 @@ fn paragraphs(
                     }
                 }
             }
-            Event::DocType(_) => return Err(invalid("不支持带 DTD 的 Office XML")),
+            Event::DocType(_) => {
+                return Err(invalid(crate::i18n::tr("不支持带 DTD 的 Office XML")));
+            }
             Event::Eof => break,
             _ => {}
         }
     }
     if !body || !stack.is_empty() {
-        return Err(invalid("正文 XML 不完整"));
+        return Err(invalid(crate::i18n::tr("正文 XML 不完整")));
     }
     if sections.last().is_none_or(|s| s.end < paras.len()) {
         sections.push(PrintSection {

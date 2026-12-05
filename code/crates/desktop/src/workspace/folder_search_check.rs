@@ -1,7 +1,7 @@
 use super::*;
 use crate::folder_find::FolderFind;
-use docone_core::{Document, Workbook};
 use std::time::Instant;
+use titora_core::{Document, Workbook};
 
 const NEEDLE: &str = "215.00";
 const CONTRACT: &str = "合同编号 2026-111";
@@ -18,7 +18,7 @@ pub(crate) struct FolderSearchCheck {
     reopen: bool,
     deadline: Instant,
     paused_at: Option<Instant>,
-    paused_query: Option<std::sync::Arc<docone_core::folder_search::SearchControl>>,
+    paused_query: Option<std::sync::Arc<titora_core::folder_search::SearchControl>>,
     pauses: Vec<serde_json::Value>,
 }
 impl FolderSearchCheck {

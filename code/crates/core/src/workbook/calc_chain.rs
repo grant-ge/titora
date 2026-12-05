@@ -19,7 +19,7 @@ pub(super) fn part(package: &Package) -> io::Result<Option<String>> {
         if attr(e, b"Type")?.is_some_and(|k| is_chain(&k))
             && target.replace(related_path(e, dir)?).is_some()
         {
-            return Err(invalid("工作簿含多个计算链"));
+            return Err(invalid(crate::i18n::tr("工作簿含多个计算链")));
         }
         Ok(())
     })?;

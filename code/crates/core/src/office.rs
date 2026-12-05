@@ -86,7 +86,7 @@ fn main_part(rels: &str) -> io::Result<String> {
                 if kind
                     == "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin"
                 {
-                    return Err(invalid("修改将使数字签名失效"));
+                    return Err(invalid(crate::i18n::tr("修改将使数字签名失效")));
                 }
                 if !matches!(
                     kind.as_str(),
@@ -98,14 +98,15 @@ fn main_part(rels: &str) -> io::Result<String> {
                 if attr(&e, b"TargetMode")?.is_some_and(|mode| mode != "Internal")
                     || found.is_some()
                 {
-                    return Err(invalid("正文部件关系无效"));
+                    return Err(invalid(crate::i18n::tr("正文部件关系无效")));
                 }
-                let target = attr(&e, b"Target")?.ok_or_else(|| invalid("正文部件缺少路径"))?;
+                let target = attr(&e, b"Target")?
+                    .ok_or_else(|| invalid(crate::i18n::tr("正文部件缺少路径")))?;
                 let name = target.strip_prefix('/').unwrap_or(&target);
                 if name.contains(['\\', '#', '?'])
                     || name.split('/').any(|part| matches!(part, "" | "." | ".."))
                 {
-                    return Err(invalid("不支持的正文部件路径"));
+                    return Err(invalid(crate::i18n::tr("不支持的正文部件路径")));
                 }
                 found = Some(name.to_owned());
             }
@@ -113,16 +114,16 @@ fn main_part(rels: &str) -> io::Result<String> {
             _ => {}
         }
     }
-    found.ok_or_else(|| invalid("未找到 Office 正文部件"))
+    found.ok_or_else(|| invalid(crate::i18n::tr("未找到 Office 正文部件")))
 }
 
 pub(crate) fn related_path(e: &BytesStart<'_>, directory: &str) -> io::Result<String> {
     if attr(e, b"TargetMode")?.is_some_and(|m| m != "Internal") {
-        return Err(invalid("不支持外部关联部件"));
+        return Err(invalid(crate::i18n::tr("不支持外部关联部件")));
     }
-    let raw = attr(e, b"Target")?.ok_or_else(|| invalid("关联部件缺少路径"))?;
+    let raw = attr(e, b"Target")?.ok_or_else(|| invalid(crate::i18n::tr("关联部件缺少路径")))?;
     if raw.contains(['#', '?', '\\']) {
-        return Err(invalid("不支持的关联部件路径"));
+        return Err(invalid(crate::i18n::tr("不支持的关联部件路径")));
     }
     let mut segments = Vec::new();
     if !raw.starts_with('/') && !directory.is_empty() {
@@ -134,9 +135,9 @@ pub(crate) fn related_path(e: &BytesStart<'_>, directory: &str) -> io::Result<St
             ".." => {
                 segments
                     .pop()
-                    .ok_or_else(|| invalid("关联部件超出包根目录"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr("关联部件超出包根目录")))?;
             }
-            "" => return Err(invalid("关联部件路径无效")),
+            "" => return Err(invalid(crate::i18n::tr("关联部件路径无效"))),
             name => segments.push(name),
         }
     }
@@ -183,7 +184,7 @@ fn check_type(xml: &str, main: &str, expected: &str) -> io::Result<()> {
     if default_matches {
         Ok(())
     } else {
-        Err(invalid("文件类型与正文部件不符"))
+        Err(invalid(crate::i18n::tr("文件类型与正文部件不符")))
     }
 }
 
@@ -217,7 +218,9 @@ impl Package {
             .file_names()
             .any(|name| name.to_ascii_lowercase().starts_with("_xmlsignatures/"))
         {
-            return Err(invalid("修改将使数字签名失效，此版本暂不编辑已签名文件"));
+            return Err(invalid(crate::i18n::tr(
+                "修改将使数字签名失效，此版本暂不编辑已签名文件",
+            )));
         }
         let main = main_part(&xml(&mut archive, "_rels/.rels")?)?;
         check_type(
@@ -266,7 +269,7 @@ impl Package {
         self.visit_relationships(&mut archive, |e, dir| {
             if attr(e, b"Type")?.is_some_and(|k| k == transitional || k == strict) {
                 if target.is_some() {
-                    return Err(invalid("关联部件关系重复"));
+                    return Err(invalid(crate::i18n::tr("关联部件关系重复")));
                 }
                 target = Some(related_path(e, dir)?);
             }
@@ -336,15 +339,15 @@ impl Package {
                 })
                 != Some(expected)
             {
-                return Err(invalid("关联部件类型错误"));
+                return Err(invalid(crate::i18n::tr("关联部件类型错误")));
             }
             if targets.insert(id, related_path(e, dir)?).is_some() {
-                return Err(invalid("关联部件标识重复"));
+                return Err(invalid(crate::i18n::tr("关联部件标识重复")));
             }
             Ok(())
         })?;
         if targets.len() != ids.len() {
-            return Err(invalid("未找到文档引用的部件"));
+            return Err(invalid(crate::i18n::tr("未找到文档引用的部件")));
         }
         Ok(targets)
     }
@@ -457,7 +460,7 @@ impl Package {
         expected: [u8; 32],
     ) -> io::Result<()> {
         if self.snapshot_digest != expected {
-            return Err(invalid("恢复副本内容与草稿不匹配"));
+            return Err(invalid(crate::i18n::tr("恢复副本内容与草稿不匹配")));
         }
         self.path = path;
         self.baseline = baseline;
@@ -495,8 +498,11 @@ impl Package {
         mut transform: impl FnMut(&str, &mut ZipArchive<File>) -> io::Result<Option<Cow<'a, [u8]>>>,
     ) -> io::Result<()> {
         let mut input = ZipArchive::new(self.snapshot.reopen()?)?;
-        let mut staged =
-            NamedTempFile::new_in(target.parent().ok_or_else(|| invalid("缺少目标目录"))?)?;
+        let mut staged = NamedTempFile::new_in(
+            target
+                .parent()
+                .ok_or_else(|| invalid(crate::i18n::tr("缺少目标目录")))?,
+        )?;
         {
             let mut output = ZipWriter::new(staged.as_file_mut());
             output.set_raw_comment(input.comment().into());
@@ -531,7 +537,7 @@ impl Package {
         if replace {
             let permissions = fs::metadata(target)?.permissions();
             if permissions.readonly() {
-                return Err(io::Error::other("文件为只读"));
+                return Err(io::Error::other(crate::i18n::tr("文件为只读")));
             }
             staged.as_file().set_permissions(permissions)?;
         }
@@ -539,7 +545,7 @@ impl Package {
         let next = digest(staged.as_file_mut())?;
         if replace {
             if digest(&mut crate::external::open_regular(target)?)? != self.baseline {
-                return Err(io::Error::other("保存期间原件已更改"));
+                return Err(io::Error::other(crate::i18n::tr("保存期间原件已更改")));
             }
             staged.persist(target)?;
         } else {

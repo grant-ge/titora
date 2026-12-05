@@ -110,7 +110,7 @@ impl DraftStore {
     fn verify_selection(&self, selected: &DraftInfo) -> io::Result<()> {
         let slot = &selected.slot;
         if slot.parent() != Some(self.0.as_path()) || owner(slot).as_ref() != Some(slot) {
-            return Err(io::Error::other("草稿不属于当前恢复目录"));
+            return Err(io::Error::other(crate::i18n::tr("草稿不属于当前恢复目录")));
         }
         let mut parts = BTreeMap::new();
         for entry in fs::read_dir(&self.0)? {
@@ -120,7 +120,9 @@ impl DraftStore {
             }
         }
         if parts != *selected.parts {
-            return Err(io::Error::other("草稿已更新，请刷新后重新选择"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "草稿已更新，请刷新后重新选择",
+            )));
         }
         Ok(())
     }

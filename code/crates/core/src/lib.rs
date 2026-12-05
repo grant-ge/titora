@@ -54,7 +54,9 @@ pub use tree_actions::open_default;
 #[cfg(windows)]
 pub use windows_shell::{open_default, reveal_in_explorer};
 
-pub use document::{Document, is_markdown};
+pub use document::{
+    Document, TEXT_PREVIEW_EXTENSIONS, is_markdown, is_plain_text, is_text_preview,
+};
 pub use recovery::{Draft, DraftInfo, DraftInventory, DraftStore};
 pub use search::{FileIndex, IndexUsage, SearchResults};
 pub use session::{
@@ -79,6 +81,7 @@ pub use workbook::{
     CellDisplay, CellRange, CellValue, CsvDelimiter, CsvExport, CsvVisibility, FrozenPane,
     SheetInfo, SheetVisibility, TableFilter, TextFilter, TextFilterOptions, VisibleAxis, Workbook,
 };
+pub mod i18n;
 pub mod preferences;
 
 mod markdown_preview;
@@ -120,7 +123,7 @@ pub(crate) fn check_pdf_render(cancel: &std::sync::atomic::AtomicBool) -> std::i
     if cancel.load(std::sync::atomic::Ordering::Relaxed) {
         Err(std::io::Error::new(
             std::io::ErrorKind::Interrupted,
-            "页面绘制已取消",
+            crate::i18n::tr("页面绘制已取消"),
         ))
     } else {
         Ok(())

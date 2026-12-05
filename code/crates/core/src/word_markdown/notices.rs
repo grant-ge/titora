@@ -16,9 +16,9 @@ impl fmt::Display for Location {
             Self::Paragraph(p) => write!(f, "正文第 {p} 段"),
             Self::Cell(c) if c.column == 0 => write!(f, "表 {} 第 {} 行", c.table, c.row),
             Self::Cell(c) => write!(f, "表 {} 第 {} 行第 {} 个单元格", c.table, c.row, c.column),
-            Self::After(0) => f.write_str("正文开头"),
+            Self::After(0) => f.write_str(crate::i18n::tr("正文开头")),
             Self::After(p) => write!(f, "正文第 {p} 段之后"),
-            Self::Section => f.write_str("文末分节设置"),
+            Self::Section => f.write_str(crate::i18n::tr("文末分节设置")),
         }
     }
 }

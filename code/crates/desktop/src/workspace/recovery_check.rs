@@ -31,7 +31,8 @@ impl RecoveryCheck {
         let source = replay_from.as_ref().unwrap_or(&directory).canonicalize()?;
         let previous = fs::read_to_string(source.join(marker))?;
         let ready = if phase == Phase::Files {
-            previous.starts_with("DocOne ") && previous.ends_with(" OK\n")
+            (previous.starts_with("Titora ") || previous.starts_with("DocOne "))
+                && previous.ends_with(" OK\n")
         } else {
             previous == "OK\n"
         };
@@ -360,7 +361,7 @@ impl RecoveryCheck {
         if tab.dirty || tab.draft.is_some() {
             return Err(io::Error::other("另存 PDF 后仍有未提交草稿"));
         }
-        let reopened = docone_core::PdfDocument::open(&target)?;
+        let reopened = titora_core::PdfDocument::open(&target)?;
         if !reopened
             .annotations(1)?
             .iter()

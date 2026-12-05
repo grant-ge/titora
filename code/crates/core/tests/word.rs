@@ -1,4 +1,3 @@
-use docone_core::WordDocument;
 use std::{
     collections::BTreeMap,
     fs::{self, File},
@@ -7,6 +6,7 @@ use std::{
     process::Command,
 };
 use tempfile::tempdir;
+use titora_core::WordDocument;
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 const MAIN: &str = "custom/body.xml";
@@ -191,7 +191,7 @@ fn edit_protection_and_tracking_settings_are_respected_at_their_related_location
         assert_eq!(doc.text(2), Some("保留修订"));
         assert_eq!(doc.set_text(1, "修改").is_err(), locked);
         assert_eq!(
-            doc.set_alignment(1, Some(docone_core::WordAlignment::Center))
+            doc.set_alignment(1, Some(titora_core::WordAlignment::Center))
                 .is_err(),
             locked
         );
@@ -241,7 +241,7 @@ fn disjoint_edits_leave_intervening_styled_text_in_its_original_run() {
 
 #[test]
 fn mixed_workspace_recovers_contract_edits_after_external_replacement() {
-    use docone_core::{DraftStore, SavedTab, Session, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, WorkspaceFile};
     let dir = tempdir().unwrap();
     let root = dir.path().canonicalize().unwrap();
     let word = root.join("合同.DOCX");
@@ -315,7 +315,7 @@ fn mixed_workspace_recovers_contract_edits_after_external_replacement() {
 
 #[test]
 fn recovery_retains_updated_conflict_baseline_after_an_earlier_save() {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let dir = tempdir().unwrap();
     let root = dir.path().canonicalize().unwrap();
     let path = root.join("合同.docx");
@@ -414,7 +414,7 @@ fn exports_updated_word_body_and_keeps_existing_destinations() {
 #[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn word_pdf_reports_the_blocking_object_in_preview_and_batch() {
-    use docone_core::batch::{self, Collision, Progress, Request, Route};
+    use titora_core::batch::{self, Collision, Progress, Request, Route};
     let dir = tempdir().unwrap();
     let source = dir.path().join("条款.docx");
     let output = dir.path().join("条款.pdf");
@@ -637,7 +637,7 @@ fn poppler_checks_styled_contract_before_and_after_save() {
     styled_fixture(&source, body, styles);
     let mut doc = WordDocument::open(&source).unwrap();
     doc.set_text(1, "合同含税总价为 38500 元。").unwrap();
-    use docone_core::WordAlignment::{Center, Left, Right};
+    use titora_core::WordAlignment::{Center, Left, Right};
     assert_eq!(doc.direct_alignment(0), None);
     assert_eq!(doc.effective_alignment(0).unwrap(), Center);
     doc.set_alignment(0, Some(Left)).unwrap();
@@ -1302,7 +1302,7 @@ fn poppler_checks_running_text_after_restart_and_repagination() {
 
 #[test]
 fn replace_exact_occurrences_preserves_runs_protected_text_and_recovered_drafts() {
-    use docone_core::{DraftStore, SavedTab, Session};
+    use titora_core::{DraftStore, SavedTab, Session};
     let dir = tempdir().unwrap();
     let path = dir.path().join("合同.docx");
     let body = BODY
@@ -1393,7 +1393,7 @@ fn stale_or_overlapping_search_results_cannot_partially_edit_a_contract() {
 
 #[test]
 fn alignment_changes_only_the_target_property_and_recovers_alongside_text() {
-    use docone_core::{DraftStore, Session, WordAlignment::*, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WordAlignment::*, WorkspaceFile};
     let dir = tempdir().unwrap();
     let path = dir.path().join("段落.docx");
     let ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -1462,7 +1462,7 @@ fn alignment_changes_only_the_target_property_and_recovers_alongside_text() {
 
 #[test]
 fn strict_default_namespace_and_locally_rebound_prefix_keep_qualified_values() {
-    use docone_core::WordAlignment::{Center, Right};
+    use titora_core::WordAlignment::{Center, Right};
     let dir = tempdir().unwrap();
     let path = dir.path().join("严格.docx");
     let ns = "http://purl.oclc.org/ooxml/wordprocessingml/main";
@@ -1485,7 +1485,7 @@ fn strict_default_namespace_and_locally_rebound_prefix_keep_qualified_values() {
 #[test]
 #[ignore = "measures editable body and cell alignment in exported PDF with Poppler"]
 fn alignment_geometry_of_unsaved_snapshot_and_reopened_docx() {
-    use docone_core::WordAlignment::{Center, Right};
+    use titora_core::WordAlignment::{Center, Right};
     let dir = tempdir().unwrap();
     let path = dir.path().join("Contract.docx");
     let p = |text: &str| format!("<d:p><d:r><d:t>{text}</d:t></d:r></d:p>");
@@ -1550,7 +1550,7 @@ fn alignment_geometry_of_unsaved_snapshot_and_reopened_docx() {
 #[test]
 #[ignore = "Poppler measures the glyph positions produced by the two native Word print backends"]
 fn justified_body_cell_and_soft_breaks_keep_the_final_line_short() {
-    use docone_core::WordAlignment::{Justify, Left};
+    use titora_core::WordAlignment::{Justify, Left};
     let dir = tempdir().unwrap();
     let src = dir.path().join("contract.docx");
     let ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -1677,7 +1677,7 @@ const STYLE_CATALOG: &str = r#"<d:styles xmlns:d="http://schemas.openxmlformats.
 
 #[test]
 fn paragraph_style_edits_preserve_unknown_ids_qualified_values_and_sibling_formatting() {
-    use docone_core::WordAlignment::{Center, Right};
+    use titora_core::WordAlignment::{Center, Right};
     let dir = tempdir().unwrap();
     let path = dir.path().join("原件.docx");
     let xml = BODY.replace("<d:keepNext/>", "<d:pStyle xmlns:q='http://schemas.openxmlformats.org/wordprocessingml/2006/main' val='private' q:val = 'Lost'></d:pStyle><d:keepNext/>")
@@ -2006,7 +2006,7 @@ fn contract_print_range_preserves_unicode_and_captured_revision() {
 #[test]
 fn clause_insertion_preserves_existing_edits_style_numbering_and_package_parts()
 -> std::io::Result<()> {
-    use docone_core::WordAlignment;
+    use titora_core::WordAlignment;
     let dir = tempdir()?;
     let src = dir.path().join("采购.docx");
     let original = include_bytes!("fixtures/numbered-contract.docx");
@@ -2053,7 +2053,7 @@ fn clause_insertion_preserves_existing_edits_style_numbering_and_package_parts()
 #[test]
 fn clause_draft_restores_positions_styles_and_conflicts_after_external_change()
 -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let dir = tempdir()?;
     let src = dir.path().join("合同.docx");
     fs::write(&src, include_bytes!("fixtures/numbered-contract.docx"))?;
@@ -2187,7 +2187,7 @@ with ZipFile('新增.docx') as z, ZipFile('原件.docx') as orig:
 #[test]
 fn clause_delete_preserves_rich_paragraph_format_edits_and_writable_last_paragraph()
 -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WordAlignment, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WordAlignment, WorkspaceFile};
     let dir = tempdir()?;
     let src = dir.path().join("合同.docx");
     fixture(&src, BODY, RELS);
@@ -2250,7 +2250,7 @@ fn clause_delete_preserves_rich_paragraph_format_edits_and_writable_last_paragra
 
 #[test]
 fn clause_delete_restores_surviving_siblings_and_reads_legacy_drafts() -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WordAlignment, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WordAlignment, WorkspaceFile};
     let dir = tempdir()?;
     let src = dir.path().join("采购.docx");
     fs::write(&src, include_bytes!("fixtures/numbered-contract.docx"))?;
@@ -2376,7 +2376,7 @@ assert rows and all(row.split()[0]=='2' for row in rows)
 #[test]
 fn table_row_draft_preserves_mixed_clause_and_row_edits_after_external_replacement()
 -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WordAlignment, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WordAlignment, WorkspaceFile};
     let dir = tempdir()?;
     let src = dir.path().join("采购合同.docx");
     fs::write(&src, include_bytes!("fixtures/table-contract.docx"))?;
@@ -2395,7 +2395,7 @@ fn table_row_draft_preserves_mixed_clause_and_row_edits_after_external_replaceme
     d.set_text(next, "运费")?;
     assert_eq!(d.paragraph_style(next), Some("BodyText"));
     d.delete_clause(1)?;
-    assert_eq!(d.clause_undo_info().unwrap().1, "删除条款");
+    assert_eq!(d.clause_undo_info().unwrap().1, "删除段落");
     d.undo_clause()?;
     assert_eq!(d.undo_clause()?, Some(row));
     assert_eq!(d.text(next), Some("尾款"));
@@ -2541,7 +2541,7 @@ assert rows and all(row.split()[0]=='2' for row in rows)
 #[test]
 fn delete_table_row_restores_original_cells_and_surviving_edits_from_draft() -> std::io::Result<()>
 {
-    use docone_core::{DraftStore, Session, WordAlignment, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WordAlignment, WorkspaceFile};
     let dir = tempdir()?;
     let path = |name: &str| dir.path().join(name);
     let src = path("采购合同.docx");
@@ -2594,7 +2594,7 @@ fn delete_table_row_restores_original_cells_and_surviving_edits_from_draft() -> 
 #[test]
 fn delete_table_row_including_last_row_keeps_a_writable_body_and_other_tables()
 -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let dir = tempdir()?;
     let path = |name: &str| dir.path().join(name);
     let src = path("明细.docx");
@@ -2747,7 +2747,7 @@ assert images and all(row.split()[0]=='2' for row in images)
 
 #[test]
 fn inline_picture_edits_survive_reindexing_and_conflicting_draft_recovery() -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WordPictureFile, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WordPictureFile, WorkspaceFile};
     let dir = tempdir()?;
     let path = |name: &str| dir.path().join(name);
     let src = path("设备合同.docx");
@@ -2842,7 +2842,7 @@ fn inline_picture_edits_survive_reindexing_and_conflicting_draft_recovery() -> s
 #[test]
 fn inline_picture_preserves_namespace_aliases_and_avoids_existing_ids_and_parts()
 -> std::io::Result<()> {
-    use docone_core::WordPictureFile;
+    use titora_core::WordPictureFile;
     let dir = tempdir()?;
     let path = |name: &str| dir.path().join(name);
     let src = path("印章.docx");
@@ -2852,12 +2852,12 @@ fn inline_picture_preserves_namespace_aliases_and_avoids_existing_ids_and_parts(
     let rels = "word/_rels/document.xml.rels";
     let xml=String::from_utf8(entries.remove(main).unwrap()).unwrap().replace("r:embed=\"rId20\"", "xmlns:q='http://schemas.openxmlformats.org/officeDocument/2006/relationships' q:embed = 'rId&#50;0'");
     entries.insert(main.into(), xml.into_bytes());
-    let rel=String::from_utf8(entries.remove(rels).unwrap()).unwrap().replace("</Relationships>",r#"<Relationship Id="rIdDocOnePicture2" Type="urn:existing" Target="media/reserved.bin"/></Relationships>"#);
+    let rel=String::from_utf8(entries.remove(rels).unwrap()).unwrap().replace("</Relationships>",r#"<Relationship Id="rIdTitoraPicture2" Type="urn:existing" Target="media/reserved.bin"/></Relationships>"#);
     entries.insert(rels.into(), rel.into_bytes());
     entries.insert("word/media/reserved.bin".into(), vec![1]);
     let jpg = include_bytes!("fixtures/replacement-mark.jpg");
     let reserved =
-        "word/media/docone-81d599f7ad937a2d6530824e8f9e8f04f01d61ad6fc637cf5527057dd804368e.jpeg"
+        "word/media/titora-81d599f7ad937a2d6530824e8f9e8f04f01d61ad6fc637cf5527057dd804368e.jpeg"
             .to_owned();
     entries.insert(reserved.clone(), vec![42]);
     let mut z = ZipWriter::new(File::create(&src)?);
@@ -2902,7 +2902,7 @@ fn inline_picture_preserves_namespace_aliases_and_avoids_existing_ids_and_parts(
 #[test]
 #[ignore = "independently extracts occurrence-specific pictures from DOCX, Markdown and PDF"]
 fn inline_picture_independent_readers_verify_images_extent_and_signature() -> std::io::Result<()> {
-    use docone_core::WordPictureFile;
+    use titora_core::WordPictureFile;
     let dir = tempdir()?;
     let p = |name: &str| dir.path().join(name);
     let source = p("原合同.docx");
@@ -2963,7 +2963,7 @@ assert '签署人' in ''.join(check_output(['pdftotext','-f','2','-l','2','印�
 #[test]
 fn inline_picture_preserves_floating_drawings_and_addresses_the_remaining_occurrence()
 -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WordPictureFile, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WordPictureFile, WorkspaceFile};
     let dir = tempdir()?;
     let src = dir.path().join("浮动印章.docx");
     fs::write(&src, include_bytes!("fixtures/shared-pictures.docx"))?;
@@ -2999,7 +2999,7 @@ fn inline_picture_preserves_floating_drawings_and_addresses_the_remaining_occurr
     let copy = dir.path().join("还原.docx");
     doc.save_as(&copy)?;
     let edited = String::from_utf8(parts(&copy).remove(main).unwrap()).unwrap();
-    assert_eq!(edited.replace("rIdDocOnePicture3", "rId20"), xml);
+    assert_eq!(edited.replace("rIdTitoraPicture3", "rId20"), xml);
     Ok(())
 }
 
@@ -3100,7 +3100,7 @@ fn preview_maps_supported_drawings_past_literal_and_protected_objects() -> std::
 
 #[test]
 fn picture_only_captions_and_legacy_run_drafts_round_trip() -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let dir = tempdir()?;
     let path = dir.path().join("合同.docx");
     fs::write(&path, include_bytes!("fixtures/shared-pictures.docx"))?;
@@ -3215,7 +3215,7 @@ fn color_glyphs_preserve_source_sequences_in_printed_text() -> std::io::Result<(
     let pdf = dir.path().join("签字.pdf");
     WordDocument::open(&docx)?.export_body_pdf(&pdf)?;
     assert_eq!(read_printed_pages(&pdf, 1), [value]);
-    let doc = docone_core::PdfDocument::open(&pdf)?;
+    let doc = titora_core::PdfDocument::open(&pdf)?;
     for (query, count) in [("📦", 2), ("🏳️‍🌈", 1), ("👍🏽", 1), ("🇨🇳", 1), ("1️⃣", 1)]
     {
         assert_eq!(
@@ -3241,7 +3241,7 @@ fn quartz_preserves_composed_text_in_rtl_and_across_run_styles() -> std::io::Res
     let pdf = dir.path().join("双向.pdf");
     WordDocument::open(&source)?.export_body_pdf(&pdf)?;
     let pages = read_printed_pages(&pdf, 1);
-    let doc = docone_core::PdfDocument::open(&pdf)?;
+    let doc = titora_core::PdfDocument::open(&pdf)?;
     for query in ["אב👍🏽גד", "👩‍💻"] {
         assert!(pages[0].contains(query), "{}", pages[0]);
         assert_eq!(doc.search(query, 4, || false)?.hits.len(), 1, "{query}");
@@ -3270,7 +3270,7 @@ fn concurrent_word_previews_finish_with_searchable_rtl_art() -> std::io::Result<
                 start.wait();
                 assert!(job(&path, None, &|| false)? > 0);
                 assert_eq!(
-                    docone_core::PdfDocument::open(&path)?
+                    titora_core::PdfDocument::open(&path)?
                         .search("👍🏽", 2, || false)?
                         .hits
                         .len(),

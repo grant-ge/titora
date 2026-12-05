@@ -41,7 +41,9 @@ impl WordDocument {
             .table_row(paragraph)
             .filter(|_| self.read_only.is_none())
             .ok_or_else(|| {
-                invalid("请选择普通表格行。合并单元格、修订、域和嵌套表格需保留原结构")
+                invalid(crate::i18n::tr(
+                    "请选择普通表格行。合并单元格、修订、域和嵌套表格需保留原结构",
+                ))
             })?;
         let index = row.paragraphs.end;
         let change = RowChange {
@@ -79,7 +81,7 @@ impl WordDocument {
 
     pub fn delete_table_row(&mut self, paragraph: usize) -> io::Result<usize> {
         if !self.can_delete_table_row(paragraph) {
-            return Err(invalid("请选择可安全删除的普通表格行"));
+            return Err(invalid(crate::i18n::tr("请选择可安全删除的普通表格行")));
         }
         let cell = self.paragraphs[paragraph].cell.unwrap();
         let row = &self.rows.rows[&(cell.table, cell.row)];
@@ -114,7 +116,7 @@ impl WordDocument {
                 })
                 .min_by_key(|(key, _)| *key)
                 .map(|(_, p)| if p >= end { p - count } else { p })
-                .ok_or_else(|| invalid("相邻表格行没有可选择的段落"))?
+                .ok_or_else(|| invalid(crate::i18n::tr("相邻表格行没有可选择的段落")))?
         };
         self.commit_change(Change::Row(RowChange {
             index,
@@ -145,9 +147,9 @@ impl WordDocument {
         let end = s
             .offset
             .checked_add(before.len())
-            .ok_or_else(|| invalid("表格位置无效"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("表格位置无效")))?;
         if self.xml.get(s.offset..end) != Some(before) || i + removed > original_count {
-            return Err(invalid("表格内容或位置已变化"));
+            return Err(invalid(crate::i18n::tr("表格内容或位置已变化")));
         }
         let mut xml = self.xml.to_string();
         xml.replace_range(s.offset..end, after);
@@ -241,7 +243,7 @@ impl WordDocument {
             return Ok(());
         }
         if self.read_only.is_some() || !anchors.is_sorted() {
-            return Err(invalid("表格行草稿无效"));
+            return Err(invalid(crate::i18n::tr("表格行草稿无效")));
         }
         let mut added = anchors.iter().copied().peekable();
         let mut xml = String::new();
@@ -284,7 +286,7 @@ impl WordDocument {
             }
             if let Some(base) = replaced {
                 if !table.plain || !deleted.contains(&base) || remaining != 0 {
-                    return Err(invalid("草稿无法安全移除整张表格"));
+                    return Err(invalid(crate::i18n::tr("草稿无法安全移除整张表格")));
                 }
                 xml.push_str(&self.xml[byte..table.xml.start]);
                 xml.push_str(&self.paragraphs[base].sibling_xml(true));
@@ -294,12 +296,12 @@ impl WordDocument {
                 paragraph = table.paragraphs.end;
                 removed_tables += 1;
             } else if remaining == 0 && table.row_count != 0 {
-                return Err(invalid("草稿没有为最后一行保留输入位置"));
+                return Err(invalid(crate::i18n::tr("草稿没有为最后一行保留输入位置")));
             }
         }
         if added.next().is_some() || removed_rows != deleted.len() || removed_tables != empty.len()
         {
-            return Err(invalid("草稿包含无法重建的表格行"));
+            return Err(invalid(crate::i18n::tr("草稿包含无法重建的表格行")));
         }
         xml.push_str(&self.xml[byte..]);
         origins.extend((paragraph..self.paragraphs.len()).map(Origin::Original));

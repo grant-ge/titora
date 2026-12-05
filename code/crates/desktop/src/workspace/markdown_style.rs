@@ -1,5 +1,5 @@
 use super::*;
-use docone_core::{FormatEdit, InlineFormat};
+use titora_core::{FormatEdit, InlineFormat};
 
 impl Workspace {
     pub(super) fn format_controls_visible(
@@ -51,7 +51,7 @@ impl Workspace {
                     if editor.update(c, |input, c| {
                         input.apply_source_edit(edit.range, &edit.text, edit.selection, w, c)
                     }) {
-                        s.status = "已更新选区格式".into();
+                        s.status = crate::tr("已更新选区格式").into();
                         c.notify();
                     }
                 }

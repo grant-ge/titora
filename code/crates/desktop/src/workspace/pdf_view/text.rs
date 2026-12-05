@@ -1,8 +1,8 @@
 use super::*;
 mod native_check;
-use docone_core::{PdfHit, PdfMatches, PreparedPdfText};
 use gpui_component::button::Button;
 use std::ops::RangeInclusive;
+use titora_core::{PdfHit, PdfMatches, PreparedPdfText};
 pub(super) struct TextTools {
     pub(super) query: Entity<InputState>,
     pub(super) export_range: Entity<InputState>,
@@ -20,7 +20,8 @@ impl TextTools {
         window: &mut Window,
         cx: &mut Context<PdfViewer>,
     ) -> Self {
-        let query = cx.new(|c| InputState::new(window, c).placeholder("搜索 PDF 文字"));
+        let query =
+            cx.new(|c| InputState::new(window, c).placeholder_label(|| crate::tr("搜索 PDF 文字")));
         let export_range = cx.new(|c| {
             InputState::new(window, c).default_value(format!("1-{}", document.page_count()))
         });
@@ -50,6 +51,16 @@ impl TextTools {
     }
 }
 impl PdfViewer {
+    pub(in crate::workspace) fn set_text_export(&mut self, visible: bool, c: &mut Context<Self>) {
+        if !visible {
+            self.cancel_txt();
+        }
+        self.text.show_export = visible;
+        if self.text.show_export {
+            self.show_pages = false;
+        }
+        c.notify();
+    }
     pub(super) fn cancel_search(&mut self) {
         if let Some(cancel) = self.text.search_cancel.take() {
             cancel.store(true, Ordering::Relaxed);
@@ -70,7 +81,7 @@ impl PdfViewer {
         self.invalidate(c);
         let query = self.text.query.read(c).value().trim().to_owned();
         if query.is_empty() {
-            self.message = "请输入搜索文字".into();
+            self.message = crate::tr("请输入搜索文字").into();
             return;
         }
         let document = self.document.clone();
@@ -80,7 +91,7 @@ impl PdfViewer {
         let task = c
             .background_executor()
             .spawn(async move { document.search(&query, 1000, || check.load(Ordering::Relaxed)) });
-        self.message = "正在搜索…".into();
+        self.message = crate::tr("正在搜索…").into();
         c.spawn(async move |view, c| {
             let result = task.await;
             let _ = view.update(c, |v, c| {
@@ -94,9 +105,9 @@ impl PdfViewer {
                             v.page = h.page;
                             v.message.clear();
                         } else if found.pages_without_text == v.document.page_count() {
-                            v.message = "文档没有可搜索的文字层".into();
+                            v.message = crate::tr("文档没有可搜索的文字层").into();
                         } else {
-                            v.message = "未找到匹配文字".into();
+                            v.message = crate::tr("未找到匹配文字").into();
                         }
                         v.text.results = Some(found);
                         v.invalidate(c);
@@ -140,7 +151,7 @@ impl PdfViewer {
             }
         };
         let response = FileDialog::new()
-            .add_filter("UTF-8 文本", &["txt"])
+            .add_filter(crate::tr("UTF-8 文本"), &["txt"])
             .set_directory(self.document.path().parent().unwrap_or(Path::new(".")))
             .set_file_name(name(&self.document.path().with_extension("txt")))
             .save_file();
@@ -156,7 +167,7 @@ impl PdfViewer {
         let doc = self.document.clone();
         let token = Arc::new(AtomicBool::new(false));
         self.text.export_cancel = Some(token.clone());
-        self.message = "正在检查并提取所选页的文字…".into();
+        self.message = crate::tr("正在检查并提取所选页的文字…").into();
         c.notify();
         let cancel = token.clone();
         let task = c.background_executor().spawn(async move {
@@ -181,7 +192,7 @@ impl PdfViewer {
                     Ok(plan) => {
                         if let Some(note) = plan.review_note() {
                             v.text.pending = Some((path, plan, note));
-                            v.message = "请核对缺少文字的页码。".into();
+                            v.message = crate::tr("请核对缺少文字的页码。").into();
                         } else {
                             v.publish_txt(path, plan, c);
                         }
@@ -200,7 +211,7 @@ impl PdfViewer {
             cancel.store(true, Ordering::Relaxed);
         }
         if self.text.pending.take().is_some() || extracting {
-            self.message = "已取消文字导出".into();
+            self.message = crate::tr("已取消文字导出").into();
         }
     }
 
@@ -208,9 +219,9 @@ impl PdfViewer {
         self.message = match plan.publish() {
             Ok(_) => {
                 c.emit(PdfExported(path.clone()));
-                format!("文字已导出到 {}", path.display())
+                ui_format!("文字已导出到 {}", "Text exported to {}", path.display())
             }
-            Err(e) => format!("导出失败：{e}"),
+            Err(e) => ui_format!("导出失败：{e}", "Export failed: {e}"),
         };
         c.notify();
     }
@@ -228,11 +239,11 @@ impl PdfViewer {
             .items_center()
             .gap_1()
             .child(div().w(px(165.)).child(Input::new(&self.text.query)))
-            .child(self.action("find", "搜索", c, Self::search));
+            .child(self.action("find", crate::tr("搜索"), c, Self::search));
         if self.text.search_cancel.is_some() {
-            search = search.child(self.action("stop", "取消搜索", c, |v, c| {
+            search = search.child(self.action("stop", crate::tr("取消搜索"), c, |v, c| {
                 v.cancel_search();
-                v.message = "搜索已取消".into();
+                v.message = crate::tr("搜索已取消").into();
                 c.notify();
             }));
         }
@@ -246,23 +257,14 @@ impl PdfViewer {
                     result.hits.len(),
                     if result.truncated { "+" } else { "" }
                 ))
-                .child(self.action("prev-hit", "上一处", c, |v, c| v.next_hit(false, c)))
-                .child(self.action("next-hit", "下一处", c, |v, c| v.next_hit(true, c)));
+                .child(self.action("prev-hit", crate::tr("上一处"), c, |v, c| {
+                    v.next_hit(false, c)
+                }))
+                .child(self.action("next-hit", crate::tr("下一处"), c, |v, c| {
+                    v.next_hit(true, c)
+                }));
         }
         search
-    }
-    pub(super) fn export_button(&self, mut nav: Div, c: &Context<Self>) -> Div {
-        if self.document.allows_text_export() {
-            nav = nav.child(self.action("txt-options", "导出文字…", c, |v, c| {
-                v.cancel_txt();
-                v.text.show_export = !v.text.show_export;
-                if v.text.show_export {
-                    v.show_pages = false;
-                }
-                c.notify();
-            }));
-        }
-        nav
     }
     pub(super) fn export_panel(&self, mut panel: Div, c: &Context<Self>) -> Div {
         if !self.text.show_export {
@@ -281,38 +283,46 @@ impl PdfViewer {
                             .overflow_y_scroll()
                             .child(note.clone()),
                     )
-                    .child(format!("保存到 {}", path.display()))
+                    .child(ui_format!("保存到 {}", "Save to {}", path.display()))
                     .child(
                         div()
                             .flex()
                             .gap_2()
-                            .child(Button::new("txt-cancel").label("取消").on_click(c.listener(
-                                |v, _, _, c| {
+                            .child(Button::new("txt-cancel").label(crate::tr("取消")).on_click(
+                                c.listener(|v, _, _, c| {
                                     v.cancel_txt();
                                     c.notify();
-                                },
-                            )))
+                                }),
+                            ))
                             .child(
                                 Button::new("txt-confirm")
-                                    .label("保留分页并导出")
+                                    .label(crate::tr("保留分页并导出"))
                                     .on_click(c.listener(|v, _, _, c| v.confirm_txt(c))),
                             ),
                     ),
             );
         }
         if self.text.export_cancel.is_some() {
-            return panel.child(self.action("txt-stop", "取消文字导出", c, |v, c| {
-                v.cancel_txt();
-                c.notify();
-            }));
+            return panel.child(self.action(
+                "txt-stop",
+                crate::tr("取消文字导出"),
+                c,
+                |v, c| {
+                    v.cancel_txt();
+                    c.notify();
+                },
+            ));
         }
         panel = panel.child(
             div()
                 .flex()
                 .items_center()
-                .child("导出页码")
+                .child(crate::tr("导出页码"))
                 .child(div().w(px(95.)).child(Input::new(&self.text.export_range)))
-                .child(self.action("txt", "保存 TXT…", c, Self::export)),
+                .child(self.action("txt", crate::tr("保存 TXT…"), c, Self::export))
+                .child(self.action("close-txt", crate::tr("收起"), c, |v, c| {
+                    v.set_text_export(false, c)
+                })),
         );
         panel
     }
@@ -327,12 +337,13 @@ pub(in crate::workspace) fn parse_page_range(
     let parse = |n: &str| {
         n.trim()
             .parse::<usize>()
-            .map_err(|_| io::Error::other("请输入单页或连续页码，例如 2-5"))
+            .map_err(|_| io::Error::other(crate::tr("请输入单页或连续页码，例如 2-5")))
     };
     let (a, b) = (parse(a)?, parse(b)?);
     if a == 0 || a > b || b > pages {
-        return Err(io::Error::other(format!(
-            "页码范围无效，请输入 1 至 {pages} 之间的连续页码"
+        return Err(io::Error::other(ui_format!(
+            "页码范围无效，请输入 1 至 {pages} 之间的连续页码",
+            "Invalid range. Enter consecutive pages from 1 to {pages}."
         )));
     }
     Ok(a..=b)

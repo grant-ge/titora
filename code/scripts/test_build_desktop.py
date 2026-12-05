@@ -68,9 +68,17 @@ class PackageTests(unittest.TestCase):
                 build.verify_mac_distribution(package)
             with self.assertRaisesRegex(ValueError, "Hardened Runtime"):
                 build.mac_application_signer(extracted.parents[2])
-            (extracted.parent.parent / "Resources/DocOne.icns").write_bytes(b"modified")
+            (extracted.parent.parent / "Resources/Titora.icns").write_bytes(b"modified")
             with self.assertRaises(build.subprocess.CalledProcessError):
                 build.run("codesign", "--verify", "--strict", extracted.parents[2])
+
+    def test_titora_mac_bundle_and_executable_names(self):
+        self.assertEqual(build.mac_app_name("0.1.131"), "DocOne.app")
+        self.assertEqual(build.mac_app_name("0.1.132"), "Titora.app")
+        app = Path(build.mac_app_name("0.1.132"))
+        self.assertEqual(build.mac_executable_name(app), "Titora")
+        build.verify_mac_payload_listing({"Contents/MacOS/Titora": "hash"},
+                                         "./Titora.app/Contents/MacOS/Titora", app.name)
 
     def test_mac_distribution_requires_ticket_and_gatekeeper_for_same_installer(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -162,12 +170,12 @@ class PackageTests(unittest.TestCase):
             output = base / "baseline.json"
             listing = "./DocOne.app/Contents/MacOS/docone\n"
             with (patch.object(build, "native_target", return_value=build.MAC),
-                  patch.object(build, "MAC_INSTALLED_APP", installed),
+                  patch.object(build, "MAC_APPLICATIONS", installed.parent),
                   patch.object(build, "unpack_mac", return_value=(exe, "0.1.121")),
                   patch.object(build, "mac_applications_volume_sha256", return_value="volume hash"),
                   patch.object(build, "run") as invoke):
                 invoke.side_effect = [listing, "com.example.other\n" + build.BUNDLE + ".pkg\n"]
-                with self.assertRaisesRegex(ValueError, "已有 DocOne 安装收据"):
+                with self.assertRaisesRegex(ValueError, "已有 Titora 安装收据"):
                     build.prepare_mac_first_install(archive, output)
                 self.assertFalse(output.exists())
                 installed.mkdir(parents=True)
@@ -200,7 +208,7 @@ class PackageTests(unittest.TestCase):
                        "install-location": "Applications", "install-time": 101}
             initial = {"kind": "docone-mac-before-install", "version": "0.1.0",
                        "sha256": build.office_acceptance.digest(archive), "packageId": build.BUNDLE + ".pkg",
-                       "installedApp": str(build.MAC_INSTALLED_APP), "receiptAbsent": True, "appAbsent": True,
+                       "installedApp": str(build.MAC_APPLICATIONS / "DocOne.app"), "receiptAbsent": True, "appAbsent": True,
                        "applicationsVolumeSha256": "test volume", "recordedAtUnix": 100}
             for scenario, changes in (("good", {}), ("package", {"sha256": "another pkg"}),
                                       ("version", {"version": "0.1.1"}),
@@ -647,8 +655,8 @@ class PackageTests(unittest.TestCase):
 
             def invoke(*args, **kwargs):
                 if args[:2] == ("cargo", "metadata"):
-                    return json.dumps({"packages": [{"name": "docone", "version": "0.1.120"},
-                                                    {"name": "docone-core", "id": "core"}],
+                    return json.dumps({"packages": [{"name": "titora", "version": "0.1.120"},
+                                                    {"name": "titora-core", "id": "core"}],
                                        "target_directory": str(root)})
                 if args[:2] == ("signtool.exe", "sign"):
                     self.assertEqual(args[2:-1], ("/sha1", "AB" * 20, "/fd", "SHA256",
@@ -1164,18 +1172,102 @@ class PackageTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     build.verify_pe(exe)
 
+    def test_finder_registers_editors_and_viewers_as_alternates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            exe = work / "fixture"
+            exe.touch()
+            with (patch.object(build, "verify_arm"), patch.object(build, "run"),
+                  patch.object(build, "build_mac_installer")):
+                build.pack_mac(exe, "0.1.0", work, work / "fixture.pkg")
+            info = build.plistlib.loads((work / "payload/DocOne.app/Contents/Info.plist").read_bytes())
+
+        documents = info["CFBundleDocumentTypes"]
+        build.check_mac_file_types(info, "0.1.136")
+        editors = {"net.daringfireball.markdown", "org.openxmlformats.wordprocessingml.document",
+                   "org.openxmlformats.spreadsheetml.sheet", "com.adobe.pdf", "public.plain-text"}
+        imports = {ext: item["UTTypeIdentifier"] for item in info["UTImportedTypeDeclarations"]
+                   for ext in item["UTTypeTagSpecification"]["public.filename-extension"]}
+        self.assertEqual(imports["yaml"], imports["yml"])
+        self.assertEqual(imports["yaml"], "public.yaml")
+        self.assertEqual(imports["toml"], "public.toml")
+        self.assertEqual(imports["ndjson"], "public.ndjson")
+        viewers = {"public.json", imports["jsonl"], "public.ndjson", "public.yaml", "public.toml",
+                   "public.comma-separated-values-text", "public.tab-separated-values-text",
+                   "com.apple.log", "public.xml", "public.html", "public.css"}
+        self.assertFalse(info.get("UTExportedTypeDeclarations"))
+        for role, expected in (("Editor", editors), ("Viewer", viewers)):
+            self.assertCountEqual([uti for doc in documents if doc["CFBundleTypeRole"] == role
+                                   for uti in doc["LSItemContentTypes"]], expected)
+        self.assertTrue(all(doc["LSHandlerRank"] == "Alternate" for doc in documents))
+
+        with self.assertRaisesRegex(ValueError, "导入"):
+            build.check_mac_file_types(dict(info, UTImportedTypeDeclarations=[]), "0.1.135")
+        historical = dict(info, CFBundleDocumentTypes=[
+            doc for doc in documents if doc["LSItemContentTypes"][0] not in {"public.css", "public.html"}
+        ])
+        build.check_mac_file_types(historical, "0.1.135")
+        with self.assertRaisesRegex(ValueError, "Finder"):
+            build.check_mac_file_types(historical, "0.1.136")
+        viewer = next(doc for doc in documents if doc["CFBundleTypeRole"] == "Viewer")
+        viewer["CFBundleTypeRole"] = "Editor"
+        with self.assertRaisesRegex(ValueError, "Finder"):
+            build.check_mac_file_types(info, "0.1.135")
+        info["CFBundleDocumentTypes"] = [doc for doc in documents
+                                         if doc["LSItemContentTypes"][0] in editors - {"public.plain-text"}]
+        build.check_mac_file_types(info, "0.1.134")
+        with self.assertRaisesRegex(ValueError, "Finder"):
+            build.check_mac_file_types(info, "0.1.135")
+
     def test_msix_registers_document_types_and_batch_open(self):
         manifest = build.ET.parse(build.ROOT / "packaging/AppxManifest.xml")
         app = manifest.find(f"{build.MSIX_NS}Applications/{build.MSIX_NS}Application")
-        build.check_windows_file_types(app)
+        build.check_windows_file_types(app, "0.1.136")
         declaration = next(node for node in app.iter() if node.get("MultiSelectModel"))
         declaration.set("MultiSelectModel", "Single")
         with self.assertRaisesRegex(ValueError, "多文件"):
-            build.check_windows_file_types(app)
+            build.check_windows_file_types(app, "0.1.136")
         declaration.set("MultiSelectModel", "Player")
         next(node for node in declaration.iter() if node.text == ".xlsx").text = ".xls"
         with self.assertRaisesRegex(ValueError, "文档类型"):
-            build.check_windows_file_types(app)
+            build.check_windows_file_types(app, "0.1.136")
+
+    def test_msix_accepts_original_associations_only_for_older_packages(self):
+        root = ET.fromstring(build.windows_manifest_text("0.1.134", "10.0.19041.0"))
+        types = root.find(".//{*}SupportedFileTypes")
+        legacy = {".md", ".markdown", ".mdown", ".docx", ".xlsx", ".pdf"}
+        added = {".txt", ".json", ".jsonl", ".ndjson", ".yaml", ".yml", ".toml", ".csv", ".tsv", ".log", ".xml"}
+        web = {".html", ".htm", ".css"}
+        self.assertCountEqual([node.text for node in types], legacy | added | web)
+        identity = root.find(build.MSIX_NS + "Identity")
+        for node in list(types):
+            if node.text in web:
+                types.remove(node)
+        identity.set("Version", "1.0.1.135")
+        build.windows_manifest(root)
+        identity.set("Version", "1.0.1.136")
+        with self.assertRaisesRegex(ValueError, "文档类型"):
+            build.windows_manifest(root)
+        identity.set("Version", "1.0.1.134")
+        for node in list(types):
+            if node.text in added:
+                types.remove(node)
+        build.windows_manifest(root)
+        root.find(build.MSIX_NS + "Identity").set("Version", "1.0.1.135")
+        with self.assertRaisesRegex(ValueError, "文档类型"):
+            build.windows_manifest(root)
+
+    def test_windows_executable_rename_preserves_package_and_application_identity(self):
+        for version, executable in [("0.1.136", "docone.exe"), ("0.1.137", "Titora.exe")]:
+            with self.subTest(version=version):
+                root = ET.fromstring(build.windows_manifest_text(version, "10.0.22621.0"))
+                app = root.find(f"{build.MSIX_NS}Applications/{build.MSIX_NS}Application")
+                self.assertEqual(app.get("Executable"), executable)
+                self.assertEqual(app.get("Id"), "DocOne")
+                self.assertEqual(build.windows_manifest(root), (version, build.ENGINEERING_IDENTITY))
+                app.set("Executable", "other.exe")
+                with self.assertRaisesRegex(ValueError, "入口"):
+                    build.windows_manifest(root)
 
     def test_finder_reopen_checks_each_tab_and_preserves_the_unsaved_draft(self):
         with tempfile.TemporaryDirectory() as tmp:

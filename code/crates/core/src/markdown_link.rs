@@ -90,7 +90,9 @@ fn label_range(children: &[Node], start: usize, raw_len: usize) -> Range<usize> 
 }
 
 fn boundary() -> io::Error {
-    io::Error::other("请选择同一段落中的链接文字，避开代码和链接语法边界")
+    io::Error::other(crate::i18n::tr(
+        "请选择同一段落中的链接文字，避开代码和链接语法边界",
+    ))
 }
 
 impl MarkdownLink {
@@ -175,7 +177,11 @@ impl MarkdownLink {
             let raw = &source[range.clone()];
             let probe = format!(
                 "[{}](<docone-link-probe>)",
-                if raw.is_empty() { "链接文字" } else { raw }
+                if raw.is_empty() {
+                    crate::i18n::tr("链接文字")
+                } else {
+                    raw
+                }
             );
             let tree = parse(&rewrite(source, &range, &probe))?;
             let link_span = range.start..range.start + probe.len();
@@ -207,11 +213,11 @@ impl MarkdownLink {
     /// `None` removes the link while retaining the label as Markdown.
     pub fn edit(&self, source: &str, label: &str, target: Option<&str>) -> io::Result<FormatEdit> {
         if source.get(self.range.clone()) != Some(&self.original) {
-            return Err(io::Error::other("链接所在的正文已更改"));
+            return Err(io::Error::other(crate::i18n::tr("链接所在的正文已更改")));
         }
         let target = target.map(str::trim);
         if target.is_some_and(|v| v.is_empty() || v.chars().any(char::is_control)) {
-            return Err(io::Error::other("请输入有效的链接地址"));
+            return Err(io::Error::other(crate::i18n::tr("请输入有效的链接地址")));
         }
         let unchanged = label == self.label && !self.raw_label.is_empty();
         let label = if label.is_empty() && !unchanged {
@@ -253,7 +259,7 @@ impl MarkdownLink {
             (text, 1 + selected.start..1 + selected.end)
         } else {
             if self.target.is_none() {
-                return Err(io::Error::other("当前位置没有链接"));
+                return Err(io::Error::other(crate::i18n::tr("当前位置没有链接")));
             }
             let old = without_link(parse(source)?, Some(&self.range));
             let mut raw = raw;
@@ -262,7 +268,9 @@ impl MarkdownLink {
                 raw = literal(&self.label);
                 selected = 0..raw.len();
                 if without_link(parse(&rewrite(source, &self.range, &raw))?, None) != old {
-                    return Err(io::Error::other("移除链接会改变正文排版，请调整链接文字"));
+                    return Err(io::Error::other(crate::i18n::tr(
+                        "移除链接会改变正文排版，请调整链接文字",
+                    )));
                 }
             }
             (raw, selected)

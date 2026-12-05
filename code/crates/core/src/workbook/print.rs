@@ -114,7 +114,7 @@ impl Workbook {
         let info = self
             .sheets
             .get(index)
-            .ok_or_else(|| invalid("工作表不存在"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("工作表不存在")))?;
         let name = info.name.clone();
         let mut regions = match options.area {
             SheetPrintArea::Selection(range) => {
@@ -166,7 +166,7 @@ impl Workbook {
                 }
             }
             if max.0 == 0 {
-                return Err(invalid("工作表没有可排印的单元格"));
+                return Err(invalid(crate::i18n::tr("工作表没有可排印的单元格")));
             }
             regions.areas.push(Area {
                 rows: min.0..=max.0,
@@ -192,9 +192,9 @@ impl Workbook {
             }
         }
         let scope_label = match options.area {
-            SheetPrintArea::Selection(_) => "选区",
-            _ if auto_extent => "可见数据区域",
-            _ => "文件打印区域",
+            SheetPrintArea::Selection(_) => crate::i18n::tr("选区"),
+            _ if auto_extent => crate::i18n::tr("可见数据区域"),
+            _ => crate::i18n::tr("文件打印区域"),
         };
         let ranges = regions
             .areas
@@ -210,33 +210,47 @@ impl Workbook {
             })
             .collect::<Vec<_>>()
             .join("、");
-        let mut description = format!("工作表「{name}」 · {scope_label} {ranges}。");
+        let mut description = crate::ui_format!(
+            "工作表「{name}」 · {scope_label} {ranges}。",
+            "Sheet “{name}” · {scope_label} {ranges}."
+        );
         if let Some(rows) = &regions.titles_r {
-            description.push_str(&format!(
+            description.push_str(&crate::ui_format!(
                 "文件设置重复标题行 {}–{}。",
+                " Repeated header rows: {}–{}.",
                 rows.start(),
                 rows.end()
             ));
         }
         if let Some(cols) = &regions.titles_c {
-            description.push_str(&format!(
+            description.push_str(&crate::ui_format!(
                 "文件设置重复标题列 {}–{}。",
+                " Repeated header columns: {}–{}.",
                 super::sparse::column_letters(*cols.start()),
                 super::sparse::column_letters(*cols.end())
             ));
         }
         if hidden > 0 {
-            description.push_str(&format!("隐藏行列中有 {hidden} 个有值单元格未排印。"));
+            description.push_str(&crate::ui_format!(
+                "隐藏行列中有 {hidden} 个有值单元格未排印。",
+                " {hidden} nonempty cells in hidden rows or columns are excluded."
+            ));
         }
         if outside > 0 {
-            description.push_str(&format!("范围外另有 {outside} 个有值单元格未排印。"));
+            description.push_str(&crate::ui_format!(
+                "范围外另有 {outside} 个有值单元格未排印。",
+                " {outside} nonempty cells outside the range are excluded."
+            ));
         }
         if sheet.visibility.filter_criteria {
-            description.push_str("按当前筛选结果排印。");
+            description.push_str(crate::i18n::tr("按当前筛选结果排印。"));
         }
         let others = self.sheets.len() - 1;
         if others > 0 {
-            description.push_str(&format!("其余 {others} 张工作表未导出。"));
+            description.push_str(&crate::ui_format!(
+                "其余 {others} 张工作表未导出。",
+                " {others} other sheets are excluded."
+            ));
         }
         let scope = SheetPrintScope {
             description,
@@ -249,7 +263,10 @@ impl Workbook {
             let style = self.current.as_ref().unwrap().1.styles.at(&addr);
             let displayed = self.display_cell_checked(index, &addr, check)?;
             if let Some(reason) = displayed.notice {
-                return Err(invalid(format!("{name}!{addr}：{reason}，无法排印")));
+                return Err(invalid(crate::ui_format!(
+                    "{name}!{addr}：{reason}，无法排印",
+                    "Cannot print {name}!{addr}: {reason}"
+                )));
             }
             let text = displayed.text;
             let numeric = displayed.numeric;
@@ -462,7 +479,9 @@ impl PrintSheet {
                     || !widths.contains_key(m.cols.start())
                     || !widths.contains_key(m.cols.end())
                 {
-                    return Err(invalid("暂不支持跨行或被打印范围截断的合并单元格"));
+                    return Err(invalid(crate::i18n::tr(
+                        "暂不支持跨行或被打印范围截断的合并单元格",
+                    )));
                 }
                 merged.insert((*m.rows.start(), *m.cols.start()), *m.cols.end());
             }
@@ -473,12 +492,13 @@ impl PrintSheet {
                 let end = merged.get(&(row, col)).copied().unwrap_or(col);
                 let width = widths.range(col..=end).map(|(_, v)| *v).sum::<f64>();
                 if width <= 4. {
-                    return Err(invalid("单元格列宽不足"));
+                    return Err(invalid(crate::i18n::tr("单元格列宽不足")));
                 }
                 let lines = cell.shape(width, &mut shape)?;
                 if cell.numeric && lines.len() != 1 {
-                    return Err(invalid(format!(
-                        "第 {row} 行第 {col} 列金额过宽，请增加列宽"
+                    return Err(invalid(crate::ui_format!(
+                        "第 {row} 行第 {col} 列金额过宽，请增加列宽",
+                        "Amount in row {row}, column {col} does not fit. Increase the column width."
                     )));
                 }
                 let h = lines.iter().map(|l| l.height).sum::<f64>() + 2.;
@@ -502,7 +522,7 @@ impl PrintSheet {
             if (rows.title.is_empty() && rows.data.is_empty())
                 || (cols.title.is_empty() && cols.data.is_empty())
             {
-                return Err(invalid("打印区域没有可见行或列"));
+                return Err(invalid(crate::i18n::tr("打印区域没有可见行或列")));
             }
             let (cw, ch) = (pw - left - right, ph - top - bottom);
             let mut scale = s.scale;
@@ -518,7 +538,7 @@ impl PrintSheet {
                 if !fits(scale) {
                     let (mut lo, mut hi) = (0.1, 1.);
                     if !fits(lo) {
-                        return Err(invalid("10% 缩放仍无法容纳指定打印区域"));
+                        return Err(invalid(crate::i18n::tr("10% 缩放仍无法容纳指定打印区域")));
                     }
                     for _ in 0..24 {
                         let mid = (lo + hi) / 2.;
@@ -529,10 +549,10 @@ impl PrintSheet {
             }
             let xb = cols
                 .bands(cw / scale, s.fit.is_none().then_some(&s.col_breaks))
-                .ok_or_else(|| invalid("单列或重复标题超过可打印宽度"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr("单列或重复标题超过可打印宽度")))?;
             let yb = rows
                 .bands(ch / scale, s.fit.is_none().then_some(&s.row_breaks))
-                .ok_or_else(|| invalid("单行或重复标题超过可打印高度"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr("单行或重复标题超过可打印高度")))?;
             for page in 0..xb.len() * yb.len() {
                 check()?;
                 let (x, y) = if s.across {
@@ -591,7 +611,7 @@ impl PrintSheet {
                         while columns[i].id < end {
                             i += 1;
                             if i == columns.len() || columns[i].id > end || !joined[i - 1] {
-                                return Err(invalid("合并单元格跨越分页边界"));
+                                return Err(invalid(crate::i18n::tr("合并单元格跨越分页边界")));
                             }
                             width += columns[i].size;
                         }
@@ -702,9 +722,14 @@ impl PrintSheet {
             }
             let shown = ranges.len().min(4);
             let examples = ranges[..shown].join("、");
-            let more = if shown < ranges.len() { "等" } else { "" };
-            self.scope.description.push_str(&format!(
-                "工作表有 {count} 个单元格的文字被裁切（{examples}{more}）。"
+            let more = if shown < ranges.len() {
+                crate::i18n::tr("等")
+            } else {
+                ""
+            };
+            self.scope.description.push_str(&crate::ui_format!(
+                "工作表有 {count} 个单元格的文字被裁切（{examples}{more}）。",
+                "Text is clipped in {count} cells ({examples}{more})."
             ));
             self.scope.needs_review = true;
         }

@@ -1,11 +1,11 @@
 [package]
-name = "docone"
-version = "0.1.128"
+name = "titora"
+version = "0.1.137"
 edition = "2024"
 publish = false
 
 [dependencies]
-docone-core = { path = "../core" }
+titora-core = { path = "../core" }
 gpui = { version = "=0.2.2", features = ["runtime_shaders"] }
 gpui-component = "=0.5.1"
 gpui-component-assets = "=0.5.1"

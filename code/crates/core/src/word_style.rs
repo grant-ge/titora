@@ -253,7 +253,7 @@ impl Styles {
                 Event::End(_) if stack.pop().as_deref() == Some(b"style") => {
                     out.finish(&mut current)
                 }
-                Event::DocType(_) => return Err(invalid("文档样式含 DTD")),
+                Event::DocType(_) => return Err(invalid(crate::i18n::tr("文档样式含 DTD"))),
                 Event::Eof => break,
                 _ => {}
             }
@@ -309,7 +309,7 @@ impl Styles {
             && let Some(style) = map.get(id)
         {
             if !visited.insert(id) {
-                return Err(invalid("文档样式存在循环引用"));
+                return Err(invalid(crate::i18n::tr("文档样式存在循环引用")));
             }
             chain.push(style);
             current = style.parent.as_deref();

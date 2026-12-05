@@ -1,7 +1,7 @@
 //! Keyboard acceptance in a real window, using an independent workbook and profile.
 use super::clipboard_check as clipboard;
 use super::*;
-use docone_core::Workbook;
+use titora_core::Workbook;
 
 const FILE: &str = "键盘报价.xlsx";
 const COPIED: &str = "7\t80.5\t563.5\r\n3\t60\t180";
@@ -966,7 +966,7 @@ impl GridCheck {
                 let job = book.csv_export(grid.sheet)?;
                 let path = self.directory.join("查价.csv");
                 view.update(c, |s, c| {
-                    s.start_csv_export(path, job, docone_core::CsvDelimiter::Comma, false, c)
+                    s.start_csv_export(path, job, titora_core::CsvDelimiter::Comma, false, c)
                 });
             }
             CancelCsv => {
@@ -1031,7 +1031,7 @@ impl GridCheck {
             }
             SaveCurrent => view.update(c, |s, c| s.save(false, c)),
             CreateFilter(address) => {
-                let area: docone_core::CellRange = address.parse()?;
+                let area: titora_core::CellRange = address.parse()?;
                 let (row, col) = area.top_left();
                 let i = ws.active.unwrap();
                 let sheet = grid.sheet;
@@ -1074,7 +1074,7 @@ impl GridCheck {
                     if panel.value.read(c).value().as_str() != ">=7 && <=9" {
                         return Err(io::Error::other("金额条件未回填"));
                     }
-                    s.apply_filter(i, docone_core::TextFilter::Reapply, w, c);
+                    s.apply_filter(i, titora_core::TextFilter::Reapply, w, c);
                     if s.tabs[i].grid.as_ref().unwrap().filter_panel.is_some() {
                         return Err(io::Error::other(&*s.status));
                     }
@@ -1111,7 +1111,7 @@ impl GridCheck {
                         panel.value.update(c, |f, c| f.set_value(*v, w, c));
                         s.submit_filter_value(index, w, c);
                     } else {
-                        s.apply_filter(index, docone_core::TextFilter::Clear, w, c);
+                        s.apply_filter(index, titora_core::TextFilter::Clear, w, c);
                     }
                     if s.tabs[index].grid.as_ref().unwrap().filter_panel.is_some() {
                         return Err(io::Error::other(&*s.status));
@@ -1169,7 +1169,7 @@ impl GridCheck {
                     if let Some(text) = value {
                         panel.value.update(c, |f, c| f.set_value(*text, w, c));
                     } else {
-                        s.apply_filter(index, docone_core::TextFilter::Clear, w, c);
+                        s.apply_filter(index, titora_core::TextFilter::Clear, w, c);
                     }
                 });
             }
@@ -1210,13 +1210,13 @@ impl GridCheck {
                 };
                 book.csv_export(0)?.write(
                     &self.directory.join(format!("{stem}.csv")),
-                    docone_core::CsvDelimiter::Comma,
+                    titora_core::CsvDelimiter::Comma,
                     false,
                 )?;
                 book.sheet_print_revision(0)
-                    .job(docone_core::SheetPrintOptions {
-                        area: docone_core::SheetPrintArea::UsedCells,
-                        scaling: docone_core::SheetScaling::FitWidth,
+                    .job(titora_core::SheetPrintOptions {
+                        area: titora_core::SheetPrintArea::UsedCells,
+                        scaling: titora_core::SheetScaling::FitWidth,
                         ..Default::default()
                     })(&self.directory.join(format!("{stem}.pdf")), None, &|| {
                     false

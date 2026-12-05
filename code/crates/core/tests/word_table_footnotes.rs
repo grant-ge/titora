@@ -1,7 +1,7 @@
 #![cfg(any(windows, target_os = "macos"))]
-use docone_core::WordDocument;
 use std::{fs, io, path::Path, process::Command};
 use tempfile::tempdir;
+use titora_core::WordDocument;
 
 fn pages(path: &Path) -> io::Result<Vec<String>> {
     let result = Command::new("pdftotext")

@@ -1,6 +1,6 @@
-use docone_core::{CellValue, Workbook};
 use std::{collections::BTreeMap, fs, io::Read, path::Path, process::Command};
 use tempfile::tempdir;
+use titora_core::{CellValue, Workbook};
 use zip::ZipArchive;
 const QUOTE: &[u8] = include_bytes!("fixtures/quote.xlsx");
 fn parts(path: &Path) -> BTreeMap<String, Vec<u8>> {
@@ -52,8 +52,8 @@ fn opening_for_editing_keeps_a_healthy_sheet_available_after_first_sheet_fails()
     );
     write_parts(&path, content);
     let before = fs::read(&path).unwrap();
-    let (docone_core::WorkspaceFile::Excel(mut book), _) =
-        docone_core::WorkspaceFile::open_for_editing(&path, &|| Ok(())).unwrap()
+    let (titora_core::WorkspaceFile::Excel(mut book), _) =
+        titora_core::WorkspaceFile::open_for_editing(&path, &|| Ok(())).unwrap()
     else {
         panic!("expected a workbook");
     };
@@ -200,7 +200,7 @@ fn unsupported_late_sheet_preserves_input_and_aborts_partial_output() {
 
 #[test]
 fn quote_workspace_recovers_prices_selection_and_preserves_external_copy() {
-    use docone_core::{DraftStore, GridBookmark, SavedTab, Session, Tree, WorkspaceFile};
+    use titora_core::{DraftStore, GridBookmark, SavedTab, Session, Tree, WorkspaceFile};
     let dir = tempdir().unwrap();
     let root = dir.path().canonicalize().unwrap();
     let path = root.join("报价.XLSX");
@@ -275,7 +275,7 @@ fn quote_workspace_recovers_prices_selection_and_preserves_external_copy() {
 
 #[test]
 fn corrupt_sheet_base_warns_and_falls_back_to_original_for_older_session() {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let dir = tempdir().unwrap();
     let root = dir.path().canonicalize().unwrap();
     let path = root.join("报价.xlsx");
@@ -300,7 +300,7 @@ fn corrupt_sheet_base_warns_and_falls_back_to_original_for_older_session() {
 
 #[test]
 fn csv_exports_clicked_revision_and_never_publishes_incomplete_output() {
-    use docone_core::CsvDelimiter;
+    use titora_core::CsvDelimiter;
     let dir = tempdir().unwrap();
     let path = dir.path().join("报价.xlsx");
     fs::write(&path, QUOTE).unwrap();
@@ -334,7 +334,7 @@ fn csv_exports_clicked_revision_and_never_publishes_incomplete_output() {
 #[test]
 #[ignore = "independent Python csv reader verifies multiline fields and sparse rows"]
 fn csv_dialects_roundtrip_quoted_unicode_and_empty_cells() {
-    use docone_core::CsvDelimiter;
+    use titora_core::CsvDelimiter;
     let dir = tempdir().unwrap();
     let path = dir.path().join("报价.xlsx");
     fs::write(&path, QUOTE).unwrap();
@@ -399,7 +399,7 @@ fn cancelling_csv_while_writing_cleans_up_the_temporary_output() {
     let path = target.path().join("取消.csv");
     let export = Workbook::open(&src).unwrap().csv_export(0).unwrap();
     let err = export
-        .write_cancellable(&path, docone_core::CsvDelimiter::Comma, true, || {
+        .write_cancellable(&path, titora_core::CsvDelimiter::Comma, true, || {
             fs::read_dir(target.path()).unwrap().next().is_some()
         })
         .unwrap_err();
@@ -421,7 +421,7 @@ fn csv_preserves_cached_boolean_and_empty_string_formulas() {
         .unwrap()
         .csv_export(0)
         .unwrap()
-        .write(&out, docone_core::CsvDelimiter::Comma, false)
+        .write(&out, titora_core::CsvDelimiter::Comma, false)
         .unwrap();
     assert!(fs::read_to_string(out).unwrap().ends_with("TRUE,,,\r\n"));
 }
@@ -600,7 +600,7 @@ fn manual_quote_pages_follow_sheet_order_and_round_to_displayed_cents() {
 
 #[test]
 fn new_workbook_sparse_input_survives_draft_restore_and_repeated_saves() {
-    use docone_core::{DraftStore, SavedTab, Session, Tree, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, Tree, WorkspaceFile};
     let tmp = tempdir().unwrap();
     let tree = Tree::open(tmp.path()).unwrap();
     let menu = tree.target(&tree.root).unwrap();
@@ -699,7 +699,7 @@ fn inserts_in_prefixed_sheet_and_preserves_row_styles_merges_and_formula_caches(
 #[test]
 #[ignore = "requires openpyxl, Python CSV, and Poppler on macOS"]
 fn read_blank_book_and_verify_unsaved_sparse_csv_pdf_and_final_xlsx() {
-    use docone_core::{CsvDelimiter, Tree};
+    use titora_core::{CsvDelimiter, Tree};
     let dir = tempdir().unwrap();
     let tree = Tree::open(dir.path()).unwrap();
     let path = tree
@@ -815,7 +815,7 @@ b.save(sys.argv[1])
     let csv = src.with_extension("csv");
     w.csv_export(0)
         .unwrap()
-        .write(&csv, docone_core::CsvDelimiter::Comma, true)
+        .write(&csv, titora_core::CsvDelimiter::Comma, true)
         .unwrap();
     let copy = tmp.path().join("到货复核.xlsx");
     w.save_as(&copy).unwrap();
@@ -850,7 +850,7 @@ assert rows[6][3]=='1023.25' and rows[3][1]=='200'
 
 #[test]
 fn global_new_creates_each_format_and_preserves_existing_documents() {
-    use docone_core::WorkspaceFile;
+    use titora_core::WorkspaceFile;
     let tmp = tempdir().unwrap();
     for suffix in ["md", "markdown", "DOCX", "XLSX"] {
         let path = tmp.path().join(format!("新建文档.{suffix}"));
@@ -903,7 +903,7 @@ fn sparse_entry_honors_enabled_protection_flags() {
 
 #[test]
 fn new_quote_retains_identifier_types_xml_whitespace_and_mixed_drafts() {
-    use docone_core::{DraftStore, SavedTab, Session, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, WorkspaceFile};
     let tmp = tempdir().unwrap();
     let path = tmp.path().join("新报价.xlsx");
     Workbook::create(&path).unwrap();
@@ -1022,7 +1022,7 @@ fn shared_text_is_copied_once_and_protected_phonetics_remain_intact() {
 #[test]
 #[ignore = "XlsxWriter, openpyxl, Python CSV and Poppler on macOS"]
 fn independently_reads_shared_and_inline_rich_item_edits_in_contract_quote() {
-    use docone_core::{CsvDelimiter, DraftStore, SavedTab, Session, WorkspaceFile};
+    use titora_core::{CsvDelimiter, DraftStore, SavedTab, Session, WorkspaceFile};
     let tmp = tempdir().unwrap();
     let root = tmp.path().canonicalize().unwrap();
     let run = |script: &str, path: &Path| {
@@ -1247,10 +1247,10 @@ fn rectangular_paste_is_atomic_and_clipboard_values_round_trip() {
     paste(&mut book, "B2", "\t90.25").unwrap();
     formula(&mut book, 0, "D2", "B2*$C$2", Some("0"));
     assert_eq!(book.cell(0, "B2").unwrap(), CellValue::Blank);
-    let store = docone_core::DraftStore::new(tmp.path().join("drafts")).unwrap();
+    let store = titora_core::DraftStore::new(tmp.path().join("drafts")).unwrap();
     let draft = store.checkpoint_workbook(None, &book).unwrap();
-    let session = docone_core::Session {
-        tabs: vec![docone_core::SavedTab {
+    let session = titora_core::Session {
+        tabs: vec![titora_core::SavedTab {
             path: book.path().into(),
             draft: Some(draft),
             text_position: None,
@@ -1260,7 +1260,7 @@ fn rectangular_paste_is_atomic_and_clipboard_values_round_trip() {
     };
     let mut restored = session.restore_tabs(Some(&store));
     assert!(restored.warnings.is_empty());
-    let docone_core::WorkspaceFile::Excel(ref mut recovered) = restored.tabs[0].document else {
+    let titora_core::WorkspaceFile::Excel(ref mut recovered) = restored.tabs[0].document else {
         panic!()
     };
     assert_eq!(recovered.cell(0, "B2").unwrap(), CellValue::Blank);
@@ -1356,13 +1356,13 @@ fn directed_quote_rounding_survives_repricing_undo_and_delivery() -> std::io::Re
     book.redo()?;
     book.csv_export(0)?.write(
         &dir.path().join("报价.csv"),
-        docone_core::CsvDelimiter::Comma,
+        titora_core::CsvDelimiter::Comma,
         false,
     )?;
     book.sheet_print_revision(0)
-        .job(docone_core::SheetPrintOptions {
-            area: docone_core::SheetPrintArea::UsedCells,
-            scaling: docone_core::SheetScaling::FitWidth,
+        .job(titora_core::SheetPrintOptions {
+            area: titora_core::SheetPrintArea::UsedCells,
+            scaling: titora_core::SheetScaling::FitWidth,
             ..Default::default()
         })(&dir.path().join("报价.pdf"), None, &|| false)?;
     let delivery = dir.path().join("交付.xlsx");
@@ -1424,7 +1424,7 @@ fn independent_readers_agree_after_pasting_quote_lines() {
     let csv = dir.join("交付.csv");
     book.csv_export(0)
         .unwrap()
-        .write(&csv, docone_core::CsvDelimiter::Comma, true)
+        .write(&csv, titora_core::CsvDelimiter::Comma, true)
         .unwrap();
     assert_eq!(book.export_sheet_pdf(0, &dir.join("交付.pdf")).unwrap(), 2);
     book.save_as(&dir.join("交付.xlsx")).unwrap();
@@ -1534,7 +1534,7 @@ fn clearing_shared_and_styled_cells_preserves_unselected_text_styles_and_totals(
 
 #[test]
 fn local_sheet_names_ranges_and_cycles_use_the_current_revision() {
-    use docone_core::CsvDelimiter;
+    use titora_core::CsvDelimiter;
     let tmp = tempdir().unwrap();
     let path = tmp.path().join("报价.xlsx");
     fs::write(&path, QUOTE).unwrap();
@@ -1644,7 +1644,7 @@ fn cross_sheet_pdf_prints_the_clicked_revision_after_source_is_removed() {
 
 #[test]
 fn dependency_reads_are_lazy_and_grouped_results_never_become_exported_totals() {
-    use docone_core::CsvDelimiter;
+    use titora_core::CsvDelimiter;
     let dir = tempdir().unwrap();
     let src = dir.path().join("报价.xlsx");
     fs::write(&src, QUOTE).unwrap();
@@ -1757,7 +1757,7 @@ fn styled_grid_preserves_precision_and_edits_from_the_pasted_display() {
 #[test]
 #[ignore = "openpyxl, Python csv and Poppler independently read the grid's displayed and stored values"]
 fn independent_readers_match_styled_grid_currency_percentage_and_formula() {
-    use docone_core::CsvDelimiter;
+    use titora_core::CsvDelimiter;
     let dir = tempdir().unwrap();
     let src = dir.path().join("折扣.xlsx");
     styled_quote(&src, 22);
@@ -1854,7 +1854,7 @@ fn unreadable_display_format_exposes_the_raw_value_and_typed_formula_caches_stay
 #[ignore = "verifies worksheet print options and margins with Poppler"]
 fn sheet_print_options_use_captured_formulas_and_clip_to_the_chosen_rectangle()
 -> std::io::Result<()> {
-    use docone_core::{SheetOrientation, SheetPrintArea, SheetPrintOptions, SheetScaling};
+    use titora_core::{SheetOrientation, SheetPrintArea, SheetPrintOptions, SheetScaling};
     let dir = tempdir()?;
     let path = dir.path().join("合同报价.xlsx");
     let fixture = include_bytes!("fixtures/print-quote.xlsx");
@@ -1948,10 +1948,10 @@ fn explicit_formulas_recalculate_restore_drafts_and_replace_stale_calculation_ch
     book.undo().unwrap();
     formula(&mut book, 0, "F7", "SUM(D2:D3)", Some("324.9"));
     book.redo().unwrap();
-    let store = docone_core::DraftStore::new(dir.path().join("draft")).unwrap();
+    let store = titora_core::DraftStore::new(dir.path().join("draft")).unwrap();
     let draft = store.checkpoint_workbook(None, &book).unwrap();
-    let mut restored = docone_core::Session {
-        tabs: vec![docone_core::SavedTab {
+    let mut restored = titora_core::Session {
+        tabs: vec![titora_core::SavedTab {
             path: book.path().to_owned(),
             draft: Some(draft),
             text_position: None,
@@ -1961,7 +1961,7 @@ fn explicit_formulas_recalculate_restore_drafts_and_replace_stale_calculation_ch
     }
     .restore_tabs(Some(&store));
     assert!(restored.warnings.is_empty(), "{:?}", restored.warnings);
-    let docone_core::WorkspaceFile::Excel(ref mut recovered) = restored.tabs[0].document else {
+    let titora_core::WorkspaceFile::Excel(ref mut recovered) = restored.tabs[0].document else {
         panic!()
     };
     let output = dir.path().join("交付.xlsx");
@@ -2003,7 +2003,7 @@ fn cycle_stays_pending_and_zero_divisor_propagates_until_repaired() {
         let export =
             book.csv_export(1)
                 .unwrap()
-                .write(&out, docone_core::CsvDelimiter::Comma, false);
+                .write(&out, titora_core::CsvDelimiter::Comma, false);
         if let Some(error) = expected {
             export.unwrap();
             assert!(fs::read_to_string(&out).unwrap().contains(error));
@@ -2019,7 +2019,7 @@ fn cycle_stays_pending_and_zero_divisor_propagates_until_repaired() {
 
 #[test]
 fn preserves_frozen_counts_scroll_origin_and_other_workbook_views() {
-    use docone_core::FrozenPane;
+    use titora_core::FrozenPane;
     let d = tempdir().unwrap();
     let src = d.path().join("客户报价.xlsx");
     fs::write(&src, include_bytes!("fixtures/frozen-quote.xlsx")).unwrap();
@@ -2070,7 +2070,7 @@ fn preserves_frozen_counts_scroll_origin_and_other_workbook_views() {
 
 #[test]
 fn change_frozen_views_without_altering_other_parts_and_recover_the_draft() {
-    use docone_core::{DraftStore, SavedTab, Session, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, WorkspaceFile};
     let d = tempdir().unwrap();
     let src = d.path().join("报价.xlsx");
     fs::write(&src, include_bytes!("fixtures/frozen-quote.xlsx")).unwrap();
@@ -2163,7 +2163,7 @@ fn new_and_prefixed_sheet_views_preserve_window_attributes_and_another_window() 
 
 #[test]
 fn frozen_view_and_cell_edits_coexist_and_unfreezing_a_converted_split_survives_recovery() {
-    use docone_core::{DraftStore, SavedTab, Session, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, WorkspaceFile};
     let d = tempdir().unwrap();
     let path = d.path().join("报价.xlsx");
     fs::write(&path, include_bytes!("fixtures/frozen-quote.xlsx")).unwrap();
@@ -2297,7 +2297,7 @@ fn default_hidden_sheet_resolves_sparse_visible_addresses_and_empty_axes() {
 
 #[test]
 fn text_filter_preserves_manual_rows_through_undo_recovery_and_reopen() {
-    use docone_core::{DraftStore, SavedTab, Session, TextFilter, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, TextFilter, WorkspaceFile};
     let d = tempdir().unwrap();
     let source = d.path().join("原报价.xlsx");
     let bytes = include_bytes!("fixtures/filtered-quote.xlsx");
@@ -2363,7 +2363,7 @@ fn text_filter_preserves_manual_rows_through_undo_recovery_and_reopen() {
 
 #[test]
 fn applies_blank_filters_to_sparse_prefixed_rows_and_refuses_advanced_criteria() {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let d = tempdir().unwrap();
     let p = d.path().join("模板.xlsx");
     Workbook::create(&p).unwrap();
@@ -2397,7 +2397,7 @@ fn applies_blank_filters_to_sparse_prefixed_rows_and_refuses_advanced_criteria()
 
 #[test]
 fn filtered_subtotals_recalculate_locally_across_sheets_and_drop_stale_caches() {
-    use docone_core::{CsvDelimiter, TextFilter};
+    use titora_core::{CsvDelimiter, TextFilter};
     let dir = tempdir().unwrap();
     let path = dir.path().join("分类汇总.xlsx");
     fs::write(&path, include_bytes!("fixtures/filtered-quote.xlsx")).unwrap();
@@ -2437,7 +2437,7 @@ fn filtered_subtotals_recalculate_locally_across_sheets_and_drop_stale_caches() 
 
 #[test]
 fn multi_value_choices_include_hidden_rows_and_can_release_an_uncertain_import_later() {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let d = tempdir().unwrap();
     let p = d.path().join("筛选.xlsx");
     fs::write(&p, include_bytes!("fixtures/filtered-quote.xlsx")).unwrap();
@@ -2475,7 +2475,7 @@ fn multi_value_choices_include_hidden_rows_and_can_release_an_uncertain_import_l
 
 #[test]
 fn stable_sort_moves_complete_visible_details_with_hidden_columns_as_one_edit() {
-    use docone_core::{DraftStore, SavedTab, Session, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, WorkspaceFile};
     let d = tempdir().unwrap();
     let p = d.path().join("排序.xlsx");
     fs::write(&p, include_bytes!("fixtures/filtered-quote.xlsx")).unwrap();
@@ -2578,7 +2578,7 @@ fn sort_rejects_attachments_and_out_of_bounds_formula_moves_atomically() {
 
 #[test]
 fn column_visibility_preserves_filtered_rows_frozen_panes_and_drafts() {
-    use docone_core::{DraftStore, SavedTab, Session, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, WorkspaceFile};
     let d = tempdir().unwrap();
     let path = d.path().join("报价.xlsx");
     fs::write(&path, include_bytes!("fixtures/filtered-quote.xlsx")).unwrap();
@@ -2727,7 +2727,7 @@ fn column_visibility_handles_missing_empty_and_prefixed_definitions() {
 
 #[test]
 fn manual_rows_and_filter_exclusions_survive_save_recovery_and_reapply() {
-    use docone_core::{DraftStore, SavedTab, Session, TextFilter, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, TextFilter, WorkspaceFile};
     let d = tempdir().unwrap();
     let p = d.path().join("source.xlsx");
     fs::write(&p, include_bytes!("fixtures/filtered-quote.xlsx")).unwrap();
@@ -2790,7 +2790,7 @@ fn manual_rows_and_filter_exclusions_survive_save_recovery_and_reapply() {
 
 #[test]
 fn explicitly_showing_an_ambiguous_imported_row_releases_only_its_manual_hide() {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let d = tempdir().unwrap();
     let p = d.path().join("source.xlsx");
     fs::write(&p, include_bytes!("fixtures/filtered-quote.xlsx")).unwrap();
@@ -2812,7 +2812,7 @@ fn explicitly_showing_an_ambiguous_imported_row_releases_only_its_manual_hide() 
 
 #[test]
 fn manual_row_ranges_insert_sparse_rows_preserve_heights_and_ignore_filter_boundaries() {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let d = tempdir().unwrap();
     let p = d.path().join("source.xlsx");
     fs::write(&p, include_bytes!("fixtures/filtered-quote.xlsx")).unwrap();
@@ -2876,7 +2876,7 @@ fn manual_row_ranges_insert_sparse_rows_preserve_heights_and_ignore_filter_bound
 
 #[test]
 fn restores_pre_visibility_filter_drafts_and_shows_previously_sparse_default_hidden_rows() {
-    use docone_core::{DraftStore, SavedTab, Session, TextFilter, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, TextFilter, WorkspaceFile};
     let d = tempdir().unwrap();
     let p = d.path().join("legacy.xlsx");
     fs::write(&p, include_bytes!("fixtures/filtered-quote.xlsx")).unwrap();
@@ -2950,7 +2950,7 @@ fn restores_pre_visibility_filter_drafts_and_shows_previously_sparse_default_hid
 
 #[test]
 fn sort_formula_quotes_tracks_physical_offsets_caches_overrides_and_recovery() {
-    use docone_core::{DraftStore, SavedTab, Session, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, WorkspaceFile};
     let d = tempdir().unwrap();
     let path = d.path().join("原报价.xlsx");
     fs::write(&path, include_bytes!("fixtures/formula-sort-quote.xlsx")).unwrap();
@@ -3081,7 +3081,7 @@ fn sort_preserves_blank_and_literal_text_when_formula_column_has_exceptions() {
 
 #[test]
 fn insert_row_moves_formula_records_and_round_trips_drafts_history_and_external_conflicts() {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let dir = tempdir().unwrap();
     let path = dir.path().join("报价.xlsx");
     let original = include_bytes!("fixtures/formula-sort-quote.xlsx");
@@ -3276,7 +3276,7 @@ fn delete_rows_shrinks_ranges_propagates_ref_errors_and_allows_formula_repair() 
     let csv = dir.path().join("summary.csv");
     book.csv_export(2)
         .unwrap()
-        .write(&csv, docone_core::CsvDelimiter::Comma, false)
+        .write(&csv, titora_core::CsvDelimiter::Comma, false)
         .unwrap();
     assert!(fs::read_to_string(csv).unwrap().starts_with("#REF!,#REF!"));
     let saved = dir.path().join("saved.xlsx");
@@ -3311,7 +3311,7 @@ fn delete_rows_shrinks_ranges_propagates_ref_errors_and_allows_formula_repair() 
 
 #[test]
 fn delete_rows_removes_hidden_ownership_merges_and_contracts_print_areas_in_drafts() {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let dir = tempdir().unwrap();
     let path = dir.path().join("filtered.xlsx");
     fs::write(&path, include_bytes!("fixtures/filtered-quote.xlsx")).unwrap();
@@ -3391,7 +3391,7 @@ fn delete_rows_across_frozen_band_updates_all_views_and_drops_empty_named_print_
 
 #[test]
 fn insert_column_tracks_cross_sheet_references_edits_and_recovery() {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let dir = tempdir().unwrap();
     let path = dir.path().join("报价.xlsx");
     let source = include_bytes!("fixtures/formula-sort-quote.xlsx");
@@ -3449,7 +3449,7 @@ fn insert_column_tracks_cross_sheet_references_edits_and_recovery() {
 
 #[test]
 fn insert_column_preserves_filter_offsets_frozen_views_hidden_rows_and_print_titles() {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let dir = tempdir().unwrap();
     let path = dir.path().join("filter.xlsx");
     fs::write(&path, include_bytes!("fixtures/filtered-quote.xlsx")).unwrap();
@@ -3546,7 +3546,7 @@ fn insert_column_splits_styled_runs_and_refuses_xfd_data_loss_atomically() {
 #[ignore = "independent XLSX, CSV and PDF readers for an edited quote"]
 fn insert_column_exports_current_values_and_keeps_the_saved_print_boundary() -> std::io::Result<()>
 {
-    use docone_core::{CsvDelimiter, SheetPrintOptions, SheetScaling};
+    use titora_core::{CsvDelimiter, SheetPrintOptions, SheetScaling};
     let dir = tempdir()?;
     let src = dir.path().join("报价.xlsx");
     fs::write(&src, include_bytes!("fixtures/filtered-quote.xlsx"))?;
@@ -3604,7 +3604,7 @@ assert openpyxl.load_workbook('报价.xlsx').active['C2'].value=='East'
 
 #[test]
 fn delete_columns_contracts_cross_sheet_ranges_and_recovers_the_source() -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let dir = tempdir()?;
     let path = dir.path().join("报价.xlsx");
     let original = include_bytes!("fixtures/formula-sort-quote.xlsx");
@@ -3650,7 +3650,7 @@ fn delete_columns_contracts_cross_sheet_ranges_and_recovers_the_source() -> std:
 #[test]
 fn delete_columns_releases_owned_rows_keeps_manual_hides_and_adjusts_frozen_views()
 -> std::io::Result<()> {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let dir = tempdir()?;
     let path = dir.path().join("报价.xlsx");
     fs::write(&path, include_bytes!("fixtures/filtered-quote.xlsx"))?;
@@ -3683,7 +3683,7 @@ fn delete_columns_releases_owned_rows_keeps_manual_hides_and_adjusts_frozen_view
 #[test]
 #[ignore = "requires openpyxl and Poppler for independent deliverable checks"]
 fn delete_columns_reopens_all_saved_stages_and_exports_uncommitted_values() -> std::io::Result<()> {
-    use docone_core::{CsvDelimiter, SheetPrintOptions};
+    use titora_core::{CsvDelimiter, SheetPrintOptions};
     let dir = tempdir()?;
     let path = dir.path().join("原件.xlsx");
     let bytes = include_bytes!("fixtures/filtered-quote.xlsx");
@@ -3901,7 +3901,7 @@ fn conditional_quote_strings_errors_and_uncomputed_amounts_stay_distinct() -> st
 #[test]
 #[ignore = "independent openpyxl, CSV, and Poppler checks on the current quote revision"]
 fn conditional_quote_file_deliverables_match_the_editor_revision() -> std::io::Result<()> {
-    use docone_core::{CsvDelimiter, SheetPrintOptions};
+    use titora_core::{CsvDelimiter, SheetPrintOptions};
     let dir = tempdir()?;
     let src = dir.path().join("原始报价.xlsx");
     let bytes = include_bytes!("fixtures/filtered-quote.xlsx");
@@ -4194,10 +4194,10 @@ fn multi_criteria_quote_draft_preserves_booleans_and_forwards_matched_reference_
     let single = r#"AVERAGEIF(C2:C6,"East",D2)"#;
     b.set_formula(0, "P2", single)?;
     formula(&mut b, 0, "P2", single, Some("31"));
-    let store = docone_core::DraftStore::new(dir.path().join("草稿"))?;
+    let store = titora_core::DraftStore::new(dir.path().join("草稿"))?;
     let draft = store.checkpoint_workbook(None, &b)?;
-    let session = docone_core::Session {
-        tabs: vec![docone_core::SavedTab {
+    let session = titora_core::Session {
+        tabs: vec![titora_core::SavedTab {
             path: b.path().to_owned(),
             draft: Some(draft),
             text_position: None,
@@ -4209,7 +4209,7 @@ fn multi_criteria_quote_draft_preserves_booleans_and_forwards_matched_reference_
     assert!(restored.warnings.is_empty(), "{:?}", restored.warnings);
     assert_eq!(restored.tabs.len(), 1);
     assert!(restored.tabs[0].draft.is_some());
-    let docone_core::WorkspaceFile::Excel(book) = &mut restored.tabs[0].document else {
+    let titora_core::WorkspaceFile::Excel(book) = &mut restored.tabs[0].document else {
         panic!("expected a workbook draft")
     };
     formula(book, 0, "M2", sum, Some("91"));
@@ -4228,7 +4228,7 @@ fn multi_criteria_quote_draft_preserves_booleans_and_forwards_matched_reference_
 
 #[test]
 fn stacked_column_filters_preserve_other_fields_drafts_and_manual_rows() -> std::io::Result<()> {
-    use docone_core::{DraftStore, SavedTab, Session, TextFilter, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, TextFilter, WorkspaceFile};
     let dir = tempdir()?;
     let src = dir.path().join("项目报价.xlsx");
     fs::write(&src, include_bytes!("fixtures/filtered-quote.xlsx"))?;
@@ -4317,7 +4317,7 @@ fn stacked_column_filters_preserve_other_fields_drafts_and_manual_rows() -> std:
 #[test]
 fn imported_stacked_filters_keep_ambiguous_hides_and_reject_advanced_siblings_atomically()
 -> std::io::Result<()> {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let dir = tempdir()?;
     let src = dir.path().join("导入.xlsx");
     fs::write(&src, include_bytes!("fixtures/filtered-quote.xlsx"))?;
@@ -4356,7 +4356,7 @@ fn imported_stacked_filters_keep_ambiguous_hides_and_reject_advanced_siblings_at
 #[test]
 fn sparse_stacked_blank_filters_include_unsaved_cells_and_manual_row_ownership()
 -> std::io::Result<()> {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let dir = tempdir()?;
     let path = dir.path().join("稀疏.xlsx");
     Workbook::create(&path)?;
@@ -4387,7 +4387,7 @@ fn sparse_stacked_blank_filters_include_unsaved_cells_and_manual_row_ownership()
 #[test]
 fn column_filter_button_settings_survive_a_clear_and_can_be_reused_after_opening()
 -> std::io::Result<()> {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let dir = tempdir()?;
     let path = dir.path().join("筛选按钮.xlsx");
     fs::write(&path, include_bytes!("fixtures/project-filter-quote.xlsx"))?;
@@ -4415,7 +4415,7 @@ fn column_filter_button_settings_survive_a_clear_and_can_be_reused_after_opening
 
 #[test]
 fn numeric_quote_filters_use_current_formulas_and_round_trip_boundaries() -> std::io::Result<()> {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let dir = tempdir()?;
     let src = dir.path().join("报价.xlsx");
     fs::write(&src, include_bytes!("fixtures/project-filter-quote.xlsx"))?;
@@ -4439,10 +4439,10 @@ fn numeric_quote_filters_use_current_formulas_and_round_trip_boundaries() -> std
         book.set_text_filter(0, 4, TextFilter::Number(condition.into()), false)?;
         assert_eq!(rows(&mut book)?, expected, "{condition}");
     }
-    let store = docone_core::DraftStore::new(dir.path().join("drafts"))?;
+    let store = titora_core::DraftStore::new(dir.path().join("drafts"))?;
     let draft = store.checkpoint_workbook(None, &book)?;
-    let session = docone_core::Session {
-        tabs: vec![docone_core::SavedTab {
+    let session = titora_core::Session {
+        tabs: vec![titora_core::SavedTab {
             path: book.path().into(),
             draft: Some(draft),
             grid: None,
@@ -4456,7 +4456,7 @@ fn numeric_quote_filters_use_current_formulas_and_round_trip_boundaries() -> std
             && recovered.tabs.len() == 1
             && recovered.tabs[0].draft.is_some()
     );
-    let docone_core::WorkspaceFile::Excel(book) = &mut recovered.tabs[0].document else {
+    let titora_core::WorkspaceFile::Excel(book) = &mut recovered.tabs[0].document else {
         panic!("missing workbook draft")
     };
     assert_eq!(
@@ -4505,7 +4505,7 @@ fn numeric_quote_filters_use_current_formulas_and_round_trip_boundaries() -> std
 
 #[test]
 fn number_filters_keep_text_numbers_and_unknown_formula_results_distinct() -> std::io::Result<()> {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let dir = tempdir()?;
     let path = dir.path().join("混合.xlsx");
     Workbook::create(&path)?;
@@ -4606,7 +4606,7 @@ fn creating_a_filter_area_keeps_untouched_parts_and_cached_foreign_formulas() ->
 #[test]
 fn new_filter_area_recovers_manual_bands_and_offsets_before_and_after_save() -> std::io::Result<()>
 {
-    use docone_core::{DraftStore, SavedTab, Session, TextFilter, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, TextFilter, WorkspaceFile};
     let dir = tempdir()?;
     let src = dir.path().join("手动显隐.xlsx");
     Workbook::create(&src)?;
@@ -4802,7 +4802,7 @@ fn clean_returned_quote_fills_missing_values_for_read_copy_and_direct_export() -
     let csv = dir.path().join("报价.csv");
     Workbook::open(&path)?
         .csv_export(0)?
-        .write(&csv, docone_core::CsvDelimiter::Comma, false)?;
+        .write(&csv, titora_core::CsvDelimiter::Comma, false)?;
     let text = fs::read_to_string(csv)?;
     for (row, amount) in [(1, "31"), (3, "31"), (5, "107")] {
         assert_eq!(
@@ -4872,7 +4872,7 @@ fn missing_caches_use_saved_operand_types_and_keep_unsupported_cells_local() -> 
     let dest = dir.path().join("未知结果.csv");
     assert!(
         book.csv_export(0)?
-            .write(&dest, docone_core::CsvDelimiter::Comma, false)
+            .write(&dest, titora_core::CsvDelimiter::Comma, false)
             .unwrap_err()
             .to_string()
             .contains("K10")
@@ -5016,7 +5016,7 @@ fn uncached_external_ifna_honors_saved_error_types_and_unavailable_recalculation
 #[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn printing_a_selection_only_recalculates_formulas_it_depends_on() -> std::io::Result<()> {
-    use docone_core::{SheetPrintArea, SheetPrintOptions};
+    use titora_core::{SheetPrintArea, SheetPrintOptions};
     let dir = tempdir()?;
     let path = dir.path().join("独立明细.xlsx");
     fs::write(&path, QUOTE)?;
@@ -5051,7 +5051,7 @@ fn printing_a_selection_only_recalculates_formulas_it_depends_on() -> std::io::R
 #[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn clipped_addresses_follow_visible_rows_selection_and_repeated_titles() -> std::io::Result<()> {
-    use docone_core::{SheetPrintArea, SheetPrintOptions};
+    use titora_core::{SheetPrintArea, SheetPrintOptions};
     let tmp = tempdir()?;
     let src = tmp.path().join("报价.xlsx");
     fs::write(&src, include_bytes!("fixtures/quote-wrap.xlsx"))?;
@@ -5112,7 +5112,7 @@ fn selected_sheet_pages_count_across_areas_and_preserve_full_scope() -> std::io:
     let (n, scope) = revision.write(Default::default(), &output, Some(2..=2), &|| false)?;
     assert_eq!(n, 1);
     assert_eq!(scope.clipped_ranges, ["A2", "A56:A59"]);
-    let page = docone_core::PdfDocument::open(&output)?;
+    let page = titora_core::PdfDocument::open(&output)?;
     assert_eq!(page.page_count(), 1);
     let text = tmp.path().join("part.txt");
     page.export_text(1..=1, &text)?;
@@ -5123,7 +5123,7 @@ fn selected_sheet_pages_count_across_areas_and_preserve_full_scope() -> std::io:
 
 #[test]
 fn table_filters_preserve_exclusions_across_manual_rows_drafts_and_save() -> std::io::Result<()> {
-    use docone_core::{DraftStore, SavedTab, Session, WorkspaceFile};
+    use titora_core::{DraftStore, SavedTab, Session, WorkspaceFile};
     let tmp = tempdir()?;
     let src = tmp.path().join("quote.xlsx");
     fs::write(&src, include_bytes!("fixtures/table-filter-quote.xlsx"))?;
@@ -5284,7 +5284,7 @@ fn showing_rows_in_a_table_with_default_hidden_blank_rows() -> std::io::Result<(
 
 #[test]
 fn structured_region_switch_clear_undo_and_reopen_preserve_manual_rows() -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, TextFilter, WorkspaceFile};
+    use titora_core::{DraftStore, Session, TextFilter, WorkspaceFile};
     let tmp = tempdir()?;
     let src = tmp.path().join("original.xlsx");
     let bytes = include_bytes!("fixtures/table-filter-quote.xlsx");
@@ -5349,7 +5349,7 @@ fn structured_region_switch_clear_undo_and_reopen_preserve_manual_rows() -> std:
 #[test]
 fn editing_one_table_filter_keeps_parallel_stock_filter_and_manual_hidden_rows()
 -> std::io::Result<()> {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let tmp = tempdir()?;
     let path = tmp.path().join("stock.xlsx");
     fs::write(&path, include_bytes!("fixtures/two-filtered-tables.xlsx"))?;
@@ -5379,7 +5379,7 @@ fn editing_one_table_filter_keeps_parallel_stock_filter_and_manual_hidden_rows()
 #[test]
 fn explicitly_showing_an_excluded_table_row_releases_only_manual_ownership() -> std::io::Result<()>
 {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let tmp = tempdir()?;
     let path = tmp.path().join("manual.xlsx");
     fs::write(&path, include_bytes!("fixtures/table-filter-quote.xlsx"))?;
@@ -5404,7 +5404,7 @@ fn explicitly_showing_an_excluded_table_row_releases_only_manual_ownership() -> 
 
 #[test]
 fn advanced_neighbor_filter_aborts_shared_rows_but_not_separate_tables() -> std::io::Result<()> {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let tmp = tempdir()?;
     for (name, from, to) in [("parallel", 1, 6), ("below", 11, 16)] {
         let path = tmp.path().join(format!("{name}.xlsx"));
@@ -5449,7 +5449,7 @@ fn advanced_neighbor_filter_aborts_shared_rows_but_not_separate_tables() -> std:
 
 #[test]
 fn table_sort_moves_only_visible_records_reopens_and_recovers() -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, TextFilter, WorkspaceFile};
+    use titora_core::{DraftStore, Session, TextFilter, WorkspaceFile};
     let tmp = tempdir()?;
     let src = tmp.path().join("west.xlsx");
     let original = include_bytes!("fixtures/west-table-quote.xlsx");
@@ -5506,7 +5506,7 @@ fn table_sort_moves_only_visible_records_reopens_and_recovers() -> std::io::Resu
 
 #[test]
 fn table_sort_preserves_adjacent_table_while_relocating_formulas() -> std::io::Result<()> {
-    use docone_core::TextFilter;
+    use titora_core::TextFilter;
     let tmp = tempdir()?;
     let path = tmp.path().join("stock.xlsx");
     fs::write(&path, include_bytes!("fixtures/two-filtered-tables.xlsx"))?;
@@ -5576,7 +5576,7 @@ fn table_sort_replaces_nested_state_and_excludes_totals() -> std::io::Result<()>
 
 #[test]
 fn sorted_formats_travel_with_formulas_equal_values_and_sparse_blanks() -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let tmp = tempdir()?;
     let source = tmp.path().join("marked.xlsx");
     fs::write(
@@ -5664,7 +5664,7 @@ fn sorted_formats_travel_with_formulas_equal_values_and_sparse_blanks() -> std::
 
 #[test]
 fn restores_plain_sort_entries_written_before_cell_format_transfers() -> std::io::Result<()> {
-    use docone_core::{DraftStore, Session, WorkspaceFile};
+    use titora_core::{DraftStore, Session, WorkspaceFile};
     let tmp = tempdir()?;
     let source = tmp.path().join("legacy-sort.xlsx");
     fs::write(&source, include_bytes!("fixtures/filtered-quote.xlsx"))?;

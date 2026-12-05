@@ -1,5 +1,5 @@
 use super::*;
-use docone_core::{FormatEdit, MarkdownLink};
+use titora_core::{FormatEdit, MarkdownLink};
 
 pub(super) enum LinkEvent {
     Cancel,
@@ -26,7 +26,7 @@ impl LinkForm {
         let label = c.new(|c| InputState::new(w, c).default_value(link.label.clone()));
         let address = c.new(|c| {
             InputState::new(w, c)
-                .placeholder("网址、相对路径或 #标题")
+                .placeholder_label(|| crate::tr("网址、相对路径或 #标题"))
                 .default_value(link.target.clone().unwrap_or_default())
         });
         if link.label.is_empty() {
@@ -115,9 +115,9 @@ impl Render for LinkForm {
         let size = crate::settings::control_size(c);
         let mut buttons = div().flex().justify_end().gap_2();
         for (id, label, focus) in [
-            ("remove", "移除链接", &self.remove),
-            ("cancel", "取消", &self.cancel),
-            ("apply", "应用", &self.apply),
+            ("remove", crate::tr("移除链接"), &self.remove),
+            ("cancel", crate::tr("取消"), &self.cancel),
+            ("apply", crate::tr("应用"), &self.apply),
         ] {
             if id == "remove" && self.link.target.is_none() {
                 continue;
@@ -183,7 +183,7 @@ impl Render for LinkForm {
                     .flex_col()
                     .gap_2()
                     .text_size(px(size))
-                    .key_context("DocOneLink")
+                    .key_context("TitoraLink")
                     .on_action(
                         c.listener(|s, _: &crate::NextLinkField, w, c| s.focus_next(false, w, c)),
                     )
@@ -213,18 +213,18 @@ impl Render for LinkForm {
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_size(px(size + 2.))
                             .child(if self.link.target.is_some() {
-                                "编辑链接"
+                                crate::tr("编辑链接")
                             } else {
-                                "插入链接"
+                                crate::tr("插入链接")
                             }),
                     )
-                    .child("显示文字")
+                    .child(crate::tr("显示文字"))
                     .child(
                         Input::new(&self.label)
                             .text_size(px(size))
                             .disabled(self.pending),
                     )
-                    .child("链接地址")
+                    .child(crate::tr("链接地址"))
                     .child(
                         Input::new(&self.address)
                             .text_size(px(size))
@@ -252,8 +252,10 @@ impl Workspace {
             c.open_url(target);
             return;
         };
-        let markdown = docone_core::is_markdown(&path);
+        let markdown = titora_core::is_markdown(&path);
         if !markdown
+            && !titora_core::is_plain_text(&path)
+            && !titora_core::is_text_preview(&path)
             && !path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
                 ["docx", "xlsx", "pdf"]
                     .iter()
@@ -278,9 +280,14 @@ impl Workspace {
         let text = editor.read(c).text().clone();
         let fragment = fragment.to_owned();
         let work = c.background_executor().spawn(async move {
-            docone_core::MarkdownOutline::parse(&text.to_string())?
+            titora_core::MarkdownOutline::parse(&text.to_string())?
                 .fragment_row(&fragment)
-                .ok_or_else(|| io::Error::other(format!("找不到标题：{fragment}")))
+                .ok_or_else(|| {
+                    io::Error::other(ui_format!(
+                        "找不到标题：{fragment}",
+                        "Heading not found: {fragment}"
+                    ))
+                })
         });
         c.spawn_in(w, async move |view, c| {
             let row = work.await;
@@ -362,10 +369,10 @@ impl Workspace {
                                             c,
                                         )
                                     });
-                                    s.status = "已更新链接".into();
+                                    s.status = crate::tr("已更新链接").into();
                                 }
                             } else {
-                                s.status = "文档已更改，请重新打开链接编辑".into();
+                                s.status = crate::tr("文档已更改，请重新打开链接编辑").into();
                                 s.focus_document(w, c);
                             }
                             c.notify();

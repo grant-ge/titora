@@ -111,10 +111,14 @@ impl MarkdownCell {
 
     pub fn edit(&self, source: &str, input: &str) -> io::Result<FormatEdit> {
         if input.contains(['\r', '\n', '\0']) {
-            return Err(io::Error::other("单元格内容须为一行 Markdown"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "单元格内容须为一行 Markdown",
+            )));
         }
         if source.get(self.range.clone()) != Some(&self.value) {
-            return Err(io::Error::other("单元格已变化，请重新打开"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "单元格已变化，请重新打开",
+            )));
         }
         let mut escaped = String::new();
         let mut odd = false;
@@ -159,7 +163,9 @@ impl MarkdownCell {
                 });
             }
         }
-        Err(io::Error::other("这段内容会改变表格结构，请调整单元格文字"))
+        Err(io::Error::other(crate::i18n::tr(
+            "这段内容会改变表格结构，请调整单元格文字",
+        )))
     }
 }
 

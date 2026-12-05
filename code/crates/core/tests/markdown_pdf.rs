@@ -1,5 +1,4 @@
 #![cfg(any(windows, target_os = "macos"))]
-use docone_core::{Document, PdfDocument, WordExportOptions, WordPaper, WordSpacing};
 use std::{
     cell::Cell,
     fs, io,
@@ -7,6 +6,7 @@ use std::{
     process::Command,
 };
 use tempfile::tempdir;
+use titora_core::{Document, PdfDocument, WordExportOptions, WordPaper, WordSpacing};
 const SOURCE: &str = include_str!("fixtures/markdown-quote.md");
 const PNG: &[u8] = include_bytes!("fixtures/registration.png");
 fn open(dir: &Path) -> Document {

@@ -59,7 +59,7 @@ impl StartupCheck {
                     }
                     tab.editor
                         .update(c, |input, c| input.set_value(EDITED, w, c));
-                    let (doc, text) = docone_core::Document::open(&cold)?;
+                    let (doc, text) = titora_core::Document::open(&cold)?;
                     doc.export_docx(
                         &text,
                         &self.directory.join("补充 条款.docx"),
@@ -179,7 +179,7 @@ impl StartupCheck {
             .active
             .and_then(|i| workspace.tabs.get(i))
             .is_none_or(|tab| tab.dirty)
-            || docone_core::Document::open(&self.document)?.1 != EDITED
+            || titora_core::Document::open(&self.document)?.1 != EDITED
         {
             return Err(io::Error::other(format!(
                 "保存回读失败 · {}",
@@ -204,7 +204,7 @@ impl StartupCheck {
         w: &mut Window,
         c: &mut Context<Workspace>,
     ) -> io::Result<()> {
-        use docone_core::{Document, PdfDocument, WordDocument, Workbook};
+        use titora_core::{Document, PdfDocument, WordDocument, Workbook};
         let (doc, text) = Document::open(&self.document)?;
         let markdown = self.directory.join("排印 Markdown.pdf");
         doc.export_markdown_pdf(&text, &markdown, Default::default(), || false)?;
@@ -342,7 +342,7 @@ impl StartupCheck {
                         Ok(false)
                     }
                     PdfStep::Saved if reader.page == 2 && tab.page == 2 => {
-                        let reopened = docone_core::PdfDocument::open(&path)?;
+                        let reopened = titora_core::PdfDocument::open(&path)?;
                         let marks = reopened.annotations(1)?;
                         if !marks
                             .iter()
@@ -365,7 +365,7 @@ impl StartupCheck {
                         )?;
                         let delivery = self.directory.join("报价合订本.pdf");
                         reopened.export_pages(1..=1, &[appendix], &delivery)?;
-                        let book = docone_core::PdfDocument::open(&delivery)?;
+                        let book = titora_core::PdfDocument::open(&delivery)?;
                         if book.page_count() != 4
                             || book.outline()?.iter().map(|b| b.page).collect::<Vec<_>>()
                                 != [Some(1), Some(2), Some(3), Some(4)]
@@ -388,7 +388,7 @@ impl StartupCheck {
 
     fn finish(&self, result: io::Result<()>, cx: &mut App) {
         let report = match result {
-            Ok(()) => format!("DocOne {} OK\n", env!("CARGO_PKG_VERSION")),
+            Ok(()) => format!("Titora {} OK\n", env!("CARGO_PKG_VERSION")),
             Err(err) => format!("FAIL · {err}\n"),
         };
         if let Err(err) = fs::write(self.directory.join("result.txt"), report) {

@@ -49,7 +49,9 @@ impl WordExportOptions {
         };
         let margin = (u32::from(self.margin_mm) * 14400 + 127) / 254;
         if margin * 2 + 1440 > w {
-            return Err(io::Error::other("所选页边距未留下足够的正文宽度"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "所选页边距未留下足够的正文宽度",
+            )));
         }
         Ok((w, h, margin))
     }
@@ -58,7 +60,9 @@ pub(crate) fn validate_text(text: &str) -> io::Result<()> {
     if text.chars().any(|ch| {
         matches!(ch, '\u{fffe}' | '\u{ffff}') || (ch < ' ' && !matches!(ch, '\t' | '\r' | '\n'))
     }) {
-        return Err(io::Error::other("正文含无法写入 Word 的控制字符"));
+        return Err(io::Error::other(crate::i18n::tr(
+            "正文含无法写入 Word 的控制字符",
+        )));
     }
     Ok(())
 }
@@ -92,6 +96,7 @@ impl Document {
         options: WordExportOptions,
         cancelled: impl Fn() -> bool,
     ) -> io::Result<()> {
+        self.require_markdown()?;
         Self::write_docx_at(self.path(), text, path, logical_path, options, cancelled)
     }
     pub(crate) fn create_word(path: &Path) -> io::Result<()> {
@@ -109,7 +114,7 @@ impl Document {
             if cancelled() {
                 Err(io::Error::new(
                     io::ErrorKind::Interrupted,
-                    "Word 导出已取消",
+                    crate::i18n::tr("Word 导出已取消"),
                 ))
             } else {
                 Ok(())
@@ -120,17 +125,17 @@ impl Document {
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("docx"))
         {
-            return Err(io::Error::other("请使用 .docx 扩展名"));
+            return Err(io::Error::other(crate::i18n::tr("请使用 .docx 扩展名")));
         }
         validate_text(text)?;
         let (width, height, margin) = options.dimensions()?;
         let path = std::path::absolute(path)?;
         let parent = path
             .parent()
-            .ok_or_else(|| io::Error::other("缺少输出目录"))?;
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少输出目录")))?;
         let target_url = crate::markdown_references::output_file_url(logical_path)?;
-        let source_url =
-            Url::from_file_path(source).map_err(|_| io::Error::other("Markdown 路径无效"))?;
+        let source_url = Url::from_file_path(source)
+            .map_err(|_| io::Error::other(crate::i18n::tr("Markdown 路径无效")))?;
         let root = parser::Tree::parse(text)?;
         let mut output = NamedTempFile::new_in(parent)?;
         {
@@ -166,8 +171,9 @@ impl Document {
             }
             for anchor in &job.wanted {
                 if !job.bookmarks.contains_key(anchor) {
-                    return Err(io::Error::other(format!(
-                        "找不到 Markdown 标题链接：#{anchor}"
+                    return Err(io::Error::other(crate::ui_format!(
+                        "找不到 Markdown 标题链接：#{anchor}",
+                        "Markdown heading link not found: #{anchor}"
                     )));
                 }
             }

@@ -1,52 +1,52 @@
-DocOne input component modifications
+Titora input component modifications
 
 This directory contains gpui-component 0.5.1 from GPUI Component.
 Upstream source: https://github.com/longbridge/gpui-component/tree/0f0ab35233212f8f3277028995caf0c41e13ee6c/crates/ui
 Registry archive SHA-256: d021d46b4088d3d93a57ccdf443da85695a77272108caca2f6fe5369f584966a
 The upstream Apache License, Version 2.0 and attribution accompany this distribution.
 
-DocOne modified src/history.rs, src/input/change.rs, src/input/state.rs and
+Titora modified src/history.rs, src/input/change.rs, src/input/state.rs and
 src/input/element.rs to distinguish provisional IME input from committed text,
 position UTF-16 selections inside marked text, and undo or redo a confirmed
 composition as one replacement with its selection. The native editor can read
 committed text independently of the text displayed during composition.
 
-DocOne also updated src/input/state.rs and src/input/change.rs to support
+Titora also updated src/input/state.rs and src/input/change.rs to support
 selection-preserving source edits with isolated undo and redo. In
 src/text/format/markdown.rs, nested emphasis preserves child styles and links.
 
-DocOne updated Cargo.toml, src/text/style.rs, src/text/node.rs and the Markdown
+Titora updated Cargo.toml, src/text/style.rs, src/text/node.rs and the Markdown
 renderer to resolve inline and reference hyperlinks relative to the document,
 including linked images, while preserving emphasis inside reference labels.
-DocOne also updated src/text/mod.rs and src/text/inline.rs so the host can
+Titora also updated src/text/mod.rs and src/text/inline.rs so the host can
 handle navigation from a rendered link inside the local workspace.
 
-DocOne adds source range selection when returning from a document search.
+Titora adds source range selection when returning from a document search.
 
-DocOne aligns single-line paragraph input, selections and IME positions in
+Titora aligns single-line paragraph input, selections and IME positions in
 src/input/element.rs with the document paragraph alignment.
 
-DocOne adds justified paragraph display in src/text/justified.rs and shares its
+Titora adds justified paragraph display in src/text/justified.rs and shares its
 glyph positions with wrapped paragraph input, selection and hit testing.
 
-DocOne restores the anchor and caret of a saved selection without changing input focus.
+Titora restores the anchor and caret of a saved selection without changing input focus.
 
-DocOne modified src/input/state.rs to deliver an image-only paste as an
+Titora modified src/input/state.rs to deliver an image-only paste as an
 input event. The Markdown editor can store it as a local attachment.
 On Windows, it also signals an unrecognized clipboard format so the
 Markdown editor can read native packed DIB bitmaps.
 
-DocOne adds opt-in source-revision-aware activation for GFM task checkboxes
+Titora adds opt-in source-revision-aware activation for GFM task checkboxes
 and renders reference images directly from the original Markdown.
 
-DocOne adds opt-in activation of rendered GFM table cells at their original source positions.
+Titora adds opt-in activation of rendered GFM table cells at their original source positions.
 
-DocOne maps virtualized Markdown blocks to byte positions for navigation between the source editor and preview.
+Titora maps virtualized Markdown blocks to byte positions for navigation between the source editor and preview.
 
-DocOne adds inline Markdown shaping, wrapping and source-coordinate input hit testing for the writing editor, including themed link labels with editable source destinations.
+Titora adds inline Markdown shaping, wrapping and source-coordinate input hit testing for the writing editor, including themed link labels with editable source destinations.
 
-DocOne updated src/input/text_wrapper.rs to keep source byte lengths and wrap
+Titora updated src/input/text_wrapper.rs to keep source byte lengths and wrap
 boundaries in the line index and share the editor rope across all rows.
 
-DocOne adds inline object sizing and painting to paragraph inputs. The input
+Titora adds inline object sizing and painting to paragraph inputs. The input
 preserves object positions through wrapping, IME composition and hit testing.

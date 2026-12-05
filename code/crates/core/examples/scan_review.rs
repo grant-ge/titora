@@ -1,9 +1,6 @@
 //! Exercise the native PDF engine with the display locked or in a build worker.
 #[cfg(any(windows, target_os = "macos"))]
 mod native {
-    use docone_core::{
-        DraftStore, PagePoint, PdfDocument, PdfRaster, SavedTab, Session, WorkspaceFile,
-    };
     use serde_json::{Value, json};
     use std::{
         fs, io,
@@ -15,6 +12,9 @@ mod native {
         },
         thread,
         time::{Duration, Instant},
+    };
+    use titora_core::{
+        DraftStore, PagePoint, PdfDocument, PdfRaster, SavedTab, Session, WorkspaceFile,
     };
 
     const NOTE: &str = "扫描末页已核对";

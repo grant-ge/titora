@@ -28,7 +28,7 @@ static bool hasSignature(CGPDFArrayRef fields) {
     return false;
 }
 
-bool docone_annotations_allowed(void *reader) {
+bool titora_annotations_allowed(void *reader) {
     @autoreleasepool {
         PDFDocument *doc = (__bridge PDFDocument *)reader;
         if (doc.isEncrypted || !doc.allowsCommenting || !doc.documentRef)
@@ -57,7 +57,7 @@ static CGPoint pagePoint(PDFPage *page, double x, double y) {
                                        CGAffineTransformInvert(t));
 }
 
-bool docone_range_at_points(void *reader, size_t pageIndex, double x1, double y1, double x2, double y2,
+bool titora_range_at_points(void *reader, size_t pageIndex, double x1, double y1, double x2, double y2,
                             size_t *start, size_t *length) {
     @autoreleasepool {
         PDFPage *page = [(__bridge PDFDocument *)reader pageAtIndex:pageIndex];
@@ -85,7 +85,7 @@ static bool locked(PDFAnnotation *a) {
     unsigned flags = [[a valueForAnnotationKey:PDFAnnotationKeyFlags] unsignedIntValue];
     return (flags & (64 | 128 | 512)) != 0;
 }
-CFDataRef docone_annotations_list(void *reader, size_t pageIndex) {
+CFDataRef titora_annotations_list(void *reader, size_t pageIndex) {
     @autoreleasepool {
         PDFPage *page = [(__bridge PDFDocument *)reader pageAtIndex:pageIndex];
         NSMutableArray *items = [NSMutableArray array];
@@ -99,7 +99,7 @@ CFDataRef docone_annotations_list(void *reader, size_t pageIndex) {
         return CFBridgingRetain([NSJSONSerialization dataWithJSONObject:items options:0 error:NULL]);
     }
 }
-bool docone_annotation_highlight(void *reader, size_t pageIndex, size_t start, size_t length,
+bool titora_annotation_highlight(void *reader, size_t pageIndex, size_t start, size_t length,
                                  const uint8_t *bytes, size_t size) {
     @autoreleasepool {
         PDFPage *page = [(__bridge PDFDocument *)reader pageAtIndex:pageIndex];
@@ -140,7 +140,7 @@ bool docone_annotation_highlight(void *reader, size_t pageIndex, size_t start, s
         return true;
     }
 }
-bool docone_annotation_note(void *reader, size_t pageIndex, double x, double y, const uint8_t *bytes,
+bool titora_annotation_note(void *reader, size_t pageIndex, double x, double y, const uint8_t *bytes,
                             size_t size) {
     @autoreleasepool {
         PDFPage *page = [(__bridge PDFDocument *)reader pageAtIndex:pageIndex];
@@ -162,7 +162,7 @@ bool docone_annotation_note(void *reader, size_t pageIndex, double x, double y, 
         return true;
     }
 }
-bool docone_annotation_update(void *reader, size_t pageIndex, size_t index, bool remove,
+bool titora_annotation_update(void *reader, size_t pageIndex, size_t index, bool remove,
                               const uint8_t *bytes, size_t size) {
     @autoreleasepool {
         PDFPage *page = [(__bridge PDFDocument *)reader pageAtIndex:pageIndex];
@@ -179,36 +179,36 @@ bool docone_annotation_update(void *reader, size_t pageIndex, size_t index, bool
         return true;
     }
 }
-bool docone_annotations_write(void *reader, const char *path) {
+bool titora_annotations_write(void *reader, const char *path) {
     @autoreleasepool {
         NSURL *url = [NSURL fileURLWithFileSystemRepresentation:path isDirectory:NO relativeToURL:nil];
         return [(__bridge PDFDocument *)reader writeToURL:url];
     }
 }
 
-bool docone_assembly_allowed(void *reader) {
+bool titora_assembly_allowed(void *reader) {
     return [(__bridge PDFDocument *)reader allowsDocumentAssembly];
 }
 
-int docone_page_rotation(void *reader, size_t index) {
+int titora_page_rotation(void *reader, size_t index) {
     @autoreleasepool {
         PDFPage *page = [(__bridge PDFDocument *)reader pageAtIndex:index];
         return (int)((page.rotation % 360 + 360) % 360);
     }
 }
 
-bool docone_rotate_page(void *reader, size_t index, bool clockwise) {
+bool titora_rotate_page(void *reader, size_t index, bool clockwise) {
     @autoreleasepool {
         PDFPage *page = [(__bridge PDFDocument *)reader pageAtIndex:index];
         if (!page)
             return false;
-        page.rotation = (docone_page_rotation(reader, index) + (clockwise ? 90 : 270)) % 360;
+        page.rotation = (titora_page_rotation(reader, index) + (clockwise ? 90 : 270)) % 360;
         return true;
     }
 }
 
 // Keep page objects in their owning document so local destinations follow the moved pages.
-bool docone_order_pages(void *reader, const size_t *order, size_t count) {
+bool titora_order_pages(void *reader, const size_t *order, size_t count) {
     @autoreleasepool {
         PDFDocument *doc = (__bridge PDFDocument *)reader;
         if (count != doc.pageCount)

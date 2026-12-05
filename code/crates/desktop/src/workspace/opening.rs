@@ -1,8 +1,8 @@
 #[cfg(any(windows, target_os = "macos"))]
 pub(super) mod check;
 use super::*;
-use docone_core::folder_search::Location;
 use std::collections::BTreeMap;
+use titora_core::folder_search::Location;
 
 pub(super) struct PendingOpen {
     temporary: bool,
@@ -90,7 +90,7 @@ impl Workspace {
             if self.opening.foreground.as_deref() == Some(path) {
                 self.opening.foreground = None;
             }
-            self.status = format!("已取消打开 {}", name(path));
+            self.status = ui_format!("已取消打开 {}", "Canceled opening {}", name(path));
             cx.notify();
         }
     }
@@ -129,7 +129,10 @@ impl Workspace {
             let _permit = workers.acquire().await;
             WorkspaceFile::open_for_editing(&source, &|| {
                 if stopped.load(Ordering::Acquire) {
-                    Err(io::Error::new(io::ErrorKind::Interrupted, "已取消打开"))
+                    Err(io::Error::new(
+                        io::ErrorKind::Interrupted,
+                        crate::tr("已取消打开"),
+                    ))
                 } else {
                     Ok(())
                 }

@@ -26,7 +26,7 @@ impl SearchScratch {
         }
         let created = Arc::new(
             tempfile::Builder::new()
-                .prefix("docone-search-")
+                .prefix("titora-search-")
                 .tempdir()?,
         );
         *dir = Some(created.clone());

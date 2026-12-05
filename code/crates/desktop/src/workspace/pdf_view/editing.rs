@@ -1,7 +1,7 @@
 use super::*;
 #[path = "pages.rs"]
 mod pages;
-use docone_core::{PagePoint, PdfAnnotation};
+use titora_core::{PagePoint, PdfAnnotation};
 
 #[derive(Clone, Copy, PartialEq)]
 enum MarkTool {
@@ -27,7 +27,8 @@ impl Editing {
             show_annotations: false,
             marks: None,
             loading_marks: None,
-            note: cx.new(|c| InputState::new(window, c).placeholder("批注内容")),
+            note: cx
+                .new(|c| InputState::new(window, c).placeholder_label(|| crate::tr("批注内容"))),
             tool: None,
             drag_start: None,
             surface: Default::default(),
@@ -47,8 +48,8 @@ impl PdfViewer {
         self.editing.drag_start = None;
         self.editing.editing_mark = None;
         self.message = match tool {
-            MarkTool::Highlight => "在页面文字上按住并拖动",
-            MarkTool::Note => "输入备注内容，再点击页面上的位置",
+            MarkTool::Highlight => crate::tr("在页面文字上按住并拖动"),
+            MarkTool::Note => crate::tr("输入备注内容，再点击页面上的位置"),
         }
         .into();
         c.notify();
@@ -75,7 +76,7 @@ impl PdfViewer {
     }
     pub(in crate::workspace) fn mark_hit(
         &mut self,
-        hit: docone_core::PdfHit,
+        hit: titora_core::PdfHit,
         text: &str,
         c: &mut Context<Self>,
     ) {
@@ -110,7 +111,9 @@ impl PdfViewer {
                 })
                 .detach();
             }
-            return div().child("正在读取本页批注…").into_any_element();
+            return div()
+                .child(crate::tr("正在读取本页批注…"))
+                .into_any_element();
         }
         let marks = match &self.editing.marks.as_ref().unwrap().1 {
             Ok(marks) => marks,
@@ -126,16 +129,21 @@ impl PdfViewer {
                 .gap_1()
                 .child(div().w(px(200.)).child(Input::new(&self.editing.note)));
             if let Some(index) = self.editing.editing_mark {
-                tools = tools.child(self.action("update-mark", "应用修改", c, move |v, c| {
-                    let text = v.editing.note.read(c).value();
-                    let result = v.document.set_annotation_text(v.page, index, text.as_ref());
-                    v.finish_edit(result, c);
-                }));
+                tools = tools.child(self.action(
+                    "update-mark",
+                    crate::tr("应用修改"),
+                    c,
+                    move |v, c| {
+                        let text = v.editing.note.read(c).value();
+                        let result = v.document.set_annotation_text(v.page, index, text.as_ref());
+                        v.finish_edit(result, c);
+                    },
+                ));
             } else {
                 if self.highlight().is_some() {
                     tools = tools.child(self.action(
                         "mark-match",
-                        "高亮当前匹配",
+                        crate::tr("高亮当前匹配"),
                         c,
                         move |v, c| {
                             let text = v.editing.note.read(c).value();
@@ -147,15 +155,15 @@ impl PdfViewer {
                     ));
                 }
                 for (id, label, tool) in [
-                    ("highlight-text", "拖选高亮", MarkTool::Highlight),
-                    ("place-note", "放置备注", MarkTool::Note),
+                    ("highlight-text", crate::tr("拖选高亮"), MarkTool::Highlight),
+                    ("place-note", crate::tr("放置备注"), MarkTool::Note),
                 ] {
                     tools = tools
                         .child(self.action(id, label, c, move |v, c| v.select_mark_tool(tool, c)));
                 }
             }
             if self.editing.tool.is_some() || self.editing.editing_mark.is_some() {
-                tools = tools.child(self.action("cancel-mark", "取消", c, |v, c| {
+                tools = tools.child(self.action("cancel-mark", crate::tr("取消"), c, |v, c| {
                     v.editing.tool = None;
                     v.editing.editing_mark = None;
                     v.message.clear();
@@ -163,13 +171,18 @@ impl PdfViewer {
                 }));
             }
             if self.document.has_changes() {
-                tools = tools.child(self.action("undo-mark", "撤销上次修改", c, Self::undo));
+                tools =
+                    tools.child(self.action("undo-mark", crate::tr("撤销上次修改"), c, Self::undo));
             }
             panel = panel.child(tools);
         }
         let mut list = div().id("pdf-marks").max_h(px(110.)).overflow_y_scroll();
         for (i, mark) in marks.iter().enumerate() {
-            let label = if mark.highlight { "高亮" } else { "备注" };
+            let label = if mark.highlight {
+                crate::tr("高亮")
+            } else {
+                crate::tr("备注")
+            };
             let mut row = div()
                 .flex()
                 .items_center()
@@ -182,7 +195,7 @@ impl PdfViewer {
                         div()
                             .id(("edit-mark", i))
                             .cursor_pointer()
-                            .child("编辑")
+                            .child(crate::tr("编辑"))
                             .on_click(c.listener(move |v, _, w, c| {
                                 v.editing.note =
                                     c.new(|cx| InputState::new(w, cx).default_value(text.clone()));
@@ -196,7 +209,7 @@ impl PdfViewer {
                         div()
                             .id(("remove-mark", i))
                             .cursor_pointer()
-                            .child("删除")
+                            .child(crate::tr("删除"))
                             .on_click(c.listener(move |v, _, _, c| {
                                 let result = v.document.remove_annotation(v.page, i);
                                 v.finish_edit(result, c);
@@ -271,10 +284,10 @@ impl PdfViewer {
 impl PdfViewer {
     pub(super) fn editing_panel(&mut self, mut nav: Div, c: &mut Context<Self>) -> Div {
         if !self.document.allows_annotations() && !self.document.allows_page_management() {
-            nav = nav.child("只读");
+            nav = nav.child(crate::tr("只读"));
         }
         nav = self.page_button(nav, c);
-        nav = nav.child(self.action("annotations", "批注", c, |v, c| {
+        nav = nav.child(self.action("annotations", crate::tr("批注"), c, |v, c| {
             v.editing.show_annotations = !v.editing.show_annotations;
             if v.editing.show_annotations {
                 v.show_pages = false;
@@ -285,7 +298,19 @@ impl PdfViewer {
             v.message.clear();
             c.notify();
         }));
-        let nav = self.export_button(nav, c);
+        nav = nav.child(self.action(
+            "pdf-find",
+            if self.show_search {
+                crate::tr("收起查找")
+            } else {
+                crate::tr("查找…")
+            },
+            c,
+            |v, c| {
+                v.show_search = !v.show_search;
+                c.notify();
+            },
+        ));
         let mut panel = div()
             .size_full()
             .flex()
@@ -293,7 +318,7 @@ impl PdfViewer {
             .gap_1()
             .p_2()
             .child(nav)
-            .child(self.search_bar(c));
+            .when(self.show_search, |p| p.child(self.search_bar(c)));
         if self.show_pages {
             panel = panel.child(self.page_controls(c));
             panel = panel.child(self.assembly_controls(c));

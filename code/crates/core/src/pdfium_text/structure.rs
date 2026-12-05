@@ -58,7 +58,7 @@ fn check(cancelled: &impl Fn() -> bool) -> io::Result<()> {
     if cancelled() {
         Err(io::Error::new(
             io::ErrorKind::Interrupted,
-            "PDF 页面导出已取消",
+            crate::i18n::tr("PDF 页面导出已取消"),
         ))
     } else {
         Ok(())
@@ -182,7 +182,7 @@ fn read_element(
             if !ids.insert(id as u32) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
-                    "页面结构重复引用同一个文字标记",
+                    crate::i18n::tr("页面结构重复引用同一个文字标记"),
                 ));
             }
             kids.push(Kid::Mark(id as u32));

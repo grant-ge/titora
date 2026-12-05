@@ -57,7 +57,9 @@ pub(crate) fn patches(
                     std::collections::btree_map::Entry::Occupied(entry)
                         if entry.get() != &bytes =>
                     {
-                        return Err(io::Error::other("同一嵌入字体的字符映射冲突"));
+                        return Err(io::Error::other(crate::i18n::tr(
+                            "同一嵌入字体的字符映射冲突",
+                        )));
                     }
                     _ => {}
                 }
@@ -71,7 +73,9 @@ fn font_block(name: &[u8]) -> Option<u32> {
     if prefix[6] != b'+' || !prefix[..6].iter().all(u8::is_ascii_uppercase) {
         return None;
     }
-    let suffix = name.strip_prefix(b"DocOneText")?;
+    let suffix = name
+        .strip_prefix(b"TitoraText")
+        .or_else(|| name.strip_prefix(b"DocOneText"))?;
     if suffix.len() != 4 {
         return None;
     }
@@ -263,7 +267,10 @@ pub(crate) fn prepare_source(
     }
     let check = || {
         if cancelled() {
-            Err(io::Error::new(io::ErrorKind::Interrupted, "PDF 导出已取消"))
+            Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                crate::i18n::tr("PDF 导出已取消"),
+            ))
         } else {
             Ok(())
         }
@@ -320,7 +327,10 @@ fn index_copy(pdf: &mut Objects<'_>, cancelled: &impl Fn() -> bool) -> io::Resul
     let mut by_page = BTreeMap::<u32, BTreeMap<u32, u32>>::new();
     while let Some((item, parent, page)) = pending.pop() {
         if cancelled() {
-            return Err(io::Error::new(io::ErrorKind::Interrupted, "PDF 导出已取消"));
+            return Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                crate::i18n::tr("PDF 导出已取消"),
+            ));
         }
         match item {
             Value::Ref(id) => {

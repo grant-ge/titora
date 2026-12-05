@@ -1,6 +1,6 @@
 use super::*;
-use docone_core::MarkdownOutline;
 use gpui_component::input::Position;
+use titora_core::MarkdownOutline;
 
 pub(super) struct State {
     revision: u64,
@@ -116,7 +116,7 @@ impl Workspace {
             .and_then(|i| self.tabs.get_mut(i))
             .filter(|tab| matches!(tab.doc, WorkspaceFile::Markdown(_)))
         else {
-            self.status = "打开 Markdown 文档可查看标题大纲".into();
+            self.status = crate::tr("打开 Markdown 文档可查看标题大纲").into();
             c.notify();
             return;
         };
@@ -124,7 +124,7 @@ impl Workspace {
             .editor
             .update(c, |input, c| input.marked_text_range(w, c).is_some())
         {
-            self.status = "请完成当前输入法组词后再查看大纲".into();
+            self.status = crate::tr("请完成当前输入法组词后再查看大纲").into();
         } else {
             if let Some(state) = &mut tab.outline {
                 state.choice = None;
@@ -225,7 +225,7 @@ impl Workspace {
             self.narrow_tree = false;
             self.narrow_preview = false;
         } else {
-            self.status = "请完成当前输入法组词后再定位章节".into();
+            self.status = crate::tr("请完成当前输入法组词后再定位章节").into();
         }
         c.notify();
     }
@@ -245,17 +245,20 @@ impl Workspace {
         let (revision, headings) = match &state.result {
             None => {
                 return body
-                    .child(notice("正在更新大纲…".into()))
+                    .child(notice(crate::tr("正在更新大纲…").into()))
                     .into_any_element();
             }
             Some(Err(err)) => {
                 return body
-                    .child(notice(format!("无法读取大纲：{err}")))
+                    .child(notice(ui_format!(
+                        "无法读取大纲：{err}",
+                        "Could not read outline: {err}"
+                    )))
                     .into_any_element();
             }
             Some(Ok((_, o))) if o.headings.is_empty() => {
                 return body
-                    .child(notice("文档中还没有标题".into()))
+                    .child(notice(crate::tr("文档中还没有标题").into()))
                     .into_any_element();
             }
             Some(Ok((revision, data))) => (*revision, data.clone()),
@@ -290,7 +293,7 @@ impl Workspace {
                                 .hover(move |row| row.bg(hover))
                                 .child(div().flex_1().min_w_0().truncate().child(
                                     if h.title.is_empty() {
-                                        "无标题".into()
+                                        crate::tr("无标题").into()
                                     } else {
                                         h.title.clone()
                                     },
@@ -331,7 +334,7 @@ impl Workspace {
             .border_b_1()
             .border_color(cx.theme().border)
             .child(
-                self.button("nav-files", "文件", cx, |s, w, c| {
+                self.button("nav-files", crate::tr("文件"), cx, |s, w, c| {
                     s.focus.focus(w);
                     s.show_outline = false;
                     s.save_session(c);
@@ -341,14 +344,19 @@ impl Workspace {
             );
         if doc.is_some() {
             nav = nav.child(
-                self.button("nav-outline", "大纲", cx, |s, w, c| s.open_outline(w, c))
-                    .when(use_outline, |b| b.bg(cx.theme().accent)),
+                self.button("nav-outline", crate::tr("大纲"), cx, |s, w, c| {
+                    s.open_outline(w, c)
+                })
+                .when(use_outline, |b| b.bg(cx.theme().accent)),
             );
         }
         if self.tree.is_some() {
-            nav = nav.child(self.button("folder-search", "查找正文", cx, |s, w, c| {
-                s.find_in_folder(w, c)
-            }));
+            nav = nav.child(self.button(
+                "folder-search",
+                crate::tr("查找正文"),
+                cx,
+                |s, w, c| s.find_in_folder(w, c),
+            ));
         }
         let body = match doc {
             Some(i) if use_outline => self.outline_body(i, cx),

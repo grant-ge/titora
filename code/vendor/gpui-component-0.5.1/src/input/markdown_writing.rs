@@ -1,7 +1,7 @@
 //! Shape the displayed Markdown while keeping every input-handler index in source bytes.
 use super::{InputState, RopeExt};
 use crate::ActiveTheme;
-use docone_markdown_layout::{Face, InlineLayout};
+use titora_markdown_layout::{Face, InlineLayout};
 use gpui::{
     App, AsyncApp, Context, FontStyle, FontWeight, LineLayout, Pixels, ShapedLine,
     StrikethroughStyle, Task, TextRun, Window, px,

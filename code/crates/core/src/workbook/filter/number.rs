@@ -48,7 +48,7 @@ impl Comparison {
             .parse::<f64>()
             .ok()
             .filter(|v| v.is_finite())
-            .ok_or_else(|| invalid("请输入有限数值，例如 >=7 或 >=7 && <10"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr("请输入有限数值，例如 >=7 或 >=7 && <10")))?;
         Ok(Self { op, threshold })
     }
     pub(in crate::workbook) fn read(e: &BytesStart<'_>) -> io::Result<Self> {
@@ -136,7 +136,7 @@ impl FromStr for Numeric {
             .collect::<io::Result<Vec<_>>>()?;
         let result = Self { and, comparisons };
         if !result.valid() {
-            return Err(invalid("一列最多可组合两个数值条件"));
+            return Err(invalid(crate::i18n::tr("一列最多可组合两个数值条件")));
         }
         Ok(result)
     }

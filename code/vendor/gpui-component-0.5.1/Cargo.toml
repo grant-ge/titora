@@ -110,7 +110,7 @@ version = "0.13.0"
 version = "0.97.0"
 features = ["proposed"]
 
-[dependencies.docone-markdown-layout]
+[dependencies.titora-markdown-layout]
 path = "../../crates/markdown-layout"
 
 [dependencies.markdown]

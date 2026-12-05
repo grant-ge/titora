@@ -13,7 +13,7 @@ def link_inputs(messages, core_id, *, expected_prefix=None):
     events = [json.loads(line) for line in messages.splitlines()]
     matches = [e for e in events if e["reason"] == "build-script-executed" and e["package_id"] == core_id]
     if len(matches) != 1:
-        raise ValueError("找不到唯一的 DocOne 核心链接记录")
+        raise ValueError("找不到唯一的 Titora 核心链接记录")
     event = matches[0]
     names = {name.split("=")[-1] for name in event["linked_libs"]}
     if not set(LIBRARIES) <= names:

@@ -1,5 +1,5 @@
 use super::*;
-use docone_core::PdfBookmark;
+use titora_core::PdfBookmark;
 
 #[derive(Default)]
 pub(super) struct Outline {
@@ -46,10 +46,12 @@ impl PdfViewer {
     }
     pub(super) fn outline_panel(&self, c: &Context<Self>) -> AnyElement {
         let Some(entries) = self.outline.entries.clone() else {
-            return div().child("正在读取目录…").into_any_element();
+            return div().child(crate::tr("正在读取目录…")).into_any_element();
         };
         if entries.is_empty() {
-            return div().child("此 PDF 没有内置目录").into_any_element();
+            return div()
+                .child(crate::tr("此 PDF 没有内置目录"))
+                .into_any_element();
         }
         let view = c.weak_entity();
         let height = px(26. * entries.len().min(6) as f32);

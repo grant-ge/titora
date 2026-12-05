@@ -92,7 +92,7 @@ pub(crate) fn read_inline(
                                 .map(|n| f64::from(n) / 12700.))
                         };
                         if size.is_some() {
-                            issue = Some("图片尺寸重复");
+                            issue = Some(crate::i18n::tr("图片尺寸重复"));
                         }
                         size = emus(b"cx")?.zip(emus(b"cy")?);
                         "extent"
@@ -106,7 +106,7 @@ pub(crate) fn read_inline(
                     }
                     (WordDrawing, b"effectExtent", ["inline"]) => {
                         if has_transform(&e, &[b"l", b"r", b"t", b"b"])? {
-                            issue = Some("暂不支持图片效果边距");
+                            issue = Some(crate::i18n::tr("暂不支持图片效果边距"));
                         }
                         "effect-extent"
                     }
@@ -134,7 +134,9 @@ pub(crate) fn read_inline(
                                                 e.as_ref().get(i..i.saturating_add(raw.len()))
                                                     == Some(raw)
                                             })
-                                            .ok_or_else(|| invalid("无法定位图片关系属性"))?;
+                                            .ok_or_else(|| {
+                                                invalid(crate::i18n::tr("无法定位图片关系属性"))
+                                            })?;
                                         let pos = start + 1 + at;
                                         id = Some((
                                             a.unescape_value().map_err(invalid)?.into_owned(),
@@ -142,7 +144,7 @@ pub(crate) fn read_inline(
                                         ))
                                     }
                                     b"link" | b"embed" => {
-                                        issue = Some("暂不支持链接或多重图像来源")
+                                        issue = Some(crate::i18n::tr("暂不支持链接或多重图像来源"))
                                     }
                                     _ => {}
                                 }
@@ -152,14 +154,14 @@ pub(crate) fn read_inline(
                     }
                     (Main, b"srcRect", [.., "fill"]) => {
                         if has_transform(&e, &[b"l", b"r", b"t", b"b"])? {
-                            issue = Some("暂不支持裁剪图片");
+                            issue = Some(crate::i18n::tr("暂不支持裁剪图片"));
                         }
                         "crop"
                     }
                     (Main, b"stretch", [.., "fill"]) => "stretch",
                     (Main, b"fillRect", [.., "stretch"]) => {
                         if has_transform(&e, &[b"l", b"r", b"t", b"b"])? {
-                            issue = Some("暂不支持图片填充偏移");
+                            issue = Some(crate::i18n::tr("暂不支持图片填充偏移"));
                         }
                         "rectangle"
                     }
@@ -168,7 +170,7 @@ pub(crate) fn read_inline(
                     (Main, b"ln", [.., "shape"]) => {
                         visible_outline = attr(&e, b"w")?.as_deref() != Some("0");
                         if empty && visible_outline {
-                            issue = Some("暂不支持图片描边");
+                            issue = Some(crate::i18n::tr("暂不支持图片描边"));
                         }
                         "outline"
                     }
@@ -178,20 +180,20 @@ pub(crate) fn read_inline(
                     }
                     (Main, b"xfrm", [.., "shape"]) => {
                         if has_transform(&e, &[b"rot", b"flipH", b"flipV"])? {
-                            issue = Some("暂不支持旋转或翻转的图片");
+                            issue = Some(crate::i18n::tr("暂不支持旋转或翻转的图片"));
                         }
                         "xfrm"
                     }
                     (Main, b"prstGeom", [.., "shape"]) => {
                         if attr(&e, b"prst")?.as_deref() != Some("rect") {
-                            issue = Some("暂不支持异形图片");
+                            issue = Some(crate::i18n::tr("暂不支持异形图片"));
                         }
                         "geometry"
                     }
                     (Main, b"extLst", [.., "blip"]) => "extensions",
                     (Main, b"ext", [.., "extensions"]) => "extension",
                     (_, b"svgBlip", _) | (_, _, []) | (_, _, [.., "blip" | "fill" | "shape"]) => {
-                        issue = Some("暂不支持此图片的定位、特效或形状");
+                        issue = Some(crate::i18n::tr("暂不支持此图片的定位、特效或形状"));
                         "other"
                     }
                     _ => "other",
@@ -203,11 +205,13 @@ pub(crate) fn read_inline(
             Event::End(_) => match stack.pop() {
                 None => break,
                 Some("outline") if visible_outline => {
-                    issue = Some("暂不支持图片描边");
+                    issue = Some(crate::i18n::tr("暂不支持图片描边"));
                 }
                 _ => {}
             },
-            Event::Eof | Event::DocType(_) => return Err(invalid("图片 XML 不完整")),
+            Event::Eof | Event::DocType(_) => {
+                return Err(invalid(crate::i18n::tr("图片 XML 不完整")));
+            }
             _ => {}
         }
     }
@@ -221,6 +225,6 @@ pub(crate) fn read_inline(
                 label,
             })
         }
-        _ => Err("图片缺少行内尺寸或嵌入关系"),
+        _ => Err(crate::i18n::tr("图片缺少行内尺寸或嵌入关系")),
     })
 }

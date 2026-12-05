@@ -30,7 +30,7 @@ fn mapping_font(block: u32) -> Vec<u8> {
                 table[32..36].copy_from_slice(&(base + 255).to_be_bytes());
             }
             b"name" => {
-                let marker: Vec<_> = "DocOneText0000"
+                let marker: Vec<_> = "TitoraText0000"
                     .encode_utf16()
                     .flat_map(u16::to_be_bytes)
                     .collect();
@@ -67,14 +67,14 @@ fn mapping_font(block: u32) -> Vec<u8> {
 }
 
 unsafe extern "C" {
-    fn docone_copy_graphics_font(data: *const u8, len: usize) -> *mut c_void;
+    fn titora_copy_graphics_font(data: *const u8, len: usize) -> *mut c_void;
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn docone_mapping_font(block: u32) -> *mut c_void {
+extern "C" fn titora_mapping_font(block: u32) -> *mut c_void {
     if block > 0x10ff {
         return std::ptr::null_mut();
     }
     let bytes = mapping_font(block);
-    unsafe { docone_copy_graphics_font(bytes.as_ptr(), bytes.len()) }
+    unsafe { titora_copy_graphics_font(bytes.as_ptr(), bytes.len()) }
 }

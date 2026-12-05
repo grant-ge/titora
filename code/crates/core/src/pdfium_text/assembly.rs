@@ -21,7 +21,10 @@ struct Assembly {
 }
 fn check(cancelled: &impl Fn() -> bool) -> io::Result<()> {
     if cancelled() {
-        Err(io::Error::new(io::ErrorKind::Interrupted, "PDF 导出已取消"))
+        Err(io::Error::new(
+            io::ErrorKind::Interrupted,
+            crate::i18n::tr("PDF 导出已取消"),
+        ))
     } else {
         Ok(())
     }
@@ -39,12 +42,12 @@ impl TextDocument {
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
         {
-            return Err(io::Error::other("请使用 .pdf 扩展名"));
+            return Err(io::Error::other(crate::i18n::tr("请使用 .pdf 扩展名")));
         }
         let out = std::path::absolute(path)?;
         let mut staged = NamedTempFile::new_in(
             out.parent()
-                .ok_or_else(|| io::Error::other("缺少输出目录"))?,
+                .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少输出目录")))?,
         )?;
         let mut assembly = Assembly::new()?;
         assembly.append(self, range, &cancelled)?;
@@ -64,7 +67,9 @@ impl TextDocument {
         staged.as_file().sync_all()?;
         let saved = TextDocument::open(staged.path())?;
         if saved.count != assembly.pages.len() || saved.bookmarks()? != assembly.bookmarks {
-            return Err(io::Error::other("输出 PDF 的页数或书签目标发生变化"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "输出 PDF 的页数或书签目标发生变化",
+            )));
         }
         for (i, expected) in assembly.pages.iter().enumerate() {
             check(&cancelled)?;
@@ -72,14 +77,16 @@ impl TextDocument {
                 && saved.read_page(i + 1, |page| structure::read(page, &cancelled))?
                     != expected.structure
             {
-                return Err(io::Error::other(format!(
+                return Err(io::Error::other(crate::ui_format!(
                     "第 {} 页的结构文字未能完整保存",
+                    "Structure text on page {} was not fully preserved",
                     i + 1
                 )));
             }
             if saved.page_info(i + 1)? != expected.info || saved.marks(i + 1)? != expected.marks {
-                return Err(io::Error::other(format!(
+                return Err(io::Error::other(crate::ui_format!(
                     "第 {} 页的尺寸、批注或链接未能完整保存",
+                    "Dimensions, annotations or links on page {} were not fully preserved",
                     i + 1
                 )));
             }
@@ -94,7 +101,7 @@ impl Assembly {
     fn new() -> io::Result<Self> {
         let _lock = engine();
         let raw = NonNull::new(unsafe { FPDF_CreateNewDocument() })
-            .ok_or_else(|| io::Error::other("无法创建 PDF"))?;
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("无法创建 PDF")))?;
         Ok(Self {
             output: TextDocument {
                 raw,
@@ -114,25 +121,27 @@ impl Assembly {
     ) -> io::Result<()> {
         check(cancelled)?;
         if range.is_empty() || *range.start() == 0 || *range.end() > source.count {
-            return Err(io::Error::other("无效的导出页码范围"));
+            return Err(io::Error::other(crate::i18n::tr("无效的导出页码范围")));
         }
         if !source.copyable || !source.allows_page_edits() {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "此 PDF 限制页面提取",
+                crate::i18n::tr("此 PDF 限制页面提取"),
             ));
         }
         let offset = self.pages.len();
         let total = offset
             .checked_add(range.clone().count())
             .filter(|&n| n <= c_int::MAX as usize)
-            .ok_or_else(|| io::Error::other("总页数过大"))?;
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("总页数过大")))?;
         let mut removals = vec![];
         for page in range.clone() {
             check(cancelled)?;
             let mut info = source.page_info(page)?;
             if info.types.contains(&20) {
-                return Err(io::Error::other("所选页面含交互表单，暂时无法保留字段关系"));
+                return Err(io::Error::other(crate::i18n::tr(
+                    "所选页面含交互表单，暂时无法保留字段关系",
+                )));
             }
             let mut dropped = vec![];
             let mut retained = vec![];
@@ -161,10 +170,12 @@ impl Assembly {
             depth_for_children.truncate(entry.depth + 1);
             let depth = *depth_for_children
                 .last()
-                .ok_or_else(|| io::Error::other("PDF 目录层级无效"))?;
+                .ok_or_else(|| io::Error::other(crate::i18n::tr("PDF 目录层级无效")))?;
             if let Some(target) = entry.target.mapped(&range, offset) {
                 if matches!(target, Target::Other(_) | Target::UnknownView(_)) {
-                    return Err(io::Error::other("此 PDF 含暂时无法保留的书签动作"));
+                    return Err(io::Error::other(crate::i18n::tr(
+                        "此 PDF 含暂时无法保留的书签动作",
+                    )));
                 }
                 entry.depth = depth;
                 entry.target = target;
@@ -198,7 +209,7 @@ impl Assembly {
                 )
             } == 0
             {
-                return Err(io::Error::other("无法导入所选 PDF 页面"));
+                return Err(io::Error::other(crate::i18n::tr("无法导入所选 PDF 页面")));
             }
         }
         self.output.count = total;
@@ -216,7 +227,9 @@ impl Assembly {
                     if unsafe { FPDFAnnot_GetSubtype(annot.raw()) } != 2
                         || unsafe { FPDFPage_RemoveAnnot(p, index as c_int) } == 0
                     {
-                        return Err(io::Error::other("无法移除指向未选页面的链接"));
+                        return Err(io::Error::other(crate::i18n::tr(
+                            "无法移除指向未选页面的链接",
+                        )));
                     }
                 }
                 Ok(())
@@ -242,7 +255,7 @@ impl Assembly {
         let mut objects = Objects::open(file)?;
         let pages = objects.pages(cancelled)?;
         if pages.len() != self.pages.len() {
-            return Err(io::Error::other("导出页面树发生变化"));
+            return Err(io::Error::other(crate::i18n::tr("导出页面树发生变化")));
         }
         for (&id, page) in pages.iter().zip(&self.pages) {
             check(cancelled)?;
@@ -258,15 +271,15 @@ impl Assembly {
             let mut page = objects.read(id)?;
             let field = page.get(b"Annots")?;
             let Value::Array(mut annots) = objects.resolve(field)? else {
-                return Err(io::Error::other("PDF 批注列表无效"));
+                return Err(io::Error::other(crate::i18n::tr("PDF 批注列表无效")));
             };
             for (index, target) in local {
                 let entry = annots
                     .get_mut(*index)
-                    .ok_or_else(|| io::Error::other("缺少页内链接"))?;
+                    .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少页内链接")))?;
                 let mut link = objects.resolve(entry)?;
                 if !matches!(link.get(b"Subtype")?,Value::Atom(t) if t==b"/Link") {
-                    return Err(io::Error::other("页内链接类型发生变化"));
+                    return Err(io::Error::other(crate::i18n::tr("页内链接类型发生变化")));
                 }
                 link.remove(b"A")?;
                 link.set(b"Dest", destination(target, &pages)?)?;
@@ -301,11 +314,11 @@ impl Assembly {
 }
 fn destination(target: &Target, pages: &[u32]) -> io::Result<Value> {
     let Target::Page { number, view } = target else {
-        return Err(io::Error::other("缺少书签目标"));
+        return Err(io::Error::other(crate::i18n::tr("缺少书签目标")));
     };
     let id = pages
         .get(number - 1)
-        .ok_or_else(|| io::Error::other("目标页码超出范围"))?;
+        .ok_or_else(|| io::Error::other(crate::i18n::tr("目标页码超出范围")))?;
     let mut values = vec![Value::Ref(*id)];
     values.extend(view.split_ascii_whitespace().map(Value::atom));
     Ok(Value::Array(values))
@@ -341,7 +354,7 @@ fn write_bookmarks(
         parents.truncate(b.depth + 1);
         let &parent = parents
             .last()
-            .ok_or_else(|| io::Error::other("目录层级无效"))?;
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("目录层级无效")))?;
         let index = nodes.len();
         let prev = nodes[parent].last.replace(index);
         nodes[parent].first.get_or_insert(index);
@@ -385,7 +398,7 @@ fn write_bookmarks(
                     .iter()
                     .all(|c| c.is_finite() && (0.0..=1.0).contains(c))
                 {
-                    return Err(io::Error::other("书签颜色无效"));
+                    return Err(io::Error::other(crate::i18n::tr("书签颜色无效")));
                 }
                 value.set(
                     b"C",
@@ -401,7 +414,7 @@ fn write_bookmarks(
                     value.set(b"A", action)?;
                 }
                 Target::None => {}
-                _ => return Err(io::Error::other("无法保留书签动作")),
+                _ => return Err(io::Error::other(crate::i18n::tr("无法保留书签动作"))),
             }
         }
         for (key, id) in [

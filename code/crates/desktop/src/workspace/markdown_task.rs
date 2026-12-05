@@ -1,6 +1,6 @@
 use super::*;
-use docone_core::MarkdownTask;
 use gpui_component::text::ToggleMarkdownTask;
+use titora_core::MarkdownTask;
 
 impl Workspace {
     pub(super) fn toggle_preview_task(
@@ -55,7 +55,7 @@ impl Workspace {
             }
             match result {
                 Ok(Some(task)) => s.apply_task(task, w, c),
-                Ok(None) => s.status = "光标所在行没有 Markdown 任务".into(),
+                Ok(None) => s.status = crate::tr("光标所在行没有 Markdown 任务").into(),
                 Err(e) => s.status = e.to_string(),
             }
             c.notify();
@@ -83,9 +83,9 @@ impl Workspace {
         });
         if changed {
             self.status = if task.checked {
-                "任务已重新打开"
+                crate::tr("任务已重新打开")
             } else {
-                "任务已完成"
+                crate::tr("任务已完成")
             }
             .into();
             editor.focus_handle(c).focus(w);

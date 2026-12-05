@@ -55,7 +55,10 @@ impl Workbook {
                 numeric: true,
                 fill,
                 foreground,
-                notice: Some(format!("{e}，当前显示原值")),
+                notice: Some(crate::ui_format!(
+                    "{e}，当前显示原值",
+                    "{e}. Showing original value."
+                )),
             },
         };
         let text = match value {
@@ -75,11 +78,11 @@ impl Workbook {
             } => s,
             CellValue::Formula { cached: None, .. } => {
                 return Ok(CellDisplay {
-                    text: "待重算".into(),
+                    text: crate::i18n::tr("待重算").into(),
                     numeric: false,
                     fill,
                     foreground,
-                    notice: Some("公式待重算".into()),
+                    notice: Some(crate::i18n::tr("公式待重算").into()),
                 });
             }
         };

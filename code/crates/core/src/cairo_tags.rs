@@ -24,7 +24,10 @@ pub(crate) extern "C" fn record(context: *mut c_void, text: *const u8, length: u
 }
 
 fn inconsistent() -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, "PDF 字形与页内结构不一致")
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        crate::i18n::tr("PDF 字形与页内结构不一致"),
+    )
 }
 
 impl Labels {

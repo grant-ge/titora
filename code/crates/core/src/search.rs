@@ -60,7 +60,7 @@ impl FileIndex {
             wake,
         };
         thread::Builder::new()
-            .name("docone-file-index".into())
+            .name("titora-file-index".into())
             .spawn(move || monitor::run(root, state, cancelled, receiver))?;
         Ok(index)
     }

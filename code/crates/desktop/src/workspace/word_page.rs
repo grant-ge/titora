@@ -1,7 +1,7 @@
 //! Keep long Word documents scrollable by paragraph or table row.
 use super::*;
-use docone_core::{WordDocument, WordParagraph};
 use std::{cell::RefCell, ops::Range, rc::Rc};
+use titora_core::{WordDocument, WordParagraph};
 
 const VIRTUALIZE_AT: usize = 256;
 
@@ -164,10 +164,35 @@ impl Workspace {
                 div()
                     .py_1()
                     .text_size(px(size - 1.))
-                    .child("正文视图 · 单击普通段落或表格文字进行编辑")
+                    .child(crate::tr("正文视图 · 单击普通段落或表格文字进行编辑"))
             } else {
                 div()
             }
+        };
+        let (desk, edge, sheet) = (cx.theme().sidebar, cx.theme().border, cx.theme().background);
+        let paper = |body: AnyElement| {
+            div()
+                .size_full()
+                .min_h_0()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .items_center()
+                .px_3()
+                .pt_2()
+                .bg(desk)
+                .child(
+                    div()
+                        .size_full()
+                        .max_w(px(816.))
+                        .min_h_0()
+                        .min_w_0()
+                        .border_1()
+                        .border_color(edge)
+                        .bg(sheet)
+                        .child(body),
+                )
+                .into_any_element()
         };
         if let Some(WordViewport::Visible {
             list: state,
@@ -201,39 +226,41 @@ impl Workspace {
             }
             let starts = layout.starts.clone();
             let view = cx.entity();
-            return div()
-                .id(id)
-                .size_full()
-                .px_4()
-                .text_size(px(16.))
-                .child(
-                    list(state.clone(), move |row, _, cx| {
-                        if row == 0 {
-                            return header().into_any_element();
-                        }
-                        view.update(cx, |ws, cx| {
-                            let tab = if disk {
-                                ws.disk_preview.as_ref().map(|(_, t)| t)
-                            } else {
-                                ws.tabs.get(index)
-                            };
-                            let Some(tab) = tab else {
-                                return div().into_any_element();
-                            };
-                            Self::word_row(
-                                tab,
-                                index,
-                                interactive,
-                                peer,
-                                starts[row - 1]..starts[row],
-                                cx,
-                            )
-                        })
-                    })
+            return paper(
+                div()
+                    .id(id)
                     .size_full()
-                    .py_3(),
-                )
-                .into_any_element();
+                    .px_4()
+                    .text_size(px(16.))
+                    .child(
+                        list(state.clone(), move |row, _, cx| {
+                            if row == 0 {
+                                return header().into_any_element();
+                            }
+                            view.update(cx, |ws, cx| {
+                                let tab = if disk {
+                                    ws.disk_preview.as_ref().map(|(_, t)| t)
+                                } else {
+                                    ws.tabs.get(index)
+                                };
+                                let Some(tab) = tab else {
+                                    return div().into_any_element();
+                                };
+                                Self::word_row(
+                                    tab,
+                                    index,
+                                    interactive,
+                                    peer,
+                                    starts[row - 1]..starts[row],
+                                    cx,
+                                )
+                            })
+                        })
+                        .size_full()
+                        .py_3(),
+                    )
+                    .into_any_element(),
+            );
         }
         let mut page = div()
             .id(id)
@@ -258,7 +285,7 @@ impl Workspace {
                 cx,
             ));
         }
-        page.into_any_element()
+        paper(page.into_any_element())
     }
 
     fn word_row(
@@ -283,7 +310,7 @@ impl Workspace {
             .as_ref()
             .filter(|f| interactive && !peer && f.visible);
         let border = cx.theme().border;
-        let mut render_paragraph = |i: usize, paragraph: &docone_core::WordParagraph| {
+        let mut render_paragraph = |i: usize, paragraph: &titora_core::WordParagraph| {
             let editable = interactive && paragraph.editable() && doc.read_only_reason().is_none();
             let current = selected == Some(i);
             let text = if current && paragraph.editable() {
@@ -308,9 +335,9 @@ impl Workspace {
                 .when(appearance.italic, |r| r.italic());
             let alignment = appearance.alignment;
             row = match alignment {
-                docone_core::WordAlignment::Center => row.text_center(),
-                docone_core::WordAlignment::Right => row.text_right(),
-                docone_core::WordAlignment::Left | docone_core::WordAlignment::Justify => row,
+                titora_core::WordAlignment::Center => row.text_center(),
+                titora_core::WordAlignment::Right => row.text_right(),
+                titora_core::WordAlignment::Left | titora_core::WordAlignment::Justify => row,
             };
             let highlight = find
                 .and_then(|f| f.current())
@@ -327,7 +354,7 @@ impl Workspace {
                 });
             if editable && current {
                 if tab.source_peer.is_some() {
-                    row = row.key_context("DocOneSharedParagraph");
+                    row = row.key_context("TitoraSharedParagraph");
                 }
                 if paragraph.inline_picture_count() > 0 {
                     tab.preview_images.input(doc, i, editor, cx);
@@ -352,8 +379,8 @@ impl Workspace {
             } else {
                 let highlight =
                     word_preview_images::display_highlight(&text, 0, highlight.as_ref());
-                let display = text.replace('\u{fffc}', "〔图片〕");
-                row = if alignment == docone_core::WordAlignment::Justify {
+                let display = text.replace('\u{fffc}', crate::tr("〔图片〕"));
+                row = if alignment == titora_core::WordAlignment::Justify {
                     row.child(gpui_component::text::JustifiedText::new(
                         display.into(),
                         highlight,

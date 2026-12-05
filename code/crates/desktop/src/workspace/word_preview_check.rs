@@ -396,7 +396,7 @@ impl WordPreviewCheck {
                         unreachable!()
                     };
                     doc.effective_alignment(paragraph).ok()
-                        == Some(docone_core::WordAlignment::Justify)
+                        == Some(titora_core::WordAlignment::Justify)
                 })
                 .map_err(io::Error::other)?;
             let insertion = if justified {

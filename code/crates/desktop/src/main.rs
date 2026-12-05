@@ -1,10 +1,16 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+use titora_core::i18n::tr;
+
+#[macro_use]
+extern crate titora_core;
 mod dialogs;
 mod folder_find;
 mod instance;
 mod quick_open;
 mod settings;
+#[cfg(target_os = "macos")]
+mod web_preview;
 mod workspace;
 use gpui::{prelude::*, *};
 use gpui_component::Root;
@@ -12,35 +18,83 @@ use gpui_component_assets::Assets;
 use std::{borrow::Cow, io, path::PathBuf};
 use workspace::Workspace;
 
-const PRODUCT_NAME: &str = "titora";
+const PRODUCT_NAME: &str = "Titora";
 const PRODUCT_WEBSITE: &str = "https://titora.app";
 const WORDMARK_ASSET: &str = "brand/titora-wordmark.svg";
 
 struct DesktopAssets;
 
+const APP_ASSETS: &[(&str, &[u8])] = &[
+    (
+        WORDMARK_ASSET,
+        include_bytes!("../../../packaging/assets/titora-wordmark.svg"),
+    ),
+    (
+        "brand/clipboard.svg",
+        include_bytes!("../../../packaging/assets/clipboard.svg"),
+    ),
+    (
+        "brand/align-left.svg",
+        include_bytes!("../../../packaging/assets/align-left.svg"),
+    ),
+    (
+        "brand/align-center.svg",
+        include_bytes!("../../../packaging/assets/align-center.svg"),
+    ),
+    (
+        "brand/align-right.svg",
+        include_bytes!("../../../packaging/assets/align-right.svg"),
+    ),
+    (
+        "brand/align-justify.svg",
+        include_bytes!("../../../packaging/assets/align-justify.svg"),
+    ),
+    (
+        "brand/paragraph.svg",
+        include_bytes!("../../../packaging/assets/paragraph.svg"),
+    ),
+    (
+        "brand/grid.svg",
+        include_bytes!("../../../packaging/assets/grid.svg"),
+    ),
+    (
+        "brand/filter.svg",
+        include_bytes!("../../../packaging/assets/filter.svg"),
+    ),
+    (
+        "brand/save.svg",
+        include_bytes!("../../../packaging/assets/save.svg"),
+    ),
+];
+
 impl AssetSource for DesktopAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
-        if path == WORDMARK_ASSET {
-            return Ok(Some(Cow::Borrowed(include_bytes!(
-                "../../../packaging/assets/titora-wordmark.svg"
-            ))));
+        if let Some((_, bytes)) = APP_ASSETS.iter().find(|(name, _)| *name == path) {
+            return Ok(Some(Cow::Borrowed(bytes)));
         }
         Assets.load(path)
     }
 
     fn list(&self, path: &str) -> Result<Vec<SharedString>> {
         let mut assets = Assets.list(path)?;
-        if WORDMARK_ASSET.starts_with(path) {
-            assets.push(WORDMARK_ASSET.into());
-        }
+        assets.extend(
+            APP_ASSETS
+                .iter()
+                .filter(|(name, _)| name.starts_with(path))
+                .map(|(name, _)| SharedString::from(*name)),
+        );
         Ok(assets)
     }
 }
 
 actions!(
-    docone,
+    titora,
     [
         Save,
+        SaveAs,
+        CloseDocument,
+        TogglePreview,
+        PinPreview,
         NewDocument,
         FindFile,
         FindInFolder,
@@ -74,6 +128,9 @@ actions!(
         SplitSource,
         ToggleEditGroups,
         SwitchEditGroup,
+        ToggleExport,
+        NextDocument,
+        PreviousDocument,
         ToggleBold,
         ToggleTaskLine,
         ToggleMarkdownWriting,
@@ -94,7 +151,7 @@ actions!(
         ClosePrintPreview,
         PrintSettings,
         OpenProductWebsite,
-        QuitDocOne
+        QuitTitora
     ]
 );
 
@@ -310,7 +367,7 @@ fn launch_args() -> io::Result<(Option<NativeCheck>, Vec<PathBuf>)> {
     let invalid = || {
         io::Error::new(
             io::ErrorKind::InvalidInput,
-            "验收入口需要独立目录与有效的阶段参数",
+            crate::tr("验收入口需要独立目录与有效的阶段参数"),
         )
     };
     let directory = args.next().map(PathBuf::from).ok_or_else(invalid)?;
@@ -801,7 +858,9 @@ fn launch_args() -> io::Result<(Option<NativeCheck>, Vec<PathBuf>)> {
             | "--verify-batch"
             | "--verify-recovery",
         ) => {
-            return Err(io::Error::other("此验收需要 macOS 或 Windows 桌面"));
+            return Err(io::Error::other(crate::tr(
+                "此验收需要 macOS 或 Windows 桌面",
+            )));
         }
         Some("--verify-composition") => {
             let extension = args.next().unwrap_or_else(|| "md".into());
@@ -831,6 +890,81 @@ fn launch_args() -> io::Result<(Option<NativeCheck>, Vec<PathBuf>)> {
     Ok((Some(check), initial))
 }
 
+fn install_menus(cx: &mut App) {
+    cx.set_menus(vec![
+        Menu {
+            name: PRODUCT_NAME.into(),
+            items: vec![
+                MenuItem::action(crate::tr("设置…"), Preferences),
+                MenuItem::action(crate::tr("官方网站"), OpenProductWebsite),
+                MenuItem::separator(),
+                MenuItem::action(crate::tr("退出 Titora"), QuitTitora),
+            ],
+        },
+        Menu {
+            name: crate::tr("文件").into(),
+            items: vec![
+                MenuItem::action(crate::tr("新建…"), NewDocument),
+                MenuItem::action(crate::tr("打开文件…"), OpenFile),
+                MenuItem::action(crate::tr("打开文件夹…"), OpenFolder),
+                MenuItem::action(crate::tr("最近打开…"), OpenRecent),
+                MenuItem::action(crate::tr("快速打开…"), FindFile),
+                MenuItem::action(crate::tr("在文件夹中查找…"), FindInFolder),
+                MenuItem::separator(),
+                MenuItem::action(crate::tr("关闭文档"), CloseDocument),
+                MenuItem::action(crate::tr("保存"), Save),
+                MenuItem::action(crate::tr("另存为…"), SaveAs),
+                MenuItem::action(crate::tr("导出…"), ToggleExport),
+                #[cfg(any(windows, target_os = "macos"))]
+                MenuItem::action(crate::tr("排印预览…"), ShowPrintPreview),
+                MenuItem::action(crate::tr("批量转换…"), ShowBatch),
+                MenuItem::separator(),
+                MenuItem::action(crate::tr("恢复草稿…"), ShowRecovery),
+                MenuItem::action(crate::tr("取消正在打开的文件"), CancelOpen),
+            ],
+        },
+        Menu {
+            name: crate::tr("编辑").into(),
+            items: vec![
+                MenuItem::action(crate::tr("剪切"), gpui_component::input::Cut),
+                MenuItem::action(crate::tr("复制"), gpui_component::input::Copy),
+                MenuItem::action(crate::tr("粘贴"), gpui_component::input::Paste),
+                MenuItem::action(crate::tr("全选"), gpui_component::input::SelectAll),
+                MenuItem::separator(),
+                MenuItem::action(crate::tr("切换即时排版与源码"), ToggleMarkdownWriting),
+                MenuItem::action(crate::tr("在预览中定位源码光标"), LocateMarkdownPreview),
+                MenuItem::action(crate::tr("定位预览顶部的源码"), LocatePreviewSource),
+                MenuItem::action(crate::tr("编辑 Markdown 表格单元格…"), EditTableCell),
+                MenuItem::action(crate::tr("切换本行 Markdown 任务"), ToggleTaskLine),
+                MenuItem::separator(),
+                MenuItem::action(crate::tr("查找 Word 正文…"), FindWord),
+                MenuItem::action(crate::tr("替换 Word 正文…"), WordReplaceField),
+            ],
+        },
+        Menu {
+            name: crate::tr("格式").into(),
+            items: vec![
+                MenuItem::action(crate::tr("加粗"), ToggleBold),
+                MenuItem::action(crate::tr("强调"), ToggleItalic),
+                MenuItem::action(crate::tr("链接…"), EditLink),
+            ],
+        },
+        Menu {
+            name: crate::tr("视图").into(),
+            items: vec![
+                MenuItem::action(crate::tr("文档大纲"), ShowOutline),
+                MenuItem::action(crate::tr("切换分栏预览"), TogglePreview),
+                MenuItem::action(crate::tr("固定或取消固定对照文档"), PinPreview),
+                MenuItem::action(crate::tr("双栏编辑"), ToggleEditGroups),
+                MenuItem::action(crate::tr("双栏编辑此文件"), SplitSource),
+                MenuItem::action(crate::tr("切换编辑栏"), SwitchEditGroup),
+                MenuItem::action(crate::tr("下一个文档"), NextDocument),
+                MenuItem::action(crate::tr("上一个文档"), PreviousDocument),
+            ],
+        },
+    ]);
+}
+
 fn main() {
     let (check, mut initial) = launch_args().unwrap_or_else(|e| {
         eprintln!("启动失败：{e}");
@@ -843,11 +977,20 @@ fn main() {
     let scratch = check.as_ref().map(NativeCheck::directory);
     let data = match scratch {
         Some(dir) => Ok(dir.join("state")),
-        None => match std::env::var_os("DOCONE_DATA_DIR") {
+        None => match std::env::var_os("TITORA_DATA_DIR")
+            .or_else(|| std::env::var_os("DOCONE_DATA_DIR"))
+        {
             Some(path) => std::path::absolute(path),
             None => dirs::data_local_dir()
-                .map(|p| p.join("DocOne"))
-                .ok_or_else(|| io::Error::other("无法定位应用数据目录")),
+                .map(|p| {
+                    let legacy = p.join("DocOne");
+                    if legacy.is_dir() {
+                        legacy
+                    } else {
+                        p.join("Titora")
+                    }
+                })
+                .ok_or_else(|| io::Error::other(crate::tr("无法定位应用数据目录"))),
         },
     };
     let (data, instance) = match data
@@ -888,94 +1031,100 @@ fn main() {
         gpui_component::init(cx);
         settings::install_themes(cx);
         cx.bind_keys([
-            KeyBinding::new("secondary-alt-b", ShowBatch, Some("DocOne")),
+            KeyBinding::new("secondary-alt-b", ShowBatch, Some("Titora")),
             KeyBinding::new("secondary-shift-f", FindInFolder, None),
             KeyBinding::new("secondary-p", FindFile, None),
             #[cfg(target_os = "macos")]
-            KeyBinding::new("cmd-alt-f", WordReplaceField, Some("DocOneWord")),
+            KeyBinding::new("cmd-alt-f", WordReplaceField, Some("TitoraWord")),
             #[cfg(not(target_os = "macos"))]
-            KeyBinding::new("ctrl-h", WordReplaceField, Some("DocOneWord")),
+            KeyBinding::new("ctrl-h", WordReplaceField, Some("TitoraWord")),
             KeyBinding::new(
                 "secondary-enter",
                 ReplaceAllWordMatches,
-                Some("DocOneWordReplace > Input"),
+                Some("TitoraWordReplace > Input"),
             ),
-            KeyBinding::new("secondary-alt-shift-s", FocusStyles, Some("DocOneWord")),
-            KeyBinding::new("secondary-shift-a", FocusAlignment, Some("DocOneWord")),
-            KeyBinding::new("enter", ActivateControl, Some("DocOneWordAlignment")),
-            KeyBinding::new("space", ActivateControl, Some("DocOneWordAlignment")),
-            KeyBinding::new("tab", NextFindField, Some("DocOneWordAlignment")),
-            KeyBinding::new("shift-tab", PrevFindField, Some("DocOneWordAlignment")),
-            KeyBinding::new("escape", LeaveAlignment, Some("DocOneWordAlignment")),
+            KeyBinding::new("secondary-alt-shift-s", FocusStyles, Some("TitoraWord")),
+            KeyBinding::new("secondary-shift-a", FocusAlignment, Some("TitoraWord")),
+            KeyBinding::new("enter", ActivateControl, Some("TitoraWordAlignment")),
+            KeyBinding::new("space", ActivateControl, Some("TitoraWordAlignment")),
+            KeyBinding::new("tab", NextFindField, Some("TitoraWordAlignment")),
+            KeyBinding::new("shift-tab", PrevFindField, Some("TitoraWordAlignment")),
+            KeyBinding::new("escape", LeaveAlignment, Some("TitoraWordAlignment")),
             KeyBinding::new(
                 "secondary-z",
                 UndoParagraph,
-                Some("DocOneSharedParagraph > Input"),
+                Some("TitoraSharedParagraph > Input"),
             ),
             KeyBinding::new(
                 "secondary-shift-z",
                 RedoParagraph,
-                Some("DocOneSharedParagraph > Input"),
+                Some("TitoraSharedParagraph > Input"),
             ),
             #[cfg(windows)]
             KeyBinding::new(
                 "ctrl-y",
                 RedoParagraph,
-                Some("DocOneSharedParagraph > Input"),
+                Some("TitoraSharedParagraph > Input"),
             ),
-            KeyBinding::new("secondary-z", UndoParagraph, Some("DocOneSharedWord")),
-            KeyBinding::new("secondary-shift-z", RedoParagraph, Some("DocOneSharedWord")),
+            KeyBinding::new("secondary-z", UndoParagraph, Some("TitoraSharedWord")),
+            KeyBinding::new("secondary-shift-z", RedoParagraph, Some("TitoraSharedWord")),
             #[cfg(windows)]
-            KeyBinding::new("ctrl-y", RedoParagraph, Some("DocOneSharedWord")),
-            KeyBinding::new("secondary-z", UndoAlignment, Some("DocOneWordAlignment")),
+            KeyBinding::new("ctrl-y", RedoParagraph, Some("TitoraSharedWord")),
+            KeyBinding::new("secondary-z", UndoAlignment, Some("TitoraWordAlignment")),
             #[cfg(target_os = "macos")]
-            KeyBinding::new("cmd-shift-z", RedoAlignment, Some("DocOneWordAlignment")),
+            KeyBinding::new("cmd-shift-z", RedoAlignment, Some("TitoraWordAlignment")),
             #[cfg(not(target_os = "macos"))]
-            KeyBinding::new("ctrl-y", RedoAlignment, Some("DocOneWordAlignment")),
-            KeyBinding::new("secondary-f", FindWord, Some("DocOneWord")),
-            KeyBinding::new("secondary-f", FindWord, Some("DocOneWord > Input")),
-            KeyBinding::new("enter", ActivateControl, Some("DocOneWordFind")),
-            KeyBinding::new("space", ActivateControl, Some("DocOneWordFindButton")),
-            KeyBinding::new("enter", NextWordMatch, Some("DocOneWordQuery > Input")),
+            KeyBinding::new("ctrl-y", RedoAlignment, Some("TitoraWordAlignment")),
+            KeyBinding::new("secondary-f", FindWord, Some("TitoraWord")),
+            KeyBinding::new("secondary-f", FindWord, Some("TitoraWord > Input")),
+            KeyBinding::new("enter", ActivateControl, Some("TitoraWordFind")),
+            KeyBinding::new("space", ActivateControl, Some("TitoraWordFindButton")),
+            KeyBinding::new("enter", NextWordMatch, Some("TitoraWordQuery > Input")),
             KeyBinding::new(
                 "shift-enter",
                 PreviousWordMatch,
-                Some("DocOneWordQuery > Input"),
+                Some("TitoraWordQuery > Input"),
             ),
-            KeyBinding::new("enter", ReplaceWordMatch, Some("DocOneWordReplace > Input")),
-            KeyBinding::new("escape", CloseWordFind, Some("DocOneWordFind")),
-            KeyBinding::new("escape", CloseWordFind, Some("DocOneWordFind > Input")),
+            KeyBinding::new("enter", ReplaceWordMatch, Some("TitoraWordReplace > Input")),
+            KeyBinding::new("escape", CloseWordFind, Some("TitoraWordFind")),
+            KeyBinding::new("escape", CloseWordFind, Some("TitoraWordFind > Input")),
             KeyBinding::new("secondary-n", NewDocument, None),
             KeyBinding::new("secondary-s", Save, None),
+            KeyBinding::new("secondary-shift-s", SaveAs, Some("Titora")),
+            KeyBinding::new("secondary-w", CloseDocument, Some("Titora")),
+            KeyBinding::new("enter", ActivateControl, Some("TitoraToolbar")),
+            KeyBinding::new("space", ActivateControl, Some("TitoraToolbar")),
             KeyBinding::new("secondary-o", OpenFile, None),
             KeyBinding::new("secondary-shift-o", OpenFolder, None),
             KeyBinding::new("secondary-,", Preferences, None),
-            KeyBinding::new("enter", ActivateControl, Some("DocOneReference")),
-            KeyBinding::new("space", ActivateControl, Some("DocOneReference")),
-            KeyBinding::new("enter", ActivateControl, Some("DocOneSettings")),
-            KeyBinding::new("space", ActivateControl, Some("DocOneSettings")),
-            KeyBinding::new("tab", NextFindField, Some("DocOneRecent")),
-            KeyBinding::new("shift-tab", PrevFindField, Some("DocOneRecent")),
-            KeyBinding::new("tab", NextSetting, Some("DocOneSettings")),
-            KeyBinding::new("shift-tab", PreviousSetting, Some("DocOneSettings")),
-            KeyBinding::new("enter", SubmitTableCell, Some("DocOneCell > Input")),
-            KeyBinding::new("escape", CancelTableCell, Some("DocOneCell > Input")),
-            KeyBinding::new("f7", ToggleMarkdownWriting, Some("DocOneMarkdown")),
-            KeyBinding::new("f6", LocateMarkdownPreview, Some("DocOne")),
-            KeyBinding::new("shift-f6", LocatePreviewSource, Some("DocOne")),
-            KeyBinding::new("secondary-alt-e", EditTableCell, Some("DocOneMarkdown")),
-            KeyBinding::new("secondary-alt-x", ToggleTaskLine, Some("DocOneMarkdown")),
-            KeyBinding::new("secondary-k", EditLink, Some("DocOneMarkdown")),
-            KeyBinding::new("secondary-b", ToggleBold, Some("DocOneMarkdown")),
-            KeyBinding::new("secondary-i", ToggleItalic, Some("DocOneMarkdown")),
-            KeyBinding::new("secondary-alt-shift-2", SplitSource, Some("DocOne")),
-            KeyBinding::new("secondary-alt-2", ToggleEditGroups, Some("DocOne")),
-            KeyBinding::new("f8", SwitchEditGroup, Some("DocOne")),
+            KeyBinding::new("enter", ActivateControl, Some("TitoraReference")),
+            KeyBinding::new("space", ActivateControl, Some("TitoraReference")),
+            KeyBinding::new("enter", ActivateControl, Some("TitoraSettings")),
+            KeyBinding::new("space", ActivateControl, Some("TitoraSettings")),
+            KeyBinding::new("tab", NextFindField, Some("TitoraRecent")),
+            KeyBinding::new("shift-tab", PrevFindField, Some("TitoraRecent")),
+            KeyBinding::new("tab", NextSetting, Some("TitoraSettings")),
+            KeyBinding::new("shift-tab", PreviousSetting, Some("TitoraSettings")),
+            KeyBinding::new("enter", SubmitTableCell, Some("TitoraCell > Input")),
+            KeyBinding::new("escape", CancelTableCell, Some("TitoraCell > Input")),
+            KeyBinding::new("f7", ToggleMarkdownWriting, Some("TitoraMarkdown")),
+            KeyBinding::new("f6", LocateMarkdownPreview, Some("Titora")),
+            KeyBinding::new("shift-f6", LocatePreviewSource, Some("Titora")),
+            KeyBinding::new("secondary-alt-e", EditTableCell, Some("TitoraMarkdown")),
+            KeyBinding::new("secondary-alt-x", ToggleTaskLine, Some("TitoraMarkdown")),
+            KeyBinding::new("secondary-k", EditLink, Some("TitoraMarkdown")),
+            KeyBinding::new("secondary-b", ToggleBold, Some("TitoraMarkdown")),
+            KeyBinding::new("secondary-i", ToggleItalic, Some("TitoraMarkdown")),
+            KeyBinding::new("secondary-alt-shift-2", SplitSource, Some("Titora")),
+            KeyBinding::new("secondary-alt-2", ToggleEditGroups, Some("Titora")),
+            KeyBinding::new("ctrl-tab", NextDocument, Some("Titora")),
+            KeyBinding::new("ctrl-shift-tab", PreviousDocument, Some("Titora")),
+            KeyBinding::new("f8", SwitchEditGroup, Some("Titora")),
             KeyBinding::new("secondary-alt-o", ShowOutline, None),
             #[cfg(target_os = "macos")]
-            KeyBinding::new("cmd-q", QuitDocOne, None),
+            KeyBinding::new("cmd-q", QuitTitora, None),
         ]);
-        for context in ["DocOneLink", "DocOneLink > Input"] {
+        for context in ["TitoraLink", "TitoraLink > Input"] {
             cx.bind_keys([
                 KeyBinding::new("tab", NextLinkField, Some(context)),
                 KeyBinding::new("shift-tab", PreviousLinkField, Some(context)),
@@ -983,87 +1132,33 @@ fn main() {
                 KeyBinding::new("escape", CancelLinkForm, Some(context)),
             ]);
         }
-        for context in ["DocOneWordFind", "DocOneWordFind > Input"] {
+        for context in ["TitoraWordFind", "TitoraWordFind > Input"] {
             cx.bind_keys([
                 KeyBinding::new("tab", NextFindField, Some(context)),
                 KeyBinding::new("shift-tab", PrevFindField, Some(context)),
             ]);
         }
         cx.bind_keys([
-            KeyBinding::new("secondary-alt-p", ShowPrintPreview, Some("DocOne")),
-            KeyBinding::new("escape", ClosePrintPreview, Some("DocOnePrint")),
-            KeyBinding::new("escape", ClosePrintPreview, Some("DocOnePrint > Input")),
-            KeyBinding::new("pageup", PrintPrevious, Some("DocOnePrint")),
-            KeyBinding::new("pagedown", PrintNext, Some("DocOnePrint")),
-            KeyBinding::new("secondary-l", PrintSettings, Some("DocOnePrint")),
-            KeyBinding::new("enter", ActivateControl, Some("DocOnePrintButton")),
-            KeyBinding::new("space", ActivateControl, Some("DocOnePrintButton")),
+            KeyBinding::new("secondary-alt-p", ShowPrintPreview, Some("Titora")),
+            KeyBinding::new("escape", ClosePrintPreview, Some("TitoraPrint")),
+            KeyBinding::new("escape", ClosePrintPreview, Some("TitoraPrint > Input")),
+            KeyBinding::new("pageup", PrintPrevious, Some("TitoraPrint")),
+            KeyBinding::new("pagedown", PrintNext, Some("TitoraPrint")),
+            KeyBinding::new("secondary-l", PrintSettings, Some("TitoraPrint")),
+            KeyBinding::new("enter", ActivateControl, Some("TitoraPrintButton")),
+            KeyBinding::new("space", ActivateControl, Some("TitoraPrintButton")),
         ]);
-        for context in ["DocOnePrint", "DocOnePrint > Input"] {
+        for context in ["TitoraPrint", "TitoraPrint > Input"] {
             cx.bind_keys([
                 KeyBinding::new("tab", NextFindField, Some(context)),
                 KeyBinding::new("shift-tab", PrevFindField, Some(context)),
             ]);
         }
-        cx.set_menus(vec![
-            Menu {
-                name: PRODUCT_NAME.into(),
-                items: vec![
-                    MenuItem::action("设置…", Preferences),
-                    MenuItem::action("官方网站", OpenProductWebsite),
-                    MenuItem::separator(),
-                    MenuItem::action("退出 titora", QuitDocOne),
-                ],
-            },
-            Menu {
-                name: "文件".into(),
-                items: vec![
-                    MenuItem::action("新建…", NewDocument),
-                    MenuItem::action("打开文件…", OpenFile),
-                    MenuItem::action("最近打开…", OpenRecent),
-                    MenuItem::action("取消正在打开的文件", CancelOpen),
-                    MenuItem::action("恢复草稿…", ShowRecovery),
-                    MenuItem::action("打开文件夹…", OpenFolder),
-                    MenuItem::action("快速打开…", FindFile),
-                    MenuItem::action("在文件夹中查找…", FindInFolder),
-                    MenuItem::action("批量转换…", ShowBatch),
-                    MenuItem::separator(),
-                    MenuItem::action("保存", Save),
-                ],
-            },
-            Menu {
-                name: "编辑".into(),
-                items: vec![
-                    MenuItem::action("切换即时排版与源码", ToggleMarkdownWriting),
-                    MenuItem::action("在预览中定位源码光标", LocateMarkdownPreview),
-                    MenuItem::action("定位预览顶部的源码", LocatePreviewSource),
-                    MenuItem::action("编辑 Markdown 表格单元格…", EditTableCell),
-                    MenuItem::action("切换本行 Markdown 任务", ToggleTaskLine),
-                    MenuItem::action("粘贴", gpui_component::input::Paste),
-                    MenuItem::action("查找 Word 正文…", FindWord),
-                    MenuItem::action("替换 Word 正文…", WordReplaceField),
-                ],
-            },
-            Menu {
-                name: "格式".into(),
-                items: vec![
-                    MenuItem::action("加粗", ToggleBold),
-                    MenuItem::action("强调", ToggleItalic),
-                    MenuItem::action("链接…", EditLink),
-                ],
-            },
-            Menu {
-                name: "视图".into(),
-                items: vec![
-                    MenuItem::action("文档大纲", ShowOutline),
-                    MenuItem::action("双栏编辑", ToggleEditGroups),
-                    MenuItem::action("双栏编辑此文件", SplitSource),
-                    MenuItem::action("切换编辑栏", SwitchEditGroup),
-                ],
-            },
-        ]);
         let options = WindowOptions {
+            #[cfg(target_os = "macos")]
+            titlebar: Some(gpui_component::TitleBar::title_bar_options()),
             window_bounds: Some(WindowBounds::centered(size(px(1140.), px(760.)), cx)),
+            window_min_size: Some(size(px(390.), px(420.))),
             ..Default::default()
         };
         cx.open_window(options, move |window, cx| {
@@ -1155,7 +1250,7 @@ fn main() {
             }
             cx.new(|cx| Root::new(view, window, cx))
         })
-        .expect("无法打开 titora 窗口");
+        .expect(crate::tr("无法打开 titora 窗口"));
         cx.activate(true);
     });
 }

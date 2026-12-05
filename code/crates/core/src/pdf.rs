@@ -17,14 +17,14 @@ use std::{
 use tempfile::NamedTempFile;
 
 unsafe extern "C" {
-    fn docone_reader_open(
+    fn titora_reader_open(
         path: *const c_char,
         count: *mut usize,
         locked: *mut bool,
         copyable: *mut bool,
     ) -> *mut c_void;
-    fn docone_reader_text(reader: *mut c_void, index: usize) -> *const c_void;
-    fn docone_reader_png(
+    fn titora_reader_text(reader: *mut c_void, index: usize) -> *const c_void;
+    fn titora_reader_png(
         reader: *mut c_void,
         index: usize,
         edge: usize,
@@ -36,7 +36,7 @@ unsafe extern "C" {
         cancel: *const AtomicBool,
         cancelled: extern "C" fn(*const AtomicBool) -> bool,
     ) -> *const c_void;
-    fn docone_reader_find(
+    fn titora_reader_find(
         reader: *mut c_void,
         index: usize,
         query: *const u8,
@@ -45,7 +45,7 @@ unsafe extern "C" {
         context: *mut c_void,
         hit: extern "C" fn(*mut c_void, usize, usize) -> bool,
     ) -> bool;
-    fn docone_reader_outline(
+    fn titora_reader_outline(
         reader: *mut c_void,
         ctx: *mut c_void,
         emit: extern "C" fn(*mut c_void, usize, usize, *const u8, usize),
@@ -65,12 +65,18 @@ impl Reader {
         let path = CString::new(path.as_os_str().as_bytes())?;
         let (mut pages, mut locked, mut copy) = (0, false, false);
         let handle =
-            unsafe { docone_reader_open(path.as_ptr(), &mut pages, &mut locked, &mut copy) };
+            unsafe { titora_reader_open(path.as_ptr(), &mut pages, &mut locked, &mut copy) };
         let handle = NonNull::new(handle).ok_or_else(|| {
             if locked {
-                io::Error::new(io::ErrorKind::PermissionDenied, "PDF 需要密码")
+                io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    crate::i18n::tr("PDF 需要密码"),
+                )
             } else {
-                io::Error::new(io::ErrorKind::InvalidData, "无法读取 PDF 页面")
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    crate::i18n::tr("无法读取 PDF 页面"),
+                )
             }
         })?;
         Ok((Self(handle), pages, copy))
@@ -79,7 +85,7 @@ impl Reader {
 // Each native call returns an independently retained CFData object.
 fn take_bytes(data: *const c_void) -> io::Result<Vec<u8>> {
     if data.is_null() {
-        return Err(io::Error::other("PDF 页面处理失败"));
+        return Err(io::Error::other(crate::i18n::tr("PDF 页面处理失败")));
     }
     unsafe {
         let len = CFDataGetLength(data) as usize;
@@ -138,7 +144,7 @@ impl PdfDocument {
         if !fs::metadata(&path)?.is_file() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "请选择 PDF 文件",
+                crate::i18n::tr("请选择 PDF 文件"),
             ));
         }
         let (source, source_digest) = crate::file_snapshot::capture_with_check(
@@ -147,7 +153,7 @@ impl PdfDocument {
             snapshot_directory,
         )?;
         let (reader, pages, copyable) = Reader::open(source.path())?;
-        let annotatable = unsafe { annotations::docone_annotations_allowed(reader.0.as_ptr()) };
+        let annotatable = unsafe { annotations::titora_annotations_allowed(reader.0.as_ptr()) };
         Ok(Self {
             path,
             source: source.into(),
@@ -156,7 +162,7 @@ impl PdfDocument {
             copyable,
             annotatable,
             assemblable: annotatable
-                && unsafe { annotations::docone_assembly_allowed(reader.0.as_ptr()) },
+                && unsafe { annotations::titora_assembly_allowed(reader.0.as_ptr()) },
             order: Arc::default(),
             source_digest,
             edits: Arc::default(),
@@ -178,7 +184,10 @@ impl PdfDocument {
     }
     fn index(&self, page: usize) -> io::Result<usize> {
         if !(1..=self.pages).contains(&page) {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "页码超出范围"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::i18n::tr("页码超出范围"),
+            ));
         }
         Ok(page - 1)
     }
@@ -205,7 +214,7 @@ impl PdfDocument {
         let source = self.source_page(page)?;
         let index = source - 1;
         if !(1..=4096).contains(&long_edge) {
-            return Err(io::Error::other("页面渲染尺寸超出范围"));
+            return Err(io::Error::other(crate::i18n::tr("页面渲染尺寸超出范围")));
         }
         let (start, length) = highlight
             .filter(|h| h.page == page)
@@ -213,7 +222,7 @@ impl PdfDocument {
         let r = self.annotated_reader(Some(source))?;
         let (mut width, mut height, mut has_text) = (0, 0, false);
         let data = unsafe {
-            docone_reader_png(
+            titora_reader_png(
                 r.0.as_ptr(),
                 index,
                 long_edge,
@@ -265,7 +274,7 @@ impl Reader {
         ) {
             let entries = unsafe { &mut *ctx.cast::<Vec<PdfBookmark>>() };
             let title = if len == 0 {
-                "未命名书签".to_owned()
+                crate::i18n::tr("未命名书签").to_owned()
             } else {
                 String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(bytes, len) })
                     .into_owned()
@@ -278,9 +287,9 @@ impl Reader {
         }
         let mut entries = Vec::new();
         let ok =
-            unsafe { docone_reader_outline(self.0.as_ptr(), (&raw mut entries).cast(), bookmark) };
+            unsafe { titora_reader_outline(self.0.as_ptr(), (&raw mut entries).cast(), bookmark) };
         if !ok {
-            return Err(io::Error::other("无法读取 PDF 目录"));
+            return Err(io::Error::other(crate::i18n::tr("无法读取 PDF 目录")));
         }
         Ok(entries)
     }
@@ -322,7 +331,9 @@ impl PdfDocument {
         }
         let query = query.trim();
         if query.is_empty() || limit == 0 {
-            return Err(io::Error::other("请输入搜索文字并指定结果数"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "请输入搜索文字并指定结果数",
+            )));
         }
         let mut found = PdfMatches {
             hits: vec![],
@@ -332,7 +343,10 @@ impl PdfDocument {
         let (r, _, _) = Reader::open(self.source.path())?;
         for page in 1..=self.pages {
             if monitor.checkpoint() {
-                return Err(io::Error::new(io::ErrorKind::Interrupted, "PDF 搜索已取消"));
+                return Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    crate::i18n::tr("PDF 搜索已取消"),
+                ));
             }
             let mut has_text = false;
             let mut ctx = PageHits {
@@ -342,7 +356,7 @@ impl PdfDocument {
                 found: &mut found,
             };
             let ok = unsafe {
-                docone_reader_find(
+                titora_reader_find(
                     r.0.as_ptr(),
                     self.source_page(page)? - 1,
                     query.as_ptr(),
@@ -353,7 +367,10 @@ impl PdfDocument {
                 )
             };
             if !ok {
-                return Err(io::Error::other(format!("无法搜索第 {page} 页")));
+                return Err(io::Error::other(crate::ui_format!(
+                    "无法搜索第 {page} 页",
+                    "Could not search page {page}"
+                )));
             }
             found.pages_without_text += usize::from(!has_text);
             if found.truncated {
@@ -379,7 +396,7 @@ impl PdfDocument {
                 reader = Some(Reader::open(self.source.path())?.0);
             }
             let bytes = take_bytes(unsafe {
-                docone_reader_text(
+                titora_reader_text(
                     reader.as_ref().unwrap().0.as_ptr(),
                     self.source_page(page)? - 1,
                 )

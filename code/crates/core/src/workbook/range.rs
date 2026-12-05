@@ -79,11 +79,13 @@ impl Workbook {
         let rows = visible.rows.positions(range.first.0, range.last.0);
         let columns = visible.columns.positions(range.first.1, range.last.1);
         if rows.is_empty() || columns.is_empty() {
-            return Err(invalid("选区没有可见单元格"));
+            return Err(invalid(crate::i18n::tr("选区没有可见单元格")));
         }
         let (height, width) = (rows.clone().count(), columns.clone().count());
         if height > MAX_CELLS / width {
-            return Err(invalid("复制区域超过单次剪贴板容量，请缩小选区"));
+            return Err(invalid(crate::i18n::tr(
+                "复制区域超过单次剪贴板容量，请缩小选区",
+            )));
         }
         let mut result = String::new();
         for (i, rank) in rows.enumerate() {
@@ -101,9 +103,12 @@ impl Workbook {
                     CellValue::Number(n) => n.to_string(),
                     CellValue::Boolean(b) => if b { "TRUE" } else { "FALSE" }.into(),
                     CellValue::Text(s) | CellValue::Date(s) | CellValue::Error(s) => s,
-                    CellValue::Formula { cached, .. } => {
-                        cached.ok_or_else(|| invalid(format!("{addr} 的公式待重算")))?
-                    }
+                    CellValue::Formula { cached, .. } => cached.ok_or_else(|| {
+                        invalid(crate::ui_format!(
+                            "{addr} 的公式待重算",
+                            "Formula at {addr} needs recalculation"
+                        ))
+                    })?,
                     CellValue::Blank => String::new(),
                 };
                 // Quote an empty field too, so a final single-column blank row survives a round trip.
@@ -148,11 +153,11 @@ impl Workbook {
         let row_positions = visible.rows.positions(target.first.0, target.last.0);
         let col_positions = visible.columns.positions(target.first.1, target.last.1);
         if row_positions.is_empty() || col_positions.is_empty() {
-            return Err(invalid("选区没有可见单元格"));
+            return Err(invalid(crate::i18n::tr("选区没有可见单元格")));
         }
         let top = *row_positions.start();
         let left = *col_positions.start();
-        let bounds = || invalid("粘贴区域超出工作表可见范围");
+        let bounds = || invalid(crate::i18n::tr("粘贴区域超出工作表可见范围"));
         let mut edits = Vec::new();
         let (rows, cols) = visit_fields(text, |row, col, value| {
             let r = visible.rows.coordinate(top + row).ok_or_else(bounds)?;
@@ -167,8 +172,9 @@ impl Workbook {
             Ok(())
         })?;
         if !target.is_single() && (row_positions.count(), col_positions.count()) != (rows, cols) {
-            return Err(invalid(format!(
-                "选区与剪贴板的 {rows} 行 × {cols} 列不匹配"
+            return Err(invalid(crate::ui_format!(
+                "选区与剪贴板的 {rows} 行 × {cols} 列不匹配",
+                "Selection does not match the clipboard's {rows} rows × {cols} columns"
             )));
         }
         let range = CellRange {
@@ -201,7 +207,9 @@ fn visit_fields(
     loop {
         count += 1;
         if count > MAX_CELLS {
-            return Err(invalid("粘贴区域超过单次剪贴板容量，请分批粘贴"));
+            return Err(invalid(crate::i18n::tr(
+                "粘贴区域超过单次剪贴板容量，请分批粘贴",
+            )));
         }
         value.clear();
         if chars.next_if_eq(&'"').is_some() {
@@ -210,7 +218,7 @@ fn visit_fields(
                     Some('"') if chars.next_if_eq(&'"').is_some() => value.push('"'),
                     Some('"') => break,
                     Some(ch) => value.push(ch),
-                    None => return Err(invalid("剪贴板中的引号未闭合")),
+                    None => return Err(invalid(crate::i18n::tr("剪贴板中的引号未闭合"))),
                 }
             }
         } else {
@@ -226,10 +234,10 @@ fn visit_fields(
                 chars.next_if_eq(&'\n');
             }
             Some('\n') | None => {}
-            _ => return Err(invalid("带引号的单元格后缺少分隔符")),
+            _ => return Err(invalid(crate::i18n::tr("带引号的单元格后缺少分隔符"))),
         }
         if *width.get_or_insert(col) != col {
-            return Err(invalid("剪贴板各行的列数不一致"));
+            return Err(invalid(crate::i18n::tr("剪贴板各行的列数不一致")));
         }
         row += 1;
         if chars.peek().is_none() {

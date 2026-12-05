@@ -22,6 +22,8 @@ mod image_paste_check;
 pub(crate) use image_paste_check::ImagePasteCheck;
 mod composition_check;
 pub(crate) use composition_check::CompositionCheck;
+mod content_tools;
+mod delivery;
 mod edit_groups;
 mod groups_check;
 mod opening;
@@ -58,8 +60,8 @@ mod grid_check;
 #[cfg(any(target_os = "macos", windows))]
 pub(crate) use grid_check::GridCheck;
 mod tree_menu;
-use docone_core::{DiskContent, DiskReport};
 use external::Watcher;
+use titora_core::{DiskContent, DiskReport};
 #[cfg(windows)]
 mod clipboard_dib;
 mod markdown_cell;
@@ -149,9 +151,6 @@ mod word_to_markdown;
 use crate::dialogs;
 use crate::quick_open::{Pick, QuickOpen};
 use crate::{FindFile, NewDocument, OpenFile, OpenFolder, Preferences, Save, settings::Settings};
-use docone_core::{
-    DraftStore, FileIndex, GridBookmark, SavedTab, Session, TextBookmark, Tree, WorkspaceFile,
-};
 use gpui::{prelude::*, *};
 use gpui_component::{
     ActiveTheme,
@@ -175,9 +174,20 @@ use std::{
     },
     time::{Duration, SystemTime},
 };
+use titora_core::{
+    DraftStore, FileIndex, GridBookmark, SavedTab, Session, TextBookmark, Tree, WorkspaceFile,
+};
+
+fn document_dialog() -> FileDialog {
+    let mut extensions = vec!["md", "markdown", "mdown", "docx", "xlsx", "txt"];
+    #[cfg(any(windows, target_os = "macos"))]
+    extensions.push("pdf");
+    extensions.extend_from_slice(titora_core::TEXT_PREVIEW_EXTENSIONS);
+    FileDialog::new().add_filter(crate::tr("titora 文档"), &extensions)
+}
 
 enum EditorKind {
-    Markdown,
+    Source,
     Cell,
     Paragraph,
 }
@@ -208,17 +218,21 @@ struct Tab {
     draft: Option<PathBuf>,
     dirty: bool,
     recovered_checkpoint: Option<SystemTime>,
-    word_export: Option<docone_core::WordExportOptions>,
-    markdown_export: Option<docone_core::MarkdownExportOptions>,
+    word_export: Option<titora_core::WordExportOptions>,
+    markdown_export: Option<titora_core::MarkdownExportOptions>,
     _changes: Subscription,
     _format_controls: Option<Subscription>,
     pending: Option<Task<()>>,
 }
 
 impl Tab {
+    fn read_only_source(&self) -> bool {
+        matches!(&self.doc, WorkspaceFile::Text(doc) if titora_core::is_text_preview(doc.path()))
+    }
+
     fn text_bookmark(&self, cx: &App) -> Option<TextBookmark> {
         let paragraph = match &self.doc {
-            WorkspaceFile::Markdown(_) => None,
+            WorkspaceFile::Markdown(_) | WorkspaceFile::Text(_) => None,
             WorkspaceFile::Word(doc) => Some(
                 self.paragraph
                     .filter(|&p| doc.paragraphs().get(p).is_some_and(|v| v.editable()))?,
@@ -251,8 +265,9 @@ impl Tab {
         if let Some((input, initial)) = self.grid.as_ref().and_then(|g| g.formula.as_ref())
             && input.read(cx).value().as_str() != initial
         {
-            return Err(io::Error::other(format!(
+            return Err(io::Error::other(ui_format!(
                 "请先确认或取消「{}」中正在编辑的公式",
+                "Confirm or cancel the formula being edited in “{}” first",
                 name(self.doc.path())
             )));
         }
@@ -304,9 +319,11 @@ pub struct Workspace {
     review_unopened_drafts: bool,
     closing: bool,
     message_dialog: MessageDialog,
-    recent: docone_core::RecentFiles,
+    recent: titora_core::RecentFiles,
     settings: Settings,
     show_settings: bool,
+    delivery_focus: FocusHandle,
+    show_delivery: bool,
     settings_page: preferences::Page,
     previous_focus: Option<FocusHandle>,
     settings_first: FocusHandle,
@@ -318,6 +335,7 @@ pub struct Workspace {
     search_usage: Option<Entity<search_usage::SearchUsage>>,
     dragged_split: Option<u8>,
     narrow_preview: bool,
+    sidebar_collapsed: bool,
     narrow_tree: bool,
     show_outline: bool,
     outline_focus: FocusHandle,
@@ -366,19 +384,26 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Self {
         let mut status = String::new();
-        let recent = docone_core::RecentFiles::load(&data).unwrap_or_else(|e| {
-            status = format!("最近打开记录读取失败 · {e}");
+        let recent = titora_core::RecentFiles::load(&data).unwrap_or_else(|e| {
+            status = ui_format!(
+                "最近打开记录读取失败 · {e}",
+                "Could not read recent files · {e}"
+            );
             Default::default()
         });
         let settings = Settings::load(&data).unwrap_or_else(|err| {
-            status = format!("设置读取失败：{err}");
+            status = ui_format!("设置读取失败：{err}", "Could not read settings: {err}");
             Settings::default()
         });
         cx.set_global(crate::settings::UiSize(settings.interface.size));
+        crate::settings::apply_language(settings.interface.language, cx);
         apply_theme(settings.interface.theme, window, cx);
         let store = DraftStore::new(data.join("drafts"))
             .map_err(|err| {
-                status = format!("恢复目录不可用：{err}");
+                status = ui_format!(
+                    "恢复目录不可用：{err}",
+                    "Recovery folder unavailable: {err}"
+                );
             })
             .ok();
         let focus = cx.focus_handle();
@@ -399,6 +424,8 @@ impl Workspace {
             recent,
             settings,
             show_settings: false,
+            delivery_focus: cx.focus_handle(),
+            show_delivery: false,
             settings_page: Default::default(),
             previous_focus: None,
             settings_first: cx.focus_handle().tab_stop(true),
@@ -410,6 +437,7 @@ impl Workspace {
             search_usage: None,
             dragged_split: None,
             narrow_preview: false,
+            sidebar_collapsed: false,
             narrow_tree: false,
             show_outline: false,
             outline_focus: cx.focus_handle(),
@@ -529,16 +557,27 @@ impl Workspace {
                                             fs::remove_file(file)
                                         }
                                         Err(e) => {
-                                            s.status = format!("无法读取打开请求：{e}");
+                                            s.status = ui_format!(
+                                                "无法读取打开请求：{e}",
+                                                "Could not read open request: {e}"
+                                            );
                                             fs::rename(&file, file.with_extension("invalid"))
                                         }
                                     };
                                     if let Err(e) = result {
-                                        s.status = format!("无法确认打开请求：{e}");
+                                        s.status = ui_format!(
+                                            "无法确认打开请求：{e}",
+                                            "Could not confirm open request: {e}"
+                                        );
                                     }
                                 }
                             }
-                            Err(e) => s.status = format!("无法接收打开请求：{e}"),
+                            Err(e) => {
+                                s.status = ui_format!(
+                                    "无法接收打开请求：{e}",
+                                    "Could not receive open request: {e}"
+                                )
+                            }
                         }
                         c.notify();
                     })
@@ -643,7 +682,10 @@ impl Workspace {
             temporary: self.tabs.iter().position(|tab| tab.temporary),
         };
         if let Err(err) = session.save(&self.data) {
-            self.status = format!("工作区记录保存失败：{err}");
+            self.status = ui_format!(
+                "工作区记录保存失败：{err}",
+                "Could not save workspace: {err}"
+            );
         }
     }
 
@@ -658,10 +700,14 @@ impl Workspace {
         self.index = match FileIndex::start(&tree.root) {
             Ok(index) => Some(Arc::new(index)),
             Err(err) => {
-                self.status = format!("文件名索引启动失败：{err}");
+                self.status = ui_format!(
+                    "文件名索引启动失败：{err}",
+                    "Could not start file name index: {err}"
+                );
                 None
             }
         };
+        self.sidebar_collapsed = false;
         self.tree = Some(tree);
     }
 
@@ -691,7 +737,7 @@ impl Workspace {
                 grid: Some(grid), ..
             }) => grid.focus.clone(),
             Some(tab)
-                if matches!(tab.doc, WorkspaceFile::Markdown(_))
+                if matches!(tab.doc, WorkspaceFile::Markdown(_) | WorkspaceFile::Text(_))
                     || matches!(&tab.doc, WorkspaceFile::Word(d) if tab.paragraph.is_some_and(|p| d.paragraphs()[p].editable())) =>
             {
                 tab.editor.focus_handle(cx)
@@ -792,8 +838,9 @@ impl Workspace {
                                 .as_ref()
                                 .is_some_and(|tree| path.starts_with(&tree.root)) =>
                     {
-                        self.status = format!(
+                        self.status = ui_format!(
                             "{} · {err}，可在目录树中右键选择“用系统默认应用打开”",
+                            "{} · {err}. Use Open with default app in the file tree.",
                             name(&path)
                         );
                     }
@@ -844,22 +891,11 @@ impl Workspace {
     }
 
     fn pick(&mut self, folder: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let dialog = FileDialog::new();
         let response = async move {
             if folder {
-                dialog.pick_folder().await
+                FileDialog::new().pick_folder().await
             } else {
-                dialog
-                    .add_filter(
-                        "titora 文档",
-                        if cfg!(any(windows, target_os = "macos")) {
-                            &["md", "markdown", "mdown", "docx", "xlsx", "pdf"][..]
-                        } else {
-                            &["md", "markdown", "mdown", "docx", "xlsx"][..]
-                        },
-                    )
-                    .pick_file()
-                    .await
+                document_dialog().pick_file().await
             }
         };
         dialogs::run_in(window, cx, response, |s, selected, window, cx| {
@@ -888,7 +924,7 @@ impl Workspace {
     }
     #[cfg(any(windows, target_os = "macos"))]
     fn make_pdf_tab(
-        doc: docone_core::PdfDocument,
+        doc: titora_core::PdfDocument,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> PdfTab {
@@ -917,7 +953,10 @@ impl Workspace {
             if let Some(tree) = &mut s.tree
                 && let Err(err) = tree.file_created(&event.0)
             {
-                s.status = format!("文件已导出，目录刷新失败：{err}");
+                s.status = ui_format!(
+                    "文件已导出，目录刷新失败：{err}",
+                    "File exported, but the folder could not be refreshed: {err}"
+                );
             }
             c.notify();
         });
@@ -937,7 +976,8 @@ impl Workspace {
             tab.dirty = dirty;
             if dirty {
                 if let Err(err) = s.checkpoint(i, c) {
-                    s.status = format!("PDF 草稿写入失败：{err}");
+                    s.status =
+                        ui_format!("PDF 草稿写入失败：{err}", "Could not save PDF draft: {err}");
                 }
             } else if let Some(path) = &tab.draft {
                 match DraftStore::remove(path) {
@@ -946,7 +986,12 @@ impl Workspace {
                         tab.recovered_checkpoint = None;
                         s.save_session(c);
                     }
-                    Err(err) => s.status = format!("已撤销，草稿清理失败：{err}"),
+                    Err(err) => {
+                        s.status = ui_format!(
+                            "已撤销，草稿清理失败：{err}",
+                            "Edit undone, but draft cleanup failed: {err}"
+                        )
+                    }
                 }
             }
             c.notify();
@@ -970,14 +1015,23 @@ impl Workspace {
     ) -> Tab {
         let (mut editor, mut changes) = Self::editor(
             text,
-            if matches!(&doc, WorkspaceFile::Markdown(_)) {
-                EditorKind::Markdown
+            if matches!(&doc, WorkspaceFile::Markdown(_) | WorkspaceFile::Text(_)) {
+                EditorKind::Source
             } else {
                 EditorKind::Paragraph
             },
             window,
             cx,
         );
+        let paragraph = match &doc {
+            WorkspaceFile::Word(word) if word.read_only_reason().is_none() => {
+                word.paragraphs().iter().position(|p| p.editable())
+            }
+            _ => None,
+        };
+        if let (WorkspaceFile::Word(word), Some(p)) = (&doc, paragraph) {
+            (editor, changes) = Self::paragraph_editor(word, p, window, cx);
+        }
         let grid = match &mut doc {
             WorkspaceFile::Excel(book) => {
                 let mut grid = GridState::new(book, bookmark, window, cx);
@@ -1024,7 +1078,7 @@ impl Workspace {
             doc,
             editor,
             source_peer: None,
-            paragraph: None,
+            paragraph,
             word_find: None,
             grid,
             dirty: draft.is_some(),
@@ -1064,7 +1118,7 @@ impl Workspace {
         let editor = cx.new(|cx| {
             let input = InputState::new(window, cx);
             match kind {
-                EditorKind::Markdown => input.multi_line(true).searchable(true).default_value(text),
+                EditorKind::Source => input.multi_line(true).searchable(true).default_value(text),
                 EditorKind::Cell => input.multi_line(true).default_value(text),
                 EditorKind::Paragraph => input
                     .validate(|value, _| {
@@ -1105,7 +1159,10 @@ impl Workspace {
                         ),
                         Ok(None) => {}
                         Err(error) => {
-                            this.status = format!("读取系统剪贴板失败：{error}");
+                            this.status = ui_format!(
+                                "读取系统剪贴板失败：{error}",
+                                "Could not read system clipboard: {error}"
+                            );
                             cx.notify();
                         }
                     }
@@ -1132,7 +1189,7 @@ impl Workspace {
                         if let Err(err) = this.tabs[index].sync_editor(cx) {
                             this.status = err.to_string();
                         } else {
-                            this.status = "单元格已修改".into();
+                            this.status = crate::tr("单元格已修改").into();
                         }
                     }
                     if this.tabs[index]
@@ -1160,7 +1217,10 @@ impl Workspace {
                                 return;
                             };
                             if let Err(err) = view.checkpoint(index, cx) {
-                                view.status = format!("草稿写入失败：{err}");
+                                view.status = ui_format!(
+                                    "草稿写入失败：{err}",
+                                    "Could not save draft: {err}"
+                                );
                             }
                             cx.notify();
                         });
@@ -1173,7 +1233,7 @@ impl Workspace {
     }
 
     fn paragraph_editor(
-        doc: &docone_core::WordDocument,
+        doc: &titora_core::WordDocument,
         paragraph: usize,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -1194,7 +1254,7 @@ impl Workspace {
             editor.update(cx, |input, _| input.set_inline_object_sizes(sizes));
         }
         if editable
-            && doc.effective_alignment(paragraph).ok() == Some(docone_core::WordAlignment::Justify)
+            && doc.effective_alignment(paragraph).ok() == Some(titora_core::WordAlignment::Justify)
         {
             editor.update(cx, |input, c| input.set_justified_paragraph(true, c));
         }
@@ -1208,7 +1268,7 @@ impl Workspace {
         c: &mut Context<Self>,
     ) {
         match (&tab.doc, mark.paragraph) {
-            (WorkspaceFile::Markdown(_), None) => {
+            (WorkspaceFile::Markdown(_) | WorkspaceFile::Text(_), None) => {
                 tab.editor.update(c, |input, c| {
                     if input.text().len() == mark.bytes {
                         input.restore_source_selection(mark.anchor, mark.caret, c);
@@ -1271,7 +1331,7 @@ impl Workspace {
     }
 
     fn focus_word_paragraph(
-        doc: &docone_core::WordDocument,
+        doc: &titora_core::WordDocument,
         paragraph: usize,
         editor: &Entity<InputState>,
         alignment: Option<&word_alignment::AlignmentControls>,
@@ -1319,24 +1379,25 @@ impl Workspace {
             let response = self
                 .message_dialog
                 .clone()
-                .set_title("关闭文档")
-                .set_description(format!(
+                .set_title(crate::tr("关闭文档"))
+                .set_description(ui_format!(
                     "保存对 {} 的修改？",
+                    "Save changes to {}?",
                     self.tabs[index].doc.path().display()
                 ))
                 .set_buttons(MessageButtons::YesNoCancelCustom(
-                    "保存".into(),
-                    "放弃修改".into(),
-                    "取消".into(),
+                    crate::tr("保存").into(),
+                    crate::tr("放弃修改").into(),
+                    crate::tr("取消").into(),
                 ))
                 .show();
             dialogs::run(cx, response, move |s, result, cx| {
                 let Some(index) = s.tab_index(id) else { return };
                 match result {
-                    MessageDialogResult::Custom(ref text) if text == "保存" => {
+                    MessageDialogResult::Custom(ref text) if text == crate::tr("保存") => {
                         let text = s.tabs[index].editor.read(cx).committed_value();
                         if let Err(err) = s.tabs[index].sync_editor(cx) {
-                            s.status = format!("保存失败：{err}");
+                            s.status = ui_format!("保存失败：{err}", "Save failed: {err}");
                             cx.notify();
                             return;
                         }
@@ -1349,7 +1410,7 @@ impl Workspace {
                         }
                         s.write_tab(index, None, text.as_ref(), cx);
                     }
-                    MessageDialogResult::Custom(ref text) if text == "放弃修改" => {
+                    MessageDialogResult::Custom(ref text) if text == crate::tr("放弃修改") => {
                         s.tabs[index].dirty = false;
                     }
                     MessageDialogResult::No => s.tabs[index].dirty = false,
@@ -1368,14 +1429,14 @@ impl Workspace {
         if let Some(path) = &self.tabs[index].draft {
             if let Err(err) = DraftStore::remove(path) {
                 self.tabs[index].dirty = true;
-                self.status = format!("草稿清理失败：{err}");
+                self.status = ui_format!("草稿清理失败：{err}", "Could not clean up draft: {err}");
                 cx.notify();
                 return;
             }
         }
         #[cfg(any(windows, target_os = "macos"))]
         if self.tabs[index].pdf_copy.is_some() {
-            self.status = "已关闭文档，并取消此次另存".into();
+            self.status = crate::tr("已关闭文档，并取消此次另存").into();
         }
         self.clear_disk_preview(index);
         let groups = self.edit_groups.take().filter(|g| g.peer != Some(index));
@@ -1407,11 +1468,11 @@ impl Workspace {
             let store = self
                 .store
                 .as_ref()
-                .ok_or_else(|| io::Error::other("无法访问恢复目录"))?;
+                .ok_or_else(|| io::Error::other(crate::tr("无法访问恢复目录")))?;
             let text = tab.editor.read(cx).committed_value();
             tab.sync_editor(cx)?;
             tab.draft = Some(match &tab.doc {
-                WorkspaceFile::Markdown(doc) => {
+                WorkspaceFile::Markdown(doc) | WorkspaceFile::Text(doc) => {
                     store.checkpoint(tab.draft.as_deref(), doc, text.as_ref())?
                 }
                 WorkspaceFile::Excel(book) => {
@@ -1444,23 +1505,25 @@ impl Workspace {
         let response = self
             .message_dialog
             .clone()
-            .set_title("关闭 titora")
-            .set_description("有未保存的文档。保留草稿后，下次打开 titora 可继续编辑。")
+            .set_title(crate::tr("关闭 titora"))
+            .set_description(crate::tr(
+                "有未保存的文档。保留草稿后，下次打开 titora 可继续编辑。",
+            ))
             .set_buttons(MessageButtons::OkCancelCustom(
-                "保留草稿并关闭".into(),
-                "继续编辑".into(),
+                crate::tr("保留草稿并关闭").into(),
+                crate::tr("继续编辑").into(),
             ))
             .show();
         dialogs::run(cx, response, |s, choice, cx| {
             s.closing = false;
             if choice != MessageDialogResult::Ok
-                && choice != MessageDialogResult::Custom("保留草稿并关闭".into())
+                && choice != MessageDialogResult::Custom(crate::tr("保留草稿并关闭").into())
             {
                 return;
             }
             for index in 0..s.tabs.len() {
                 if let Err(err) = s.checkpoint(index, cx) {
-                    s.status = format!("无法保留草稿：{err}");
+                    s.status = ui_format!("无法保留草稿：{err}", "Could not keep drafts: {err}");
                     cx.notify();
                     return;
                 }
@@ -1475,14 +1538,17 @@ impl Workspace {
         let Some(index) = self.active else { return };
         #[cfg(any(windows, target_os = "macos"))]
         if self.tabs[index].pdf_copy.is_some() {
-            self.status = "PDF 正在另存，请稍候".into();
+            self.status = crate::tr("PDF 正在另存，请稍候").into();
             cx.notify();
             return;
         }
         let tab = &mut self.tabs[index];
+        if tab.read_only_source() {
+            return;
+        }
         let text = tab.editor.read(cx).committed_value();
         if let Err(err) = tab.sync_editor(cx) {
-            self.status = format!("保存失败：{err}");
+            self.status = ui_format!("保存失败：{err}", "Save failed: {err}");
             cx.notify();
             return;
         }
@@ -1493,6 +1559,9 @@ impl Workspace {
                 WorkspaceFile::Pdf(_) => FileDialog::new().add_filter("PDF", &["pdf"]),
                 WorkspaceFile::Excel(_) => FileDialog::new().add_filter("Excel", &["xlsx"]),
                 WorkspaceFile::Word(_) => FileDialog::new().add_filter("Word", &["docx"]),
+                WorkspaceFile::Text(_) => {
+                    FileDialog::new().add_filter(crate::tr("UTF-8 文本"), &["txt"])
+                }
                 WorkspaceFile::Markdown(_) => FileDialog::new().add_filter("Markdown", &["md"]),
             };
             dialogs::run(
@@ -1503,7 +1572,7 @@ impl Workspace {
                     let Some(index) = s.tab_index(id) else { return };
                     let text = s.tabs[index].editor.read(cx).committed_value();
                     if let Err(err) = s.tabs[index].sync_editor(cx) {
-                        s.status = format!("保存失败：{err}");
+                        s.status = ui_format!("保存失败：{err}", "Save failed: {err}");
                         cx.notify();
                         return;
                     }
@@ -1534,7 +1603,7 @@ impl Workspace {
         };
         match result {
             Ok(()) => self.did_save(index, target.is_some(), cx),
-            Err(err) => self.status = format!("保存失败：{err}"),
+            Err(err) => self.status = ui_format!("保存失败：{err}", "Save failed: {err}"),
         }
         self.save_session(cx);
         cx.notify();
@@ -1561,11 +1630,16 @@ impl Workspace {
         tab.temporary = false;
         tab.dirty = false;
         tab.recovered_checkpoint = None;
-        self.status = "已保存".into();
+        self.status = crate::tr("已保存").into();
         if let Some(path) = tab.draft.as_ref() {
             match DraftStore::remove(path) {
                 Ok(()) => tab.draft = None,
-                Err(err) => self.status = format!("已保存，旧草稿清理失败：{err}"),
+                Err(err) => {
+                    self.status = ui_format!(
+                        "已保存，旧草稿清理失败：{err}",
+                        "Saved, but could not remove the old draft: {err}"
+                    )
+                }
             }
         }
         if copy {
@@ -1583,7 +1657,10 @@ impl Workspace {
         if let Some(tree) = &mut self.tree
             && let Err(err) = tree.file_created(path)
         {
-            self.status.push_str(&format!("，目录刷新失败：{err}"));
+            self.status.push_str(&ui_format!(
+                "，目录刷新失败：{err}",
+                "; could not refresh folder: {err}"
+            ));
         }
     }
 
@@ -1593,7 +1670,7 @@ impl Workspace {
         let filename = self.tabs[i].doc.path().with_extension("pdf");
         let id = self.tabs[i].editor.entity_id();
         let response = FileDialog::new()
-            .set_title("导出 Markdown PDF")
+            .set_title(crate::tr("导出 Markdown PDF"))
             .set_directory(filename.parent().unwrap_or(Path::new(".")))
             .add_filter("PDF", &["pdf"])
             .set_file_name(name(&filename))
@@ -1602,7 +1679,7 @@ impl Workspace {
             let Some(path) = path else { return };
             let Some(i) = s.tab_index(id) else { return };
             if let Err(e) = s.start_print_job(i, path.path().into(), None, w, c) {
-                s.status = format!("排印失败：{e}");
+                s.status = ui_format!("排印失败：{e}", "Print layout failed: {e}");
             }
             c.notify();
         });
@@ -1633,7 +1710,7 @@ impl Workspace {
             }
             _ => {
                 let (title, job) = tab.print_job()?;
-                self.status = format!("正在{title}…");
+                self.status = ui_format!("正在{title}…", "Preparing {title}…");
                 let task = cx.background_executor().spawn(async move {
                     let result = job(&path, None, &|| false);
                     (path, result)
@@ -1644,7 +1721,8 @@ impl Workspace {
                         if let Err(err) =
                             result.and_then(|pages| view.finish_pdf(title, &path, folder, pages))
                         {
-                            view.status = format!("排印失败：{err}");
+                            view.status =
+                                ui_format!("排印失败：{err}", "Print layout failed: {err}");
                         }
                         cx.notify();
                     });
@@ -1666,16 +1744,26 @@ impl Workspace {
         if let Some(folder) = folder {
             Self::open_printed_pdf(path)?;
             self.print_previews.push(folder);
-            self.status = format!("{title}预览 · 共 {pages} 页，可在系统预览中打印");
+            self.status = ui_format!(
+                "{title}预览 · 共 {pages} 页，可在系统预览中打印",
+                "{title} preview · {pages} pages · Print from the system viewer"
+            );
         } else {
             if let Some(index) = &self.index {
                 index.file_created(path);
             }
-            self.status = format!("已导出 {pages} 页 · {}", path.display());
+            self.status = ui_format!(
+                "已导出 {pages} 页 · {}",
+                "Exported {pages} pages · {}",
+                path.display()
+            );
             if let Some(tree) = &mut self.tree
                 && let Err(err) = tree.file_created(path)
             {
-                self.status.push_str(&format!(" · 目录刷新失败：{err}"));
+                self.status.push_str(&ui_format!(
+                    " · 目录刷新失败：{err}",
+                    " · Could not refresh folder: {err}"
+                ));
             }
         }
         Ok(())
@@ -1684,7 +1772,7 @@ impl Workspace {
     #[cfg(any(windows, target_os = "macos"))]
     fn open_printed_pdf(path: &Path) -> io::Result<()> {
         #[cfg(windows)]
-        docone_core::open_default(path)?;
+        titora_core::open_default(path)?;
         #[cfg(target_os = "macos")]
         {
             let opened = std::process::Command::new("/usr/bin/open")
@@ -1692,13 +1780,44 @@ impl Workspace {
                 .arg(path)
                 .status()?;
             if !opened.success() {
-                return Err(io::Error::other("无法打开系统预览"));
+                return Err(io::Error::other(crate::tr("无法打开系统预览")));
             }
         }
         Ok(())
     }
 
+    fn toggle_delivery(&mut self, w: &mut Window, c: &mut Context<Self>) {
+        self.show_delivery = !self.show_delivery;
+        if self.show_delivery {
+            self.focus.focus(w);
+            let workspace = c.weak_entity();
+            w.on_next_frame(move |w, c| {
+                let _ = workspace.update(c, |s, _| {
+                    if s.show_delivery && s.focus.is_focused(w) {
+                        s.delivery_focus.focus(w);
+                    }
+                });
+            });
+        } else {
+            self.focus_document(w, c);
+        }
+        c.notify();
+    }
+
+    fn cycle_document(&mut self, forward: bool, w: &mut Window, c: &mut Context<Self>) {
+        if let Some(i) = self.active {
+            let n = self.tabs.len();
+            self.select_document((i + if forward { 1 } else { n - 1 }) % n, w, c);
+            self.focus_document(w, c);
+            self.save_session(c);
+            c.notify();
+        }
+    }
+
     fn toggle_preview(&mut self, cx: &mut Context<Self>) {
+        if self.active.is_none() {
+            return;
+        }
         self.narrow_preview = false;
         self.end_source_views();
         self.edit_groups = None;
@@ -1719,6 +1838,37 @@ impl Workspace {
             .on_click(cx.listener(move |this, _, w, cx| action(this, w, cx)))
     }
 
+    fn toolbar_button(
+        &self,
+        id: &'static str,
+        label: &'static str,
+        cx: &Context<Self>,
+        action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) -> Stateful<Div> {
+        self.keyboard_button(id, label, cx, action)
+            .key_context("TitoraToolbar")
+            .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default())
+    }
+
+    fn toolbar_icon(
+        &self,
+        id: &'static str,
+        label: &'static str,
+        icon: gpui_component::Icon,
+        cx: &Context<Self>,
+        action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) -> Stateful<Div> {
+        self.toolbar_button(id, "", cx, action)
+            .size(content_tools::HEIGHT)
+            .p_0()
+            .justify_center()
+            .child(icon.size(px(16.)))
+            .tooltip(move |_, cx| {
+                cx.new(|_| gpui_component::tooltip::Tooltip::new(label))
+                    .into()
+            })
+    }
+
     fn button_face(
         &self,
         id: impl Into<ElementId>,
@@ -1726,6 +1876,7 @@ impl Workspace {
         cx: &Context<Self>,
     ) -> Stateful<Div> {
         let hover = cx.theme().secondary;
+        let pressed = cx.theme().accent;
         div()
             .id(id)
             .flex_shrink_0()
@@ -1736,15 +1887,22 @@ impl Workspace {
             .rounded_sm()
             .cursor_pointer()
             .hover(move |s| s.bg(hover))
+            .active(move |s| s.bg(pressed))
             .child(label.into())
     }
 
+    fn pane_layout(&self, width: Pixels, split: bool) -> titora_core::preferences::PaneLayout {
+        let root = self.tree.as_ref().map(|tree| tree.root.as_path());
+        self.settings.panes_with_sidebar(
+            width.into(),
+            split,
+            root,
+            !self.sidebar_collapsed && (root.is_some() || self.active.is_none()),
+        )
+    }
+
     fn update_drag(&mut self, x: Pixels, w: &Window) {
-        let layout = self.settings.panes(
-            w.viewport_size().width.into(),
-            true,
-            self.tree.as_ref().map(|t| t.root.as_path()),
-        );
+        let layout = self.pane_layout(w.viewport_size().width, true);
         self.dragged_split = layout.dragged_ratio(x.into(), self.settings.layout.sidebar_right);
     }
 
@@ -1756,7 +1914,21 @@ impl Workspace {
             .overflow_y_scroll()
             .track_scroll(&self.directory_scroll);
         let Some(tree) = &self.tree else {
-            return pane.child(div().p_3().child("尚未打开文件夹"));
+            return pane.child(
+                div()
+                    .p_3()
+                    .flex()
+                    .flex_col()
+                    .items_start()
+                    .gap_2()
+                    .child(crate::tr("尚未打开文件夹"))
+                    .child(self.toolbar_button(
+                        "empty-folder",
+                        crate::tr("打开文件夹…"),
+                        cx,
+                        |s, w, c| s.pick(true, w, c),
+                    )),
+            );
         };
         let root = tree.root.clone();
         pane = pane.child(
@@ -1830,7 +2002,7 @@ impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.restoring.is_some() {
             return div()
-                .key_context("DocOne")
+                .key_context("Titora")
                 .track_focus(&self.focus)
                 .on_action(cx.listener(|s, _: &OpenFile, w, c| s.pick(false, w, c)))
                 .on_action(cx.listener(|s, _: &OpenFolder, w, c| s.pick(true, w, c)))
@@ -1845,7 +2017,7 @@ impl Render for Workspace {
                 .text_color(cx.theme().foreground)
                 .font_family(font_family(self.settings.interface.font))
                 .text_size(px(self.settings.interface.size as f32))
-                .child("正在恢复上次工作区…")
+                .child(crate::tr("正在恢复上次工作区…"))
                 .into_any_element();
         }
         let comparing_disk = self.active.is_some_and(|i| {
@@ -1855,17 +2027,13 @@ impl Render for Workspace {
         });
         let groups = self.edit_groups.filter(|_| !comparing_disk);
         let split = self.active.is_some() && (self.preview || comparing_disk || groups.is_some());
-        let geometry = self.settings.panes(
-            window.viewport_size().width.into(),
-            split,
-            self.tree.as_ref().map(|t| t.root.as_path()),
-        );
+        let geometry = self.pane_layout(window.viewport_size().width, split);
         if geometry.sidebar > 0. {
             self.narrow_tree = false;
         }
         let left = geometry.left.map(|width| {
             self.dragged_split.map_or(width, |ratio| {
-                let available = geometry.content - docone_core::preferences::SPLITTER;
+                let available = geometry.content - titora_core::preferences::SPLITTER;
                 (available * f32::from(ratio) / 100.).clamp(360., available - 360.)
             })
         });
@@ -1873,206 +2041,248 @@ impl Render for Workspace {
         let right_only = narrow_split && self.narrow_preview;
         let ui_size = f32::from(self.settings.interface.size);
         let writing = self.settings.writing;
+        let can_save_as = self
+            .active
+            .is_some_and(|i| !self.tabs[i].read_only_source());
+        let can_export = self
+            .active
+            .is_some_and(|i| !matches!(&self.tabs[i].doc, WorkspaceFile::Text(_)));
+        let can_save = can_save_as
+            && self.active.is_some_and(|i| {
+                #[cfg(any(windows, target_os = "macos"))]
+                {
+                    self.tabs[i].pdf.as_ref().is_none_or(|p| {
+                        let doc = &p.view.read(cx).document;
+                        doc.allows_annotations() || doc.allows_page_management()
+                    })
+                }
+                #[cfg(not(any(windows, target_os = "macos")))]
+                self.tabs.get(i).is_some()
+            });
+        let document_commands_available = self.active.is_some()
+            && !self.show_settings
+            && self.quick_open.is_none()
+            && self.link_panel.is_none()
+            && !self.batch.as_ref().is_some_and(|b| b.visible)
+            && self.reference_review.is_none()
+            && self.word_markdown_review.is_none();
+        #[cfg(any(windows, target_os = "macos"))]
+        let document_commands_available = document_commands_available && self.paper.is_none();
+        let word_commands = document_commands_available
+            && self
+                .active
+                .is_some_and(|i| matches!(self.tabs[i].doc, WorkspaceFile::Word(_)));
+        let markdown_location = document_commands_available
+            && !comparing_disk
+            && groups.is_none()
+            && self.pinned.is_none_or(|i| Some(i) == self.active)
+            && self
+                .active
+                .is_some_and(|i| matches!(self.tabs[i].doc, WorkspaceFile::Markdown(_)));
+        #[cfg(any(windows, target_os = "macos"))]
+        let can_print =
+            document_commands_available && self.active.is_some_and(|i| self.printable(i));
+        #[cfg(not(any(windows, target_os = "macos")))]
+        let can_print = false;
+        let compact = window.viewport_size().width < px(720.);
+        let focus = self.focus.clone();
+        use gpui_component::{
+            Icon, IconName, Sizable,
+            button::{Button, ButtonVariants},
+            menu::DropdownMenu,
+        };
+        let active = self.active.is_some();
         let mut bar = div()
-            .id("workspace-commands")
-            .overflow_x_scroll()
-            .flex_1()
-            .min_w_0()
-            .h(px(40.))
-            .px_3()
+            .id("workspace-toolbar")
             .flex()
             .items_center()
+            .h(px(40.))
+            .px_1()
+            .gap_1()
+            .flex_shrink_0()
             .border_b_1()
             .border_color(cx.theme().border)
-            .child(self.button("new", "新建", cx, |s, w, c| s.new_document(w, c)))
-            .child(self.button("folder", "打开文件夹", cx, |s, w, c| {
-                s.pick(true, w, c)
-            }))
-            .child(self.button("open", "打开文件", cx, |s, w, c| s.pick(false, w, c)));
-        bar = bar.child(self.button("recent", "最近打开", cx, |s, w, c| s.show_recent(w, c)));
-        bar = bar.child(self.button("batch", "批量转换", cx, |s, _, c| s.show_batch(c)));
-        if let Some(i) = self.active {
-            #[cfg(any(windows, target_os = "macos"))]
-            let editable = self.tabs[i].pdf.as_ref().is_none_or(|p| {
-                let doc = &p.view.read(cx).document;
-                doc.allows_annotations() || doc.allows_page_management()
-            });
-            #[cfg(not(any(windows, target_os = "macos")))]
-            let editable = self.tabs.get(i).is_some();
-            if editable {
-                bar = bar.child(self.button("save", "保存", cx, |s, _, c| s.save(false, c)));
-            }
-            bar = bar
-                .child(self.button("copy", "另存为", cx, |s, _, c| s.save(true, c)))
-                .child(self.button("close-tab", "关闭文档", cx, |s, w, c| {
-                    s.close_document(w, c)
-                }))
-                .child(self.button(
-                    "preview",
-                    if self.preview {
-                        "收起预览"
+            .when(cfg!(target_os = "macos"), |bar| bar.flex_1().w_0())
+            .min_w_0()
+            .map(|row| {
+                row.child(self.toolbar_icon(
+                    "narrow-tree",
+                    if geometry.sidebar > 0. || self.narrow_tree {
+                        crate::tr("收起导航")
                     } else {
-                        "分栏预览"
+                        crate::tr("导航")
                     },
-                    cx,
-                    |s, _, c| {
-                        s.toggle_preview(c);
-                    },
-                ));
-            bar = bar.child(self.keyboard_button(
-                "edit-groups",
-                if groups.is_some() {
-                    "合并编辑栏"
-                } else {
-                    "双栏编辑"
-                },
-                cx,
-                |s, w, c| s.toggle_edit_groups(w, c),
-            ));
-            if !self.tabs[i].has_peer() {
-                bar = bar.child(self.keyboard_button(
-                    "same-source",
-                    "双栏编辑此文件",
-                    cx,
-                    |s, w, c| s.split_source(w, c),
-                ));
-            }
-            if matches!(self.tabs[i].doc, WorkspaceFile::Markdown(_))
-                && Self::format_controls_visible(&self.tabs[i].editor, window, cx)
-            {
-                for (id, name, style) in [
-                    ("md-bold", "加粗", docone_core::InlineFormat::Bold),
-                    ("md-italic", "强调", docone_core::InlineFormat::Italic),
-                ] {
-                    bar = bar.child(
-                        self.button(id, name, cx, move |s, w, c| s.format_markdown(style, w, c))
-                            .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default()),
-                    );
-                }
-                bar = bar.child(
-                    self.button("md-link", "链接…", cx, |s, w, c| s.open_link(w, c))
-                        .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default()),
-                );
-            }
-            if self.preview {
-                bar = bar.child(self.button(
-                    "pin",
-                    if self.pinned.is_some() {
-                        "取消固定"
-                    } else {
-                        "固定对照文档"
-                    },
-                    cx,
-                    |s, _, c| {
-                        s.pinned = if s.pinned.is_some() { None } else { s.active };
-                        if let Some(i) = s.pinned {
-                            s.tabs[i].temporary = false;
-                        }
-                        s.save_session(c);
-                        c.notify();
-                    },
-                ));
-            }
-        }
-        if let Some(token) = self.document_export_cancel.clone() {
-            bar = bar.child(self.button(
-                "cancel-md-word",
-                "取消文档导出",
-                cx,
-                move |s, _, c| {
-                    token.store(true, Ordering::Relaxed);
-                    if s.reference_review.take().is_some()
-                        || s.word_markdown_review.take().is_some()
-                    {
-                        s.document_export_cancel = None;
-                        s.status = "已取消文档导出".into();
-                    } else {
-                        s.status = "正在取消文档导出".into();
-                    }
-                    c.notify();
-                },
-            ));
-        }
-        if self.csv_cancel.is_some() {
-            bar = bar.child(self.button("cancel-csv", "取消 CSV 导出", cx, |s, _, c| {
-                s.cancel_csv_export(c)
-            }));
-        }
-        let bar = bar
-            .child(div().flex_1())
-            .child(self.button("quick-open", "快速打开", cx, |s, w, c| {
-                s.find_file(w, c)
-            }))
-            .when(narrow_split, |b| {
-                b.child(self.button(
-                    "switch-pane",
-                    if groups.is_some() {
-                        "切换编辑栏"
-                    } else if right_only {
-                        "返回编辑"
-                    } else {
-                        "查看对照"
-                    },
+                    Icon::new(IconName::PanelLeft),
                     cx,
                     move |s, w, c| {
-                        if let Some(g) = groups {
-                            s.switch_group(!g.right, w, c);
-                            return;
-                        }
-                        s.narrow_preview = !s.narrow_preview;
-                        if s.narrow_preview {
-                            s.focus.focus(w);
+                        if geometry.sidebar > 0. {
+                            s.sidebar_collapsed = true;
+                        } else if s.sidebar_collapsed {
+                            s.sidebar_collapsed = false;
+                            s.narrow_tree =
+                                s.pane_layout(w.viewport_size().width, split).sidebar == 0.;
                         } else {
-                            s.focus_document(w, c);
+                            s.narrow_tree = !s.narrow_tree;
                         }
                         c.notify();
                     },
                 ))
             })
-            .child(div().flex_1());
-        let bar = div()
-            .flex()
-            .w_full()
-            .items_center()
-            .flex_shrink_0()
-            .when(geometry.sidebar == 0., |b| {
-                b.child(self.button("narrow-tree", "导航", cx, |s, _, c| {
-                    s.narrow_tree = !s.narrow_tree;
-                    c.notify();
-                }))
-            })
-            .child(bar)
-            .child(
-                self.button(
-                    "settings",
-                    if self.show_settings {
-                        "完成"
-                    } else {
-                        "设置"
-                    },
-                    cx,
-                    |s, w, c| s.toggle_preferences(w, c),
+            .when(!cfg!(target_os = "macos"), |row| {
+                row.child(
+                    Button::new("file-menu")
+                        .small()
+                        .ghost()
+                        .icon(IconName::File)
+                        .w(px(42.))
+                        .h(content_tools::HEIGHT)
+                        .dropdown_caret(true)
+                        .tooltip(crate::tr("文件"))
+                        .dropdown_menu(move |menu, _, _| {
+                            menu.action_context(focus.clone())
+                                .menu(crate::tr("新建…"), Box::new(NewDocument))
+                                .menu(crate::tr("打开文件…"), Box::new(OpenFile))
+                                .menu(crate::tr("打开文件夹…"), Box::new(OpenFolder))
+                                .menu(crate::tr("最近打开…"), Box::new(crate::OpenRecent))
+                                .menu(crate::tr("快速打开…"), Box::new(FindFile))
+                                .separator()
+                                .menu_with_enable(crate::tr("保存"), Box::new(Save), can_save)
+                                .menu_with_enable(
+                                    crate::tr("另存为…"),
+                                    Box::new(crate::SaveAs),
+                                    can_save_as,
+                                )
+                                .menu_with_enable(
+                                    crate::tr("关闭文档"),
+                                    Box::new(crate::CloseDocument),
+                                    active,
+                                )
+                                .menu(crate::tr("批量转换…"), Box::new(crate::ShowBatch))
+                                .separator()
+                                .menu(crate::tr("设置…"), Box::new(Preferences))
+                        }),
                 )
-                .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default()),
+            })
+            .when(!active || (!cfg!(target_os = "macos") && !compact), |row| {
+                row.child(self.toolbar_icon(
+                    "open",
+                    crate::tr("打开文件"),
+                    Icon::new(IconName::FolderOpen),
+                    cx,
+                    |s, w, c| s.pick(false, w, c),
+                ))
+            })
+            .when(
+                !cfg!(target_os = "macos") && can_save && !(compact && narrow_split),
+                |row| {
+                    row.child(self.toolbar_icon(
+                        "save",
+                        crate::tr("保存"),
+                        Icon::default().path("brand/save.svg"),
+                        cx,
+                        |s, _, c| s.save(false, c),
+                    ))
+                },
             );
+        let mut trailing = div().flex().items_center().flex_shrink_0();
+        if let Some(i) = self.active {
+            let focus = self.focus.clone();
+            let preview_label = if self.preview {
+                crate::tr("收起预览")
+            } else {
+                crate::tr("分栏预览")
+            };
+            let groups_label = if groups.is_some() {
+                crate::tr("合并编辑栏")
+            } else {
+                crate::tr("双栏编辑")
+            };
+            let has_peer = self.tabs[i].has_peer();
+            let pin_label = if self.pinned.is_some() {
+                crate::tr("取消固定")
+            } else {
+                crate::tr("固定对照文档")
+            };
+            let preview = self.preview;
+            trailing = trailing.child(
+                Button::new("view-menu")
+                    .small()
+                    .ghost()
+                    .icon(IconName::Eye)
+                    .w(px(42.))
+                    .h(content_tools::HEIGHT)
+                    .dropdown_caret(true)
+                    .tooltip(crate::tr("视图"))
+                    .dropdown_menu(move |menu, _, _| {
+                        menu.action_context(focus.clone())
+                            .menu(preview_label, Box::new(crate::TogglePreview))
+                            .separator()
+                            .menu(groups_label, Box::new(crate::ToggleEditGroups))
+                            .menu_with_enable(
+                                crate::tr("双栏编辑此文件"),
+                                Box::new(crate::SplitSource),
+                                !has_peer,
+                            )
+                            .when(preview, |m| {
+                                m.separator().menu(pin_label, Box::new(crate::PinPreview))
+                            })
+                    }),
+            );
+            trailing = trailing.when(can_export, |bar| {
+                bar.child(self.toolbar_button(
+                    "delivery",
+                    crate::tr("导出 ▾"),
+                    cx,
+                    Self::toggle_delivery,
+                ))
+            });
+        }
+        let trailing = trailing.when(narrow_split, |b| {
+            b.child(self.toolbar_button(
+                "switch-pane",
+                if groups.is_some() {
+                    crate::tr("切栏")
+                } else if right_only {
+                    crate::tr("编辑")
+                } else {
+                    crate::tr("对照")
+                },
+                cx,
+                move |s, w, c| {
+                    if let Some(g) = groups {
+                        s.switch_group(!g.right, w, c);
+                        return;
+                    }
+                    s.narrow_preview = !s.narrow_preview;
+                    if s.narrow_preview {
+                        s.focus.focus(w);
+                    } else {
+                        s.focus_document(w, c);
+                    }
+                    c.notify();
+                },
+            ))
+        });
         let mut showing_markdown = false;
         let mut content = div().flex().flex_col().flex_1().min_w_0().h_full();
         if let Some(index) = self.active {
+            let single = self.tabs.len() == 1;
             let mut tabs = div()
                 .id("tabs")
                 .flex()
-                .flex_shrink_0()
+                .items_center()
+                .min_w_0()
                 .overflow_x_scroll()
-                .h(px(36.))
-                .border_b_1()
-                .border_color(cx.theme().border);
+                .flex_1()
+                .when(single, |row| row.justify_center())
+                .when(!single, |row| row.h(px(34.)));
             let mut counts = HashMap::new();
             for tab in &self.tabs {
                 *counts.entry(tab.doc.path().file_name()).or_insert(0usize) += 1;
             }
             for (i, tab) in self.tabs.iter().enumerate() {
                 let path = tab.doc.path();
-                let mut label = if counts.get(&path.file_name()).copied().unwrap_or_default() > 1 {
+                let label = if counts.get(&path.file_name()).copied().unwrap_or_default() > 1 {
                     self.tree
                         .as_ref()
                         .and_then(|t| path.strip_prefix(&t.root).ok())
@@ -2082,44 +2292,130 @@ impl Render for Workspace {
                 } else {
                     name(path)
                 };
-                if tab.temporary {
-                    label.push_str(" · 预览");
-                }
-                if tab.external.is_some() {
-                    label.push_str(" · 磁盘变化");
-                }
-                if tab.dirty {
-                    label.push_str(" •");
-                }
-                tabs = tabs.child(
-                    div()
-                        .id(("tab", i))
-                        .px_3()
-                        .h_full()
-                        .flex_shrink_0()
-                        .flex()
-                        .items_center()
-                        .when(i == index, |v| {
-                            v.border_b_2().border_color(cx.theme().primary)
-                        })
-                        .cursor_pointer()
-                        .child(label)
-                        .on_click(cx.listener(move |s, e: &ClickEvent, w, cx| {
-                            if e.click_count() >= 2 {
-                                s.tabs[i].temporary = false;
-                            }
-                            s.opening.leave(None);
-                            s.select_document(i, w, cx);
-                            s.focus_document(w, cx);
-                            s.save_session(cx);
-                            cx.notify();
-                        })),
-                );
+                let full_path: SharedString = path.display().to_string().into();
+                let hover = cx.theme().secondary;
+                tabs =
+                    tabs.child(
+                        div()
+                            .id(("tab", i))
+                            .px_3()
+                            .h(px(32.))
+                            .when(single, |v| v.min_w_0())
+                            .when(!single, |v| v.flex_shrink_0())
+                            .flex()
+                            .items_center()
+                            .gap_1()
+                            .when(i == index && !single, |v| {
+                                v.bg(hover).border_b_2().border_color(cx.theme().primary)
+                            })
+                            .hover(move |v| v.bg(hover))
+                            .cursor_pointer()
+                            .tooltip(move |_, c| {
+                                c.new(|_| gpui_component::tooltip::Tooltip::new(full_path.clone()))
+                                    .into()
+                            })
+                            .child(div().max_w(px(210.)).truncate().child(label))
+                            .when(tab.temporary, |v| v.child(crate::tr("· 预览")))
+                            .when(tab.external.is_some(), |v| v.child(crate::tr("· 磁盘变化")))
+                            .when(tab.dirty, |v| v.child("•"))
+                            .when(!single, |tab| {
+                                tab.tab_index(0).key_context("TitoraToolbar").on_action(
+                                    cx.listener(move |s, _: &crate::ActivateControl, w, c| {
+                                        s.select_document(i, w, c);
+                                        s.focus_document(w, c);
+                                        s.save_session(c);
+                                        c.notify();
+                                    }),
+                                )
+                            })
+                            .on_click(cx.listener(move |s, e: &ClickEvent, w, cx| {
+                                if e.click_count() >= 2 {
+                                    s.tabs[i].temporary = false;
+                                }
+                                s.opening.leave(None);
+                                s.select_document(i, w, cx);
+                                s.focus_document(w, cx);
+                                s.save_session(cx);
+                                cx.notify();
+                            })),
+                    );
             }
+            if compact && !single {
+                let documents: Vec<_> = self
+                    .tabs
+                    .iter()
+                    .map(|tab| {
+                        let path = tab.doc.path();
+                        let label = if counts.get(&path.file_name()).copied().unwrap_or(0) > 1 {
+                            path.display().to_string()
+                        } else {
+                            name(path)
+                        };
+                        (tab.watch.clone(), label)
+                    })
+                    .collect();
+                let owner = cx.weak_entity();
+                let label = name(self.tabs[index].doc.path());
+                let reserved = if narrow_split { 294. } else { 248. };
+                let name_width =
+                    (f32::from(window.viewport_size().width) - reserved).clamp(40., 200.);
+                tabs = div()
+                    .id("document-switcher")
+                    .flex_1()
+                    .w_0()
+                    .min_w_0()
+                    .flex()
+                    .items_center()
+                    .child(
+                        Button::new("choose-document")
+                            .small()
+                            .ghost()
+                            .compact()
+                            .h(content_tools::HEIGHT)
+                            .child(div().max_w(px(name_width)).truncate().child(label))
+                            .when(self.tabs[index].dirty, |b| b.child("•"))
+                            .dropdown_caret(true)
+                            .tooltip(crate::tr("切换文档"))
+                            .dropdown_menu(move |mut menu, _, _| {
+                                menu = content_tools::popup(menu);
+                                for (i, (watch, label)) in documents.iter().enumerate() {
+                                    let owner = owner.clone();
+                                    let watch = watch.clone();
+                                    menu = menu.item(
+                                        gpui_component::menu::PopupMenuItem::new(label.clone())
+                                            .checked(i == index)
+                                            .on_click(move |_, w, c| {
+                                                let owner = owner.clone();
+                                                let watch = watch.clone();
+                                                w.defer(c, move |w, c| {
+                                                    let _ = owner.update(c, |s, c| {
+                                                        if let Some(i) =
+                                                            s.tabs.iter().position(|t| {
+                                                                Arc::ptr_eq(&t.watch, &watch)
+                                                            })
+                                                        {
+                                                            s.select_document(i, w, c);
+                                                            s.focus_document(w, c);
+                                                            s.save_session(c);
+                                                            c.notify();
+                                                        }
+                                                    });
+                                                });
+                                            }),
+                                    );
+                                }
+                                menu
+                            }),
+                    );
+            }
+            let left_width = left.unwrap_or(geometry.content);
+            let right_width = left.map_or(geometry.content, |l| {
+                geometry.content - l - titora_core::preferences::SPLITTER
+            });
             let mut panes = div().flex().flex_1().min_h_0();
             let left_index = groups.filter(|g| g.right).map_or(Some(index), |g| g.peer);
             if groups.map_or(!right_only, |g| !narrow_split || !g.right) {
-                let body = self.edit_pane(left_index, false, groups, window, cx);
+                let body = self.edit_pane(left_index, false, groups, left_width, window, cx);
                 panes = panes.child(
                     div()
                         .min_w_0()
@@ -2132,7 +2428,7 @@ impl Render for Workspace {
             if left.is_some() {
                 panes = panes.child(
                     div()
-                        .w(px(docone_core::preferences::SPLITTER))
+                        .w(px(titora_core::preferences::SPLITTER))
                         .relative()
                         .flex_shrink_0()
                         .bg(cx.theme().border),
@@ -2141,7 +2437,7 @@ impl Render for Workspace {
             if let Some(g) = groups {
                 if !narrow_split || g.right {
                     let right = if g.right { Some(index) } else { g.peer };
-                    let body = self.edit_pane(right, true, groups, window, cx);
+                    let body = self.edit_pane(right, true, groups, right_width, window, cx);
                     panes = panes.child(
                         div()
                             .relative()
@@ -2156,15 +2452,23 @@ impl Render for Workspace {
                 }
             } else if split && (!narrow_split || right_only) {
                 let right = self.pinned.unwrap_or(index);
+                #[cfg(target_os = "macos")]
+                let web_button = if !comparing_disk && (right_only || right != index) {
+                    self.web_preview_button(&self.tabs[right], true, cx)
+                } else {
+                    None
+                };
+                #[cfg(not(target_os = "macos"))]
+                let web_button: Option<Stateful<Div>> = None;
                 let tab = if comparing_disk {
                     &mut self.disk_preview.as_mut().unwrap().1
                 } else {
                     &mut self.tabs[right]
                 };
                 let title = if comparing_disk {
-                    "磁盘快照 · 只读"
+                    crate::tr("磁盘快照 · 只读")
                 } else {
-                    "预览"
+                    crate::tr("预览")
                 };
                 let pane = div()
                     .relative()
@@ -2187,6 +2491,7 @@ impl Render for Workspace {
                             .items_center()
                             .justify_between()
                             .child(format!("{title} · {}", name(tab.doc.path())))
+                            .children(web_button)
                             .when(
                                 !comparing_disk
                                     && right == index
@@ -2197,7 +2502,7 @@ impl Render for Workspace {
                                             .id("locate-preview-source")
                                             .cursor_pointer()
                                             .text_color(cx.theme().muted_foreground)
-                                            .child("定位源码")
+                                            .child(crate::tr("定位源码"))
                                             .on_click(|_, w, c| {
                                                 w.dispatch_action(
                                                     Box::new(crate::LocatePreviewSource),
@@ -2209,6 +2514,28 @@ impl Render for Workspace {
                             ),
                     )
                     .child(match &tab.doc {
+                        WorkspaceFile::Text(_) => {
+                            use gpui_component::input::RopeExt;
+                            let source = tab.editor.read(cx).text().clone();
+                            uniform_list(
+                                ("source-preview", tab.editor.entity_id()),
+                                source.lines_len(),
+                                move |rows, _, _| {
+                                    rows.map(|row| {
+                                        div()
+                                            .h(px(ui_size * 1.5))
+                                            .child(source.slice_line(row).to_string())
+                                    })
+                                    .collect()
+                                },
+                            )
+                            .with_horizontal_sizing_behavior(
+                                ListHorizontalSizingBehavior::Unconstrained,
+                            )
+                            .font_family(font_family(Typeface::Mono))
+                            .size_full()
+                            .into_any_element()
+                        }
                         WorkspaceFile::Markdown(_) => {
                             showing_markdown = true;
                             div()
@@ -2234,7 +2561,8 @@ impl Render for Workspace {
                             .update(cx, |v, c| v.canvas(true, c))
                             .into_any_element(),
                         WorkspaceFile::Excel(_) => {
-                            Self::sheet_view(tab, right, false, false, cx).into_any_element()
+                            Self::sheet_view(tab, right, false, false, right_width, cx)
+                                .into_any_element()
                         }
                         WorkspaceFile::Word(_) => {
                             Self::word_page(tab, right, false, false, comparing_disk, cx)
@@ -2245,64 +2573,49 @@ impl Render for Workspace {
                     p.child(self.split_grip(cx))
                 }));
             }
-            if matches!(&self.tabs[index].doc, WorkspaceFile::Markdown(_)) {
-                tabs = tabs.child(div().flex_1()).child(self.button(
-                    "markdown-word",
-                    if cfg!(any(target_os = "macos", windows)) {
-                        "排印与导出…"
-                    } else {
-                        "导出 Word…"
-                    },
-                    cx,
-                    move |s, _, c| {
-                        let panel = &mut s.tabs[index].word_export;
-                        *panel = if panel.is_some() {
-                            None
-                        } else {
-                            Some(Default::default())
-                        };
-                        c.notify();
-                    },
-                ));
-            }
-            if matches!(&self.tabs[index].doc, WorkspaceFile::Word(_)) {
-                tabs = tabs
-                    .child(div().flex_1())
-                    .child(self.button("word-find", "查找与替换…", cx, |s, w, c| {
-                        s.open_word_find(w, c)
-                    }))
-                    .child(
-                        self.button("word-to-md", "导出 Markdown…", cx, move |s, _, c| {
-                            let panel = &mut s.tabs[index].markdown_export;
-                            *panel = if panel.is_some() {
-                                None
-                            } else {
-                                Some(Default::default())
-                            };
-                            c.notify();
-                        }),
-                    );
-            }
-            #[cfg(any(windows, target_os = "macos"))]
-            if self.printable(index) && !matches!(self.tabs[index].doc, WorkspaceFile::Markdown(_))
+            if matches!(self.tabs[index].doc, WorkspaceFile::Markdown(_))
+                && !compact
+                && Self::format_controls_visible(&self.tabs[index].editor, window, cx)
             {
+                for (id, name, style) in [
+                    (
+                        "md-bold",
+                        crate::tr("加粗"),
+                        titora_core::InlineFormat::Bold,
+                    ),
+                    (
+                        "md-italic",
+                        crate::tr("强调"),
+                        titora_core::InlineFormat::Italic,
+                    ),
+                ] {
+                    tabs = tabs.child(
+                        self.button(id, name, cx, move |s, w, c| s.format_markdown(style, w, c))
+                            .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default()),
+                    );
+                }
                 tabs = tabs.child(
-                    self.button("print-proof", "排印与导出…", cx, |s, w, c| {
-                        s.open_paper(w, c)
+                    self.button("md-link", crate::tr("链接…"), cx, |s, w, c| {
+                        s.open_link(w, c)
                     })
                     .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default()),
                 );
             }
-            content = content.child(tabs);
+            if groups.is_some_and(|g| g.peer.is_some_and(|peer| peer != index))
+                && self.tabs.len() == 2
+                && !narrow_split
+            {
+                bar = bar.child(div().flex_1());
+            } else {
+                bar = bar.child(tabs);
+            }
+            if can_export && self.show_delivery {
+                content = content.child(self.delivery_panel(index, cx));
+            }
             let shared_word = self.tabs[index]
                 .source_peer
                 .as_ref()
                 .is_some_and(|p| p.word_scroll.is_some());
-            if (groups.is_none() || shared_word)
-                && let Some(controls) = self.word_alignment_controls(index, window, cx)
-            {
-                content = content.child(controls);
-            }
             if (groups.is_none() || shared_word)
                 && let Some(find) = self.tabs[index].word_find.as_ref().filter(|s| s.visible)
             {
@@ -2334,11 +2647,10 @@ impl Render for Workspace {
                             .h(px(37.5))
                             .text_color(cx.theme().foreground),
                     )
-                    .child(if cfg!(target_os = "macos") {
-                        "打开 Markdown、Word、Excel、PDF 文件或工作文件夹。"
-                    } else {
-                        "打开 Markdown、Word、Excel 文件或工作文件夹。"
-                    }),
+                    .child(ui_format!(
+                        "打开文档、文本文件或工作文件夹。",
+                        "Open a document, text file, or workspace folder."
+                    )),
             );
         }
         if !showing_markdown {
@@ -2385,15 +2697,52 @@ impl Render for Workspace {
                 if let Some(saved) = tab.recovered_checkpoint {
                     let minutes = saved.elapsed().unwrap_or_default().as_secs() / 60;
                     if minutes == 0 {
-                        format!("恢复草稿 · 刚刚记录 · {path}")
+                        ui_format!(
+                            "恢复草稿 · 刚刚记录 · {path}",
+                            "Recovery draft · Saved just now · {path}"
+                        )
                     } else {
-                        format!("恢复草稿 · {minutes} 分钟前记录 · {path}")
+                        ui_format!(
+                            "恢复草稿 · {minutes} 分钟前记录 · {path}",
+                            "Recovery draft · Saved {minutes} min ago · {path}"
+                        )
                     }
                 } else {
                     path.to_string()
                 }
             })
             .unwrap_or_default();
+        let mut status_actions = div().flex().items_center();
+        if let Some(token) = self.document_export_cancel.clone() {
+            status_actions = status_actions.child(self.button(
+                "cancel-md-word",
+                crate::tr("取消文档导出"),
+                cx,
+                move |s, _, c| {
+                    token.store(true, Ordering::Relaxed);
+                    if s.reference_review.take().is_some()
+                        || s.word_markdown_review.take().is_some()
+                    {
+                        s.document_export_cancel = None;
+                        s.status = crate::tr("已取消文档导出").into();
+                    } else {
+                        s.status = crate::tr("正在取消文档导出").into();
+                    }
+                    c.notify();
+                },
+            ));
+        }
+        if self.csv_cancel.is_some() {
+            status_actions = status_actions.child(self.button(
+                "cancel-csv",
+                crate::tr("取消 CSV 导出"),
+                cx,
+                |s, _, c| s.cancel_csv_export(c),
+            ));
+        }
+        let bar = bar.child(trailing);
+        #[cfg(target_os = "macos")]
+        let bar = gpui_component::TitleBar::new().h(px(40.)).child(bar);
         let workspace = div()
             .relative()
             .key_context(
@@ -2409,12 +2758,12 @@ impl Render for Workspace {
                         .is_some_and(|i| self.tabs[i].source_peer.is_some())
                         && self.batch.is_none()
                     {
-                        "DocOne DocOneWord DocOneSharedWord"
+                        "Titora TitoraWord TitoraSharedWord"
                     } else {
-                        "DocOne DocOneWord"
+                        "Titora TitoraWord"
                     }
                 } else {
-                    "DocOne"
+                    "Titora"
                 },
             )
             .on_action(cx.listener(|s, _: &crate::UndoParagraph, w, c| {
@@ -2423,60 +2772,71 @@ impl Render for Workspace {
             .on_action(cx.listener(|s, _: &crate::RedoParagraph, w, c| {
                 s.change_clause(word_alignment::ClauseChange::Redo, w, c)
             }))
-            .on_action(cx.listener(|s, _: &crate::SplitSource, w, c| {
-                if !s.show_settings
-                    && s.quick_open.is_none()
-                    && s.link_panel.is_none()
-                    && s.batch.is_none()
-                {
-                    s.split_source(w, c);
-                }
-            }))
-            .on_action(cx.listener(|s, _: &crate::ToggleEditGroups, w, c| {
-                if !s.show_settings
-                    && s.quick_open.is_none()
-                    && s.link_panel.is_none()
-                    && s.batch.is_none()
-                {
-                    s.toggle_edit_groups(w, c);
-                }
-            }))
-            .on_action(cx.listener(move |s, _: &crate::SwitchEditGroup, w, c| {
-                if !s.show_settings
-                    && s.quick_open.is_none()
-                    && s.link_panel.is_none()
-                    && s.batch.is_none()
-                    && let Some(g) = groups
-                {
-                    s.switch_group(!g.right, w, c);
-                }
-            }))
-            .on_action(cx.listener(|s, _: &crate::WordReplaceField, w, c| {
-                s.open_word_find(w, c);
-                if !s.show_settings
-                    && s.quick_open.is_none()
-                    && let Some(f) = s
+            .when(document_commands_available && can_export, |el| {
+                el.on_action(
+                    cx.listener(|s, _: &crate::ToggleExport, w, c| s.toggle_delivery(w, c)),
+                )
+            })
+            .when(document_commands_available, |el| {
+                el.when(self.tabs.len() > 1, |el| {
+                    el.on_action(
+                        cx.listener(|s, _: &crate::NextDocument, w, c| {
+                            s.cycle_document(true, w, c)
+                        }),
+                    )
+                    .on_action(cx.listener(
+                        |s, _: &crate::PreviousDocument, w, c| s.cycle_document(false, w, c),
+                    ))
+                })
+                .on_action(
+                    cx.listener(|s, _: &crate::ToggleEditGroups, w, c| s.toggle_edit_groups(w, c)),
+                )
+                .when(
+                    self.active.is_some_and(|i| !self.tabs[i].has_peer()),
+                    |el| {
+                        el.on_action(
+                            cx.listener(|s, _: &crate::SplitSource, w, c| s.split_source(w, c)),
+                        )
+                    },
+                )
+                .when_some(groups, |el, g| {
+                    el.on_action(cx.listener(move |s, _: &crate::SwitchEditGroup, w, c| {
+                        s.switch_group(!g.right, w, c)
+                    }))
+                })
+            })
+            .when(document_commands_available && self.preview, |el| {
+                el.on_action(cx.listener(|s, _: &crate::PinPreview, _, c| {
+                    s.pinned = if s.pinned.is_some() { None } else { s.active };
+                    if let Some(i) = s.pinned {
+                        s.tabs[i].temporary = false;
+                    }
+                    s.save_session(c);
+                    c.notify();
+                }))
+            })
+            .when(word_commands, |el| {
+                el.on_action(cx.listener(|s, _: &crate::WordReplaceField, w, c| {
+                    s.open_word_find(w, c);
+                    if let Some(f) = s
                         .active
                         .and_then(|i| s.tabs[i].word_find.as_ref())
                         .filter(|f| f.visible)
-                {
-                    f.replacement.focus_handle(c).focus(w);
-                }
-            }))
+                    {
+                        f.replacement.focus_handle(c).focus(w);
+                    }
+                }))
+                .on_action(cx.listener(|s, _: &crate::FindWord, w, c| s.open_word_find(w, c)))
+            })
             .on_action(cx.listener(|s, _: &crate::FocusStyles, w, c| s.focus_styles(w, c)))
             .on_action(cx.listener(|s, _: &crate::FocusAlignment, w, c| s.focus_alignment(w, c)))
-            .on_action(cx.listener(|s, _: &crate::FindWord, w, c| s.open_word_find(w, c)))
-            .on_action(cx.listener(|s, _: &crate::ShowPrintPreview, w, c| {
-                #[cfg(any(windows, target_os = "macos"))]
-                if !s.show_settings
-                    && s.quick_open.is_none()
-                    && s.link_panel.is_none()
-                    && s.reference_review.is_none()
-                {
-                    s.open_paper(w, c);
-                }
-            }))
-            .id("docone-workspace")
+            .when(can_print, |el| {
+                el.on_action(cx.listener(|_s, _: &crate::ShowPrintPreview, _w, _c| {
+                    #[cfg(any(windows, target_os = "macos"))]
+                    _s.open_paper(_w, _c);
+                }))
+            })
+            .id("titora-workspace")
             .on_mouse_move(cx.listener(|s, e: &MouseMoveEvent, w, c| {
                 if s.dragged_split.is_some() {
                     if e.pressed_button == Some(MouseButton::Left) {
@@ -2497,7 +2857,12 @@ impl Render for Workspace {
                         next.workspace_splits.insert(root.root.clone(), ratio);
                         match next.save(&s.data) {
                             Ok(()) => s.settings = next,
-                            Err(err) => s.status = format!("分栏比例保存失败：{err}"),
+                            Err(err) => {
+                                s.status = ui_format!(
+                                    "分栏比例保存失败：{err}",
+                                    "Could not save split ratio: {err}"
+                                )
+                            }
                         }
                         c.notify();
                     }
@@ -2544,18 +2909,22 @@ impl Render for Workspace {
                     s.locate_markdown_source(a, w, c);
                 }),
             )
-            .on_action(cx.listener(|s, _: &crate::LocateMarkdownPreview, w, c| {
-                s.locate_markdown_preview(w, c)
-            }))
-            .on_action(cx.listener(|s, _: &crate::LocatePreviewSource, w, c| {
-                if let Some(action) = s
-                    .markdown_pane
-                    .as_ref()
-                    .and_then(|p| p.read(c).rendered.as_ref()?.source_at(None, c))
-                {
-                    s.locate_markdown_source(&action, w, c);
-                }
-            }))
+            .when(markdown_location, |el| {
+                el.on_action(cx.listener(|s, _: &crate::LocateMarkdownPreview, w, c| {
+                    s.locate_markdown_preview(w, c)
+                }))
+            })
+            .when(markdown_location && self.preview, |el| {
+                el.on_action(cx.listener(|s, _: &crate::LocatePreviewSource, w, c| {
+                    if let Some(action) = s
+                        .markdown_pane
+                        .as_ref()
+                        .and_then(|p| p.read(c).rendered.as_ref()?.source_at(None, c))
+                    {
+                        s.locate_markdown_source(&action, w, c);
+                    }
+                }))
+            })
             .on_action(cx.listener(|s, _: &crate::FindInFolder, w, cx| {
                 if !s.show_settings && s.link_panel.is_none() {
                     s.find_in_folder(w, cx)
@@ -2571,20 +2940,29 @@ impl Render for Workspace {
                     s.new_document(w, cx)
                 }
             }))
-            .on_action(cx.listener(|s, _: &Save, _, cx| {
-                if !s.show_settings && s.link_panel.is_none() {
-                    s.save(false, cx)
-                }
-            }))
+            .when(document_commands_available && can_save, |el| {
+                el.on_action(cx.listener(|s, _: &Save, _, c| s.save(false, c)))
+            })
+            .when(document_commands_available && can_save_as, |el| {
+                el.on_action(cx.listener(|s, _: &crate::SaveAs, _, c| s.save(true, c)))
+            })
+            .when(document_commands_available, |el| {
+                el.on_action(
+                    cx.listener(|s, _: &crate::CloseDocument, w, c| s.close_document(w, c)),
+                )
+                .on_action(cx.listener(|s, _: &crate::TogglePreview, _, c| s.toggle_preview(c)))
+            })
             .on_drop(
                 cx.listener(|s, files: &ExternalPaths, w, cx| s.open_files(files.paths(), w, cx)),
             )
             .on_action(cx.listener(|s, _: &crate::ShowRecovery, w, c| s.show_recovery(w, c)))
-            .on_action(cx.listener(|s, _: &crate::CancelOpen, _, c| {
-                if let Some(path) = s.opening.latest().cloned() {
-                    s.cancel_open(&path, c);
-                }
-            }))
+            .when(self.opening.latest().is_some(), |el| {
+                el.on_action(cx.listener(|s, _: &crate::CancelOpen, _, c| {
+                    if let Some(path) = s.opening.latest().cloned() {
+                        s.cancel_open(&path, c);
+                    }
+                }))
+            })
             .on_action(cx.listener(|s, _: &crate::OpenRecent, w, c| {
                 if !s.show_settings && s.link_panel.is_none() {
                     s.show_recent(w, c);
@@ -2613,7 +2991,7 @@ impl Render for Workspace {
             .on_action(|_: &crate::OpenProductWebsite, _, cx| {
                 cx.open_url(crate::PRODUCT_WEBSITE);
             })
-            .on_action(cx.listener(|s, _: &crate::QuitDocOne, _, c| {
+            .on_action(cx.listener(|s, _: &crate::QuitTitora, _, c| {
                 if s.may_close(c) {
                     c.quit();
                 }
@@ -2652,10 +3030,11 @@ impl Render for Workspace {
                     .items_center()
                     .gap_3()
                     .text_size(px(ui_size - 1.))
+                    .child(status_actions)
                     .when_some(self.opening.latest().cloned(), |row, path| {
                         row.child(self.keyboard_button(
                             "cancel-open",
-                            format!("取消打开 {}", name(&path)),
+                            ui_format!("取消打开 {}", "Cancel opening {}", name(&path)),
                             cx,
                             move |s, _, cx| s.cancel_open(&path, cx),
                         ))

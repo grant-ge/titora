@@ -80,7 +80,7 @@ impl Stamp {
 }
 pub(crate) fn open_regular(path: &Path) -> io::Result<File> {
     if !fs::symlink_metadata(path)?.is_file() {
-        return Err(io::Error::other("原路径已不是普通文件"));
+        return Err(io::Error::other(crate::i18n::tr("原路径已不是普通文件")));
     }
     File::open(path)
 }
@@ -117,7 +117,7 @@ pub struct DiskWatch {
 impl WorkspaceFile {
     fn baseline(&self) -> [u8; 32] {
         match self {
-            Self::Markdown(d) => d.digest,
+            Self::Markdown(d) | Self::Text(d) => d.digest,
             Self::Word(d) => d.package.digests().1,
             Self::Excel(d) => d.package.digests().1,
             #[cfg(any(windows, target_os = "macos"))]
@@ -140,7 +140,7 @@ impl WorkspaceFile {
             || self.baseline() != report.baseline
             || !matches!(report.content, DiskContent::Current | DiskContent::Modified)
         {
-            return Err(io::Error::other("移动记录已过期"));
+            return Err(io::Error::other(crate::i18n::tr("移动记录已过期")));
         }
         self.relocate(&report.location, report.identity)
     }
@@ -151,12 +151,14 @@ impl WorkspaceFile {
         destination: &Path,
     ) -> io::Result<()> {
         if self.path() != watch.path || self.baseline() != watch.baseline {
-            return Err(io::Error::other("标签已切换到其他文件版本"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "标签已切换到其他文件版本",
+            )));
         }
         let file = watch
             .file
             .as_ref()
-            .ok_or_else(|| io::Error::other("缺少原文件句柄"))?;
+            .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少原文件句柄")))?;
         self.relocate(destination, Some(Stamp::read(file)?.identity))
     }
     fn relocate(&mut self, destination: &Path, identity: Option<FileIdentity>) -> io::Result<()> {
@@ -167,16 +169,25 @@ impl WorkspaceFile {
                 .and_then(|file| Stamp::read(&file))
                 .is_ok_and(|s| s.identity != id)
         {
-            return Err(io::Error::other("文件位置再次变化，请等待目录刷新"));
+            return Err(io::Error::other(crate::i18n::tr(
+                "文件位置再次变化，请等待目录刷新",
+            )));
         }
         let ext = |x: &str| path.extension().is_some_and(|e| e.eq_ignore_ascii_case(x));
         match self {
             Self::Markdown(d) if is_markdown(&path) => d.path = path,
+            Self::Text(d) if crate::document::TextKind::for_path(&path).ok() == Some(d.kind) => {
+                d.path = path
+            }
             Self::Word(d) if ext("docx") => d.package.path = path,
             Self::Excel(d) if ext("xlsx") => d.package.path = path,
             #[cfg(any(windows, target_os = "macos"))]
             Self::Pdf(d) if ext("pdf") => d.path = path,
-            _ => return Err(io::Error::other("文件扩展名已更改，可另存本地副本")),
+            _ => {
+                return Err(io::Error::other(crate::i18n::tr(
+                    "文件扩展名已更改，可另存本地副本",
+                )));
+            }
         }
         Ok(())
     }
@@ -240,7 +251,9 @@ impl DiskWatch {
         } else {
             let same = digest(&mut file)? == self.baseline;
             if Stamp::read(&file)? != stamp {
-                return Err(io::Error::other("磁盘文件正在写入，等待下一次检查"));
+                return Err(io::Error::other(crate::i18n::tr(
+                    "磁盘文件正在写入，等待下一次检查",
+                )));
             }
             same
         };
@@ -269,11 +282,11 @@ mod platform {
         os::{fd::AsRawFd, unix::ffi::OsStringExt},
     };
     unsafe extern "C" {
-        fn docone_handle_path(fd: i32, buf: *mut u8, len: usize) -> usize;
+        fn titora_handle_path(fd: i32, buf: *mut u8, len: usize) -> usize;
     }
     pub fn location(f: &File) -> Option<PathBuf> {
         let mut buf = vec![0u8; 1024];
-        let n = unsafe { docone_handle_path(f.as_raw_fd(), buf.as_mut_ptr(), buf.len()) };
+        let n = unsafe { titora_handle_path(f.as_raw_fd(), buf.as_mut_ptr(), buf.len()) };
         if n == 0 {
             return None;
         }

@@ -1,5 +1,5 @@
 use super::*;
-use docone_core::{PdfDocument, PreparedPdfCopy};
+use titora_core::{PdfDocument, PreparedPdfCopy};
 
 impl Workspace {
     pub(super) fn start_pdf_copy(
@@ -22,7 +22,7 @@ impl Workspace {
             .clone();
         let owner = tab.watch.clone();
         tab.pdf_copy = Some(owner.clone());
-        self.status = format!("正在另存 {}", name(&path));
+        self.status = ui_format!("正在另存 {}", "Saving a copy of {}", name(&path));
         let executor = cx.background_executor().clone();
         let prepare = move |snapshot: PdfDocument| {
             let path = path.clone();
@@ -62,7 +62,7 @@ impl Workspace {
         let tab = &mut self.tabs[index];
         if !Arc::ptr_eq(owner, &tab.watch) {
             tab.pdf_copy = None;
-            self.status = "文件已移动或重载，请重新另存".into();
+            self.status = crate::tr("文件已移动或重载，请重新另存").into();
             cx.notify();
             return None;
         }
@@ -79,7 +79,9 @@ impl Workspace {
                 self.did_save(index, true, cx);
                 self.save_session(cx);
             }
-            Err(err) => self.status = format!("另存 PDF 失败：{err}"),
+            Err(err) => {
+                self.status = ui_format!("另存 PDF 失败：{err}", "Could not save PDF copy: {err}")
+            }
         }
         cx.notify();
         None
