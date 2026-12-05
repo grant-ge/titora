@@ -1,21 +1,38 @@
-# titora
+# Titora
 
-titora 是用 Rust 和 GPUI 开发的本地桌面文档编辑器。打开项目文件夹后，可以在目录树中浏览文件、搜索正文，在双栏中对照合同和报价，再保存或导出交付。当前开发范围覆盖 Markdown、Word（DOCX）、Excel（XLSX）和 PDF。
+简体中文 · [English](README.en.md) · [产品主页](https://grant-ge.github.io/titora/)
 
-- [产品需求](docs/产品需求.md) · [交互原型](code/demo/index.html) · [桌面视觉规范](docs/桌面视觉规范.md)
-- [构建、安装和验收](docs/原生工程包复核.md) · [迭代计划](docs/迭代计划.md)
-- [GitHub 构建与发行](docs/GitHub发布.md) · [下载发行版](https://github.com/grant-ge/titora/releases)
+Titora 是一款本地桌面文档工作台。打开一个项目文件夹，就能把 Word 合同和 Excel 报价放在双栏里核对，写下 Markdown 会议记录，再打开随附的 PDF 查阅原文。文件仍按项目原有的目录组织。
 
-## 本地开发
+![Titora 桌面预览，段落工具位于合同正文上方](site/assets/word-zh.webp)
 
-支持 macOS Apple Silicon 和 Windows x64。准备 Rust、Python 3.11 或更新版本，以及平台 SDK。Windows 使用 Visual Studio x64 开发者终端，并将下列 `python3` 换成 `py -3`。首次构建要下载锁定的依赖。
+## 在一个项目里工作
+
+| 文件 | 可以做什么 |
+| --- | --- |
+| Word（.docx） | 修改正文、段落样式和对齐方式，插入或删除表格行。 |
+| Excel（.xlsx） | 查看单元格和公式，筛选报价明细，将工作表导出为 CSV 或 PDF。 |
+| Markdown（.md） | 撰写笔记，对照源码与排版预览。 |
+| PDF（.pdf） | 阅读附件，搜索可选取的文字并定位到对应页面。 |
+
+例如，客户调整了设备数量。把合同和报价并排打开，通过工作区正文搜索找到设备名称，对照修改合同和报价，再预览要交付的 PDF。桌面预览版提供简体中文和 English，可在「设置 → 外观 → 界面语言」切换。
+
+## 从源码构建
+
+Titora 使用 Rust 和 GPUI。构建目标为 Apple Silicon Mac 和 Windows x64。准备 Rust、Python 3.11 或更高版本及相应平台 SDK。在 Windows 上打开 Visual Studio x64 开发者终端，并把下文的 `python3` 替换为 `py -3`。
 
 ```sh
-cd code
+git clone https://github.com/grant-ge/titora.git
+cd titora/code
 python3 scripts/build_desktop.py prepare
 python3 scripts/build_desktop.py package --offline
 ```
 
-`prepare` 下载和校验依赖。`package` 运行工作区测试、生成原生工程包，并在有图形会话的机器上验证窗口和文档操作。输出位于 `code/target/packages/`。修改 Rust 代码后运行 `cargo fmt --all -- --check`。提交变更时说明影响的格式和平台，并附上用过的验收步骤。
+首次准备会下载并校验锁定的依赖。打包脚本运行工作区测试、生成原生安装包，并使用图形会话验收文档操作。输出目录为 `code/target/packages/`。发行包信息见 [GitHub Releases](https://github.com/grant-ge/titora/releases)。
 
-以前的本地工程包和排印 PDF 保存在验收机器上。可复建的样本、构建脚本和历史文字记录随源码提供。
+## 工程资料
+
+- [产品需求](docs/产品需求.md) · [交互原型](code/demo/index.html) · [桌面视觉规范](docs/桌面视觉规范.md)
+- [构建、安装和验收](docs/原生工程包复核.md) · [GitHub 构建与发行](docs/GitHub发布.md) · [迭代计划](docs/迭代计划.md)
+
+修改 Rust 代码后，在 `code/` 下运行 `cargo fmt --all -- --check`。提交变更时请注明验证过的格式、平台和操作。

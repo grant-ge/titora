@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 10 243 75" role="img" aria-labelledby="title">
+  <title id="title">Titora</title>
+  <g fill="#292A2E" transform="translate(4 4)">
+    <path d="M2 15h49l2 16h-3c-3-9-6-12-13-12h-5v45c0 5 2 6 10 6v3H11v-3c8 0 10-1 10-6V19h-5C9 19 6 22 3 31H0z"/>
+    <g transform="translate(13)">
+      <path transform="translate(64)" d="M0 36c7-2 12-8 15-18h3v16h16l-2 4H18v22c0 6 3 9 7 9 3 0 6-1 9-4l2 2c-4 5-9 8-15 8-9 0-13-5-13-14V38H0z"/>
+      <path d="M42 20a5.4 5.4 0 1 1 10.8 0A5.4 5.4 0 0 1 42 20zm-5 17 14-4 2 1v33c0 4 2 5 7 5v2H37v-2c5 0 6-1 6-5V42c0-3-1-4-6-3z"/>
+      <path fill-rule="evenodd" d="M117 33c12 0 21 8 21 20 0 13-9 22-22 22-12 0-21-8-21-20 0-13 9-22 22-22zm-1 3c-7 0-10 7-10 17 0 11 4 19 11 19s10-7 10-17c0-11-4-19-11-19z" transform="translate(7)"/>
+      <path d="m141 37 14-4 2 1v9c3-6 7-10 12-10 4 0 6 2 6 5 0 3-2 5-5 5-3 0-5-2-7-2-3 0-5 3-6 7v19c0 4 2 5 8 5v2h-24v-2c5 0 6-1 6-5V42c0-3-1-4-6-3z" transform="translate(8)"/>
+      <path fill-rule="evenodd" d="M189 33c9 0 14 5 14 13v20c0 4 2 5 5 4v2c-2 2-5 3-8 3-4 0-6-2-7-6-4 4-8 6-13 6-7 0-11-4-11-10 0-7 5-11 24-16v-4c0-6-2-9-7-9-4 0-6 2-7 6-1 2-2 4-5 4-2 0-4-2-4-4 0-5 8-9 19-9zm4 19c-10 3-14 6-14 11 0 4 3 6 6 6 3 0 6-1 8-4z" transform="translate(16)"/>
+    </g>
+  </g>
+</svg>
