@@ -6,7 +6,7 @@
     <title>Titora — A local workspace for documents</title>
     <meta
       name="description"
-      content="Open a project folder to edit documents, check spreadsheets and read the source material side by side."
+      content="Bring several local folders into one workspace. Edit documents, check spreadsheets and read the source material side by side."
     />
     <link rel="canonical" href="https://grant-ge.github.io/titora/" />
     <link
@@ -30,7 +30,7 @@
     />
     <meta
       property="og:description"
-      content="Open a project folder to edit documents, check spreadsheets and read the source material side by side."
+      content="Bring several local folders into one workspace. Edit documents, check spreadsheets and read the source material side by side."
     />
     <meta
       property="og:image"
@@ -56,8 +56,8 @@
         <h1>Documents,<br /><i>side by side.</i></h1>
         <div class="lead">
           <p>
-            Titora puts your contracts, spreadsheets, notes and PDFs in one
-            local workspace. Open a folder and work on the files together.
+            Open the contract from your project folder and the estimate from
+            your supplier’s folder. Review them side by side in Titora.
           </p>
           <a
             class="button"
@@ -143,6 +143,14 @@
           </figcaption>
         </figure>
       </fieldset>
+      <section class="folders" aria-labelledby="folders-title">
+        <div>
+          <h2 id="folders-title">One window, several folders</h2>
+          <p>Each folder has its own tree. A line marks the file you’re editing as you browse. Close a folder to close its tabs together. If any have unsaved changes, Titora asks once.</p>
+        </div>
+        <img src="./assets/workspace-folders.webp" width="960" height="404"
+          loading="lazy" alt="Two project folders in the sidebar. The active meeting notes have a gold line, and the hovered quote has a gray background." />
+      </section>
       <section id="formats" class="formats">
         <div>
           <h2>Inside the folder</h2>
@@ -164,11 +172,31 @@
           </li>
           <li>
             <strong>Markdown</strong><code>.md</code>
-            <p>Write project notes with the source and preview in view.</p>
+            <p>Write notes, jump between headings in the outline and see the rendered preview.</p>
           </li>
           <li>
             <strong>PDF</strong><code>.pdf</code>
             <p>Read attachments and jump to matches in selectable text.</p>
+          </li>
+          <li>
+            <strong>Plain text</strong><code>.txt</code>
+            <p>Edit UTF-8 text and preserve its line endings when you save.</p>
+          </li>
+          <li>
+            <strong>CSV / TSV</strong><code>.csv · .tsv</code>
+            <p>Switch between the read-only table and source text. Item codes keep their leading zeros.</p>
+          </li>
+          <li>
+            <strong>PowerPoint</strong><code>.pptx</code>
+            <p>Read slide text in order. On macOS, open the slide layout in a separate window.</p>
+          </li>
+          <li>
+            <strong>HTML / CSS</strong><code>.html · .css</code>
+            <p>Inspect source files. On macOS, preview a static page or stylesheet example.</p>
+          </li>
+          <li>
+            <strong>SubRip</strong><code>.srt</code>
+            <p>Install the <a href="https://github.com/grant-ge/titora/blob/main/code/plugins/README.md">macOS subtitle plugin</a> to read cues by timestamp and search their text.</p>
           </li>
         </ul>
       </section>

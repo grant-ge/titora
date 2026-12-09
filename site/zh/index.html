@@ -6,7 +6,7 @@
     <title>Titora — 本地文档工作台</title>
     <meta
       name="description"
-      content="打开本地项目文件夹，并排修改文档、核对报价、查阅原始资料。"
+      content="在同一工作台打开多个本地目录，并排修改合同、核对报价、查阅参考资料。"
     />
     <link rel="canonical" href="https://grant-ge.github.io/titora/zh/" />
     <link
@@ -27,7 +27,7 @@
     <meta property="og:title" content="Titora — 本地文档工作台" />
     <meta
       property="og:description"
-      content="打开本地项目文件夹，并排修改文档、核对报价、查阅原始资料。"
+      content="在同一工作台打开多个本地目录，并排修改合同、核对报价、查阅参考资料。"
     />
     <meta
       property="og:image"
@@ -53,8 +53,7 @@
         <h1>项目文档，<br /><i>并排查看。</i></h1>
         <div class="lead">
           <p>
-            用 Titora 打开本地文件夹，把合同和报价并排放好，随时翻阅会议笔记和
-            PDF 附件。
+            合同在项目目录，报价在供应商目录。用 Titora 同时打开两个目录，就能一边看合同，一边核对报价。
           </p>
           <a
             class="button"
@@ -135,6 +134,14 @@
           </figcaption>
         </figure>
       </fieldset>
+      <section class="folders" aria-labelledby="folders-title">
+        <div>
+          <h2 id="folders-title">多个目录，一个窗口</h2>
+          <p>每个目录都能独立展开。浏览其他文件时，左侧细线始终标出正在编辑的文件。点目录名旁的 × 可一起关闭它的标签，有未保存的修改时会统一询问。</p>
+        </div>
+        <img src="../assets/workspace-folders.webp" width="960" height="404"
+          loading="lazy" alt="侧栏中的客户项目和参考资料目录。会议记录旁有选中标线，鼠标划过的报价说明显示灰色底。" />
+      </section>
       <section id="formats" class="formats">
         <div>
           <h2>文件夹里</h2>
@@ -151,11 +158,31 @@
           </li>
           <li>
             <strong>Markdown</strong><code>.md</code>
-            <p>撰写项目笔记，并排查看源码和排版效果。</p>
+            <p>撰写笔记，通过大纲跳转到章节，并排查看源码和排版效果。</p>
           </li>
           <li>
             <strong>PDF</strong><code>.pdf</code>
             <p>阅读附件，搜索可选取的文字并跳转到匹配页。</p>
+          </li>
+          <li>
+            <strong>纯文本</strong><code>.txt</code>
+            <p>编辑 UTF-8 文本，保存时保留原有换行方式。</p>
+          </li>
+          <li>
+            <strong>CSV / TSV</strong><code>.csv · .tsv</code>
+            <p>在只读表格与源码间切换，物料编号里的前导零也会保留。</p>
+          </li>
+          <li>
+            <strong>PowerPoint</strong><code>.pptx</code>
+            <p>按顺序阅读幻灯片文字，在 macOS 上可另开窗口查看版式。</p>
+          </li>
+          <li>
+            <strong>HTML / CSS</strong><code>.html · .css</code>
+            <p>查看源码，在 macOS 上可预览静态网页或样式示例。</p>
+          </li>
+          <li>
+            <strong>SubRip</strong><code>.srt</code>
+            <p>安装 <a href="https://github.com/grant-ge/titora/blob/main/code/plugins/README.md#中文使用说明">macOS 字幕插件</a>，即可按时间码阅读字幕、查找台词。</p>
           </li>
         </ul>
       </section>
