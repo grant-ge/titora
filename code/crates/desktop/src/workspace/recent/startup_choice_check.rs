@@ -122,7 +122,7 @@ impl StartupChoiceCheck {
         let chooser = || {
             s.startup_pending
                 && s.tabs.is_empty()
-                && s.tree.is_none()
+                && s.tree().is_none()
                 && s.quick_open
                     .as_ref()
                     .is_some_and(|(v, _)| v.clone().downcast::<RecentPanel>().is_ok())
@@ -130,7 +130,7 @@ impl StartupChoiceCheck {
         match (self.phase.as_str(), self.step) {
             ("prepare", 0) => {
                 check(
-                    s.tree.as_ref().is_some_and(|t| t.root == project)
+                    s.tree().is_some_and(|t| t.root == project)
                         && word_draft()
                         && !s.settings.choose_file_on_startup,
                     "旧设置未恢复工作区",
@@ -185,7 +185,7 @@ impl StartupChoiceCheck {
                 }
                 check(
                     !s.startup_pending
-                        && s.tree.as_ref().is_some_and(|t| t.root == project)
+                        && s.tree().is_some_and(|t| t.root == project)
                         && word_draft()
                         && s.tabs
                             .iter()
@@ -207,7 +207,7 @@ impl StartupChoiceCheck {
                 check(
                     !s.startup_pending
                         && s.quick_open.is_none()
-                        && s.tree.is_none()
+                        && s.tree().map(|t| t.root.as_path()) == expected.parent()
                         && s.tabs.len() == 1
                         && s.tabs[0].doc.path() == expected,
                     "未单独打开指定文档",

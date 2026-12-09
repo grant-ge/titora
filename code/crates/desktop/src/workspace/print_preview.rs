@@ -618,6 +618,15 @@ impl Workspace {
                 self.keyboard_button(id, label, c, action)
                     .key_context("TitoraPrintButton")
             };
+        let command =
+            |id: &'static str,
+             label: &'static str,
+             tone,
+             enabled,
+             action: fn(&mut Self, &mut Window, &mut Context<Self>)| {
+                self.command_button(id, label, tone, enabled, c, action)
+                    .key_context("TitoraPrintButton")
+            };
         let mut header = div()
             .flex()
             .items_center()
@@ -687,12 +696,13 @@ impl Workspace {
                             .justify_center()
                             .h(px(38.))
                             .gap_2()
-                            .child(
-                                button("paper-prev", crate::tr("上一页"), |s, w, c| {
-                                    s.paper_page(false, w, c)
-                                })
-                                .when(page == 1, |b| b.opacity(0.45)),
-                            )
+                            .child(command(
+                                "paper-prev",
+                                crate::tr("上一页"),
+                                Tone::Secondary,
+                                page > 1,
+                                |s, w, c| s.paper_page(false, w, c),
+                            ))
                             .child(ui_format!(
                                 "{} / {} · 原稿第 {} 页",
                                 "{} / {} · Original page {}",
@@ -700,12 +710,13 @@ impl Workspace {
                                 pages,
                                 r.start() + page - 1
                             ))
-                            .child(
-                                button("paper-next", crate::tr("下一页"), |s, w, c| {
-                                    s.paper_page(true, w, c)
-                                })
-                                .when(page == pages, |b| b.opacity(0.45)),
-                            ),
+                            .child(command(
+                                "paper-next",
+                                crate::tr("下一页"),
+                                Tone::Secondary,
+                                page < pages,
+                                |s, w, c| s.paper_page(true, w, c),
+                            )),
                     );
             } else if p.pending {
                 canvas = canvas
@@ -1010,26 +1021,26 @@ impl Workspace {
                     .when(p.error.is_empty(), |status| status.truncate())
                     .child(feedback),
             )
+            .child(command(
+                "paper-system",
+                if matches!(p.content, Content::Markdown(_)) {
+                    crate::tr("保存并打开…")
+                } else {
+                    crate::tr("用系统查看器打开")
+                },
+                Tone::Secondary,
+                ready,
+                |s, w, c| s.print_external(w, c),
+            ))
             .child(
-                button(
-                    "paper-system",
-                    if matches!(p.content, Content::Markdown(_)) {
-                        crate::tr("保存并打开…")
-                    } else {
-                        crate::tr("用系统查看器打开")
-                    },
-                    |s, w, c| s.print_external(w, c),
+                command(
+                    "paper-export",
+                    crate::tr("导出 PDF…"),
+                    Tone::Primary,
+                    ready,
+                    |s, w, c| s.choose_paper_target(true, false, w, c),
                 )
-                .when(!ready, |b| b.opacity(0.45)),
-            )
-            .child(
-                button("paper-export", crate::tr("导出 PDF…"), |s, w, c| {
-                    s.choose_paper_target(true, false, w, c)
-                })
-                .track_focus(&p.last)
-                .bg(c.theme().primary)
-                .text_color(c.theme().primary_foreground)
-                .when(!ready, |b| b.opacity(0.45)),
+                .track_focus(&p.last),
             );
         div()
             .id("print-layer")

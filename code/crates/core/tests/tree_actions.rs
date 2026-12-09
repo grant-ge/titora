@@ -296,7 +296,7 @@ fn attachments_are_listed_and_external_open_rejects_stale_selections() -> io::Re
     let mut tree = Tree::open(temp.path())?;
     let root = tree.target(&tree.root)?;
     let path = tree.root.join("客户 报价, 签章.png");
-    fs::write(&path, b"attachment")?;
+    fs::write(&path, b"\x89PNG\r\n\x1a\n")?;
     tree.refresh_directory(&tree.root.clone())?;
     assert!(
         tree.visible()

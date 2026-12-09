@@ -81,7 +81,7 @@ impl Workspace {
             c.notify();
             return;
         }
-        if let Some(scope) = self.tree.as_ref().map(|t| t.root.clone()) {
+        if let Some(scope) = self.tree().map(|t| t.root.clone()) {
             self.begin_batch(scope, c);
         } else {
             let response = FileDialog::new()
@@ -385,8 +385,8 @@ impl Workspace {
                     }
                     if matches!(&state, Progress::Written(_)) {
                         let path = b.entries[i].target();
-                        if let Some(index) = &self.index {
-                            index.file_created(path);
+                        for folder in &self.folders {
+                            folder.index_file(path);
                         }
                         if let Some(parent) = path.parent() {
                             parents.insert(parent.to_owned());
@@ -396,8 +396,9 @@ impl Workspace {
                 }
             }
         }
-        if let Some(tree) = &mut self.tree {
-            for parent in parents {
+        for folder in &mut self.folders {
+            let tree = &mut folder.tree;
+            for parent in &parents {
                 if let Err(e) = tree.refresh_directory(&parent) {
                     b.issues.push(ui_format!(
                         "目录刷新失败：{e}",

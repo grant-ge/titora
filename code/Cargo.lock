@@ -6023,7 +6023,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "titora"
-version = "0.1.137"
+version = "0.1.141"
 dependencies = [
  "async-channel 2.5.0",
  "async-lock",
@@ -6056,6 +6056,7 @@ dependencies = [
  "percent-encoding",
  "png 0.17.16",
  "quick-xml 0.39.4",
+ "regex",
  "serde",
  "serde_json",
  "sha2 0.11.3",

@@ -9,6 +9,7 @@ fn page_label(page: Page) -> &'static str {
         Page::Layout => crate::tr("工作区布局"),
         Page::LocalData => crate::tr("本机数据"),
         Page::Files => crate::tr("文件与搜索"),
+        Page::Plugins => crate::tr("格式插件"),
         Page::Writing => crate::tr("Markdown 写作"),
     }
 }
@@ -80,27 +81,23 @@ impl Workspace {
         c: &Context<Self>,
         action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
-        let ring = c.theme().primary;
-        let click = std::rc::Rc::new(action);
-        let activate = click.clone();
-        self.button_face(id, label, c)
-            .on_action(c.listener(move |s, _: &crate::ActivateControl, w, c| activate(s, w, c)))
-            .on_click(c.listener(move |s, event: &ClickEvent, w, c| {
-                if matches!(event, ClickEvent::Mouse(_)) {
-                    click(s, w, c);
-                }
-            }))
-            .tab_index(0)
-            .border_1()
-            .border_color(gpui::transparent_black())
-            .focus(move |style| {
-                style.shadow(vec![BoxShadow {
-                    color: ring,
-                    offset: point(px(0.), px(0.)),
-                    blur_radius: px(0.),
-                    spread_radius: px(2.),
-                }])
-            })
+        self.command_button(id, label.into(), Tone::Quiet, true, c, action)
+    }
+
+    pub(super) fn command_button(
+        &self,
+        id: impl Into<ElementId>,
+        content: impl IntoElement,
+        tone: Tone,
+        enabled: bool,
+        c: &Context<Self>,
+        action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) -> Stateful<Div> {
+        let face = controls::face(id, content, tone, enabled, c);
+        if !enabled {
+            return face;
+        }
+        controls::activate(face, c, action)
     }
 
     pub(super) fn change_settings(
@@ -151,7 +148,7 @@ impl Workspace {
         w: &mut Window,
         c: &mut Context<Self>,
     ) {
-        let Some(tree) = &self.tree else { return };
+        let Some(tree) = self.tree() else { return };
         let mut next = self.settings.clone();
         match next.exclude_search_directory(&tree.root, directory) {
             Ok(()) => self.save_settings(next, w, c),
@@ -221,8 +218,10 @@ impl Workspace {
             Page::Files,
             Page::Writing,
             Page::LocalData,
+            Page::Plugins,
         ]
         .into_iter()
+        .filter(|p| *p != Page::Plugins || titora_core::plugins::SUPPORTED)
         .enumerate()
         {
             nav = nav.child(
@@ -233,9 +232,13 @@ impl Workspace {
                     s.settings_scroll.set_offset(Point::default());
                     c.notify();
                 })
+                .justify_start()
                 .when(i == 0, |b| b.track_focus(&self.settings_first))
                 .when(page == self.settings_page, |b| {
-                    b.bg(c.theme().accent).font_weight(FontWeight::SEMIBOLD)
+                    b.bg(c.theme().accent)
+                        .text_color(c.theme().accent_foreground)
+                        .border_color(c.theme().primary)
+                        .font_weight(FontWeight::SEMIBOLD)
                 }),
             );
         }
@@ -256,6 +259,7 @@ impl Workspace {
                     .child(page_label(self.settings_page)),
             );
         let hint = match self.settings_page {
+            Page::Plugins => crate::tr("打开匹配的文件时，Titora 会使用已安装的格式插件。"),
             Page::LocalData => crate::tr("磁盘占用按文件长度统计，草稿包含恢复所需的快照与图片。"),
             Page::Appearance => crate::tr("应用于目录、标签和工具栏。"),
             Page::Layout => crate::tr("应用于所有文件夹。拖动分隔线可单独调整当前工作区。"),
@@ -376,7 +380,7 @@ impl Workspace {
                         stacked,
                         c,
                     ));
-                if let Some(root) = self.tree.as_ref().map(|t| t.root.clone())
+                if let Some(root) = self.tree().map(|t| t.root.clone())
                     && let Some(ratio) = self.settings.workspace_splits.get(&root)
                 {
                     body = body.child(
@@ -417,8 +421,8 @@ impl Workspace {
                     stacked,
                     c,
                 ));
-                if let Some(tree) = &self.tree {
-                    let root = tree.root.clone();
+                if let Some(folder) = self.tree().map(|t| t.root.clone()) {
+                    let root = folder.clone();
                     body = body.child(
                         div()
                             .min_h(px(44.))
@@ -440,7 +444,7 @@ impl Workspace {
                                         let root = root.clone();
                                         dialogs::run_in(w, c, response, move |s, path, w, c| {
                                             let Some(path) = path else { return };
-                                            if s.tree.as_ref().is_some_and(|t| t.root == root) {
+                                            if s.tree().is_some_and(|t| t.root == root) {
                                                 s.exclude_search_directory(path.path(), w, c);
                                             }
                                         });
@@ -450,14 +454,14 @@ impl Workspace {
                                 .tab_index(0),
                             ),
                     );
-                    if let Some(scope) = self.settings.search_exclusions(&tree.root) {
+                    if let Some(scope) = self.settings.search_exclusions(&folder) {
                         self.settings_rows
                             .resize_with((scope.directories().len() + 4).max(5), || {
                                 c.focus_handle()
                             });
                         for (i, relative) in scope.directories().iter().enumerate() {
                             let path = relative.clone();
-                            let root = tree.root.clone();
+                            let root = folder.clone();
                             body = body.child(
                                 div()
                                     .flex()
@@ -494,7 +498,7 @@ impl Workspace {
                         }
                     }
                 }
-                if let Some(index) = &self.index {
+                if let Some(index) = self.index() {
                     let scope = self.settings.search_exclusions(index.root());
                     if !self
                         .search_usage
@@ -528,14 +532,14 @@ impl Workspace {
                         );
                     }
                 }
-                let row = match &self.index {
+                let row = match self.index() {
                     Some(index) => {
                         self.settings
                             .search_exclusions(index.root())
                             .map_or(0, |s| s.directories().len())
                             + 4
                     }
-                    None if self.tree.is_some() => 2,
+                    None if self.tree().is_some() => 2,
                     None => 1,
                 };
                 if row >= self.settings_rows.len() {
@@ -553,6 +557,24 @@ impl Workspace {
                     stacked,
                     c,
                 ));
+                if titora_core::plugins::SUPPORTED {
+                    body = body.child(div().mt_3().flex().child(self.command_button(
+                        "manage-format-plugins",
+                        crate::tr("管理格式插件…"),
+                        Tone::Secondary,
+                        true,
+                        c,
+                        |s, _, c| {
+                            s.settings_error = None;
+                            s.settings_page = Page::Plugins;
+                            s.settings_scroll.set_offset(Point::default());
+                            c.notify();
+                        },
+                    )));
+                }
+            }
+            Page::Plugins => {
+                body = body.child(self.format_plugin_settings(c));
             }
             Page::LocalData => {
                 body = self.local_data_body(body, stacked, c);
@@ -673,29 +695,32 @@ impl Workspace {
                     .py_2()
                     .border_t_1()
                     .border_color(c.theme().border)
-                    .when(self.settings_page != Page::LocalData, |bar| {
-                        bar.child(self.keyboard_button(
-                            "reset-page",
-                            crate::tr("恢复本页默认值"),
-                            c,
-                            |s, w, c| {
-                                let page = s.settings_page;
-                                let root = s.tree.as_ref().map(|t| t.root.clone());
-                                s.change_settings(
-                                    |p| {
-                                        p.reset(page);
-                                        if page == Page::Files
-                                            && let Some(root) = root
-                                        {
-                                            p.clear_search_exclusions(&root);
-                                        }
-                                    },
-                                    w,
-                                    c,
-                                );
-                            },
-                        ))
-                    })
+                    .when(
+                        !matches!(self.settings_page, Page::LocalData | Page::Plugins),
+                        |bar| {
+                            bar.child(self.keyboard_button(
+                                "reset-page",
+                                crate::tr("恢复本页默认值"),
+                                c,
+                                |s, w, c| {
+                                    let page = s.settings_page;
+                                    let root = s.tree().map(|t| t.root.clone());
+                                    s.change_settings(
+                                        |p| {
+                                            p.reset(page);
+                                            if page == Page::Files
+                                                && let Some(root) = root
+                                            {
+                                                p.clear_search_exclusions(&root);
+                                            }
+                                        },
+                                        w,
+                                        c,
+                                    );
+                                },
+                            ))
+                        },
+                    )
                     .child(
                         self.keyboard_button(
                             "third-party-notices",

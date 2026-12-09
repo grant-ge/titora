@@ -148,7 +148,7 @@ impl IndexUsageCheck {
                 .clone()
                 .update(c, |f, c| f.set_value("查无此报价编号", w, c)),
             11 => {
-                if ws.index.as_ref().unwrap().search_snapshot_bytes()? != self.source_bytes {
+                if ws.index().unwrap().search_snapshot_bytes()? != self.source_bytes {
                     return Ok(false);
                 }
                 let p = picker()?;

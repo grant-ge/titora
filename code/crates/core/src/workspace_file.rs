@@ -1,3 +1,4 @@
+use crate::formats::Adapter;
 use crate::{Document, WordDocument, Workbook};
 use std::{io, path::Path};
 
@@ -14,23 +15,14 @@ impl WorkspaceFile {
     /// Create a new file of the format selected by its extension. Existing paths are preserved.
     pub fn create(path: &Path) -> io::Result<()> {
         let path = std::path::absolute(path)?;
-        if path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("docx"))
-        {
-            Document::create_word(&path)
-        } else if path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("xlsx"))
-        {
-            Workbook::create(&path)
-        } else if crate::is_markdown(&path) || crate::is_plain_text(&path) {
-            Document::create(&path).map(|_| ())
-        } else {
-            Err(io::Error::other(crate::ui_format!(
+        match crate::formats::resolve(&path).map(|f| f.adapter) {
+            Some(Adapter::Word) => Document::create_word(&path),
+            Some(Adapter::Workbook) => Workbook::create(&path),
+            Some(Adapter::Markdown | Adapter::Plain) => Document::create(&path).map(|_| ()),
+            _ => Err(io::Error::other(crate::ui_format!(
                 "请选择 Markdown、TXT、DOCX 或 XLSX 扩展名",
                 "Choose a Markdown, TXT, DOCX or XLSX extension",
-            )))
+            ))),
         }
     }
     pub fn open(path: &Path) -> io::Result<(Self, String)> {
@@ -55,50 +47,52 @@ impl WorkspaceFile {
         snapshot_directory: Option<&Path>,
     ) -> io::Result<(Self, String)> {
         check()?;
-        if path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("docx"))
-        {
-            return Ok((
-                Self::Word(Box::new(WordDocument::open_checked(
-                    path,
-                    check,
-                    snapshot_directory,
-                )?)),
-                String::new(),
-            ));
+        if crate::plugins::known(path) {
+            return crate::plugins::open(path, check);
         }
-        if path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("xlsx"))
-        {
-            return Ok((
-                Self::Excel(Box::new(Workbook::open_checked(
-                    path,
-                    check,
-                    snapshot_directory,
-                )?)),
-                String::new(),
-            ));
-        }
-        if path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
-        {
+        match crate::formats::registered(path).map(|f| f.adapter) {
+            Some(Adapter::Word) => {
+                return Ok((
+                    Self::Word(Box::new(WordDocument::open_checked(
+                        path,
+                        check,
+                        snapshot_directory,
+                    )?)),
+                    String::new(),
+                ));
+            }
+            Some(Adapter::Workbook) => {
+                return Ok((
+                    Self::Excel(Box::new(Workbook::open_checked(
+                        path,
+                        check,
+                        snapshot_directory,
+                    )?)),
+                    String::new(),
+                ));
+            }
             #[cfg(any(windows, target_os = "macos"))]
-            return Ok((
-                Self::Pdf(crate::PdfDocument::open_checked(
-                    path,
-                    check,
-                    snapshot_directory,
-                )?),
-                String::new(),
-            ));
+            Some(Adapter::Pdf) => {
+                return Ok((
+                    Self::Pdf(crate::PdfDocument::open_checked(
+                        path,
+                        check,
+                        snapshot_directory,
+                    )?),
+                    String::new(),
+                ));
+            }
             #[cfg(not(any(windows, target_os = "macos")))]
-            return Err(io::Error::new(
-                io::ErrorKind::Unsupported,
-                crate::i18n::tr("此平台的 PDF 阅读尚未接入"),
-            ));
+            Some(Adapter::Pdf) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    crate::i18n::tr("此平台的 PDF 阅读尚未接入"),
+                ));
+            }
+            Some(Adapter::Presentation) => {
+                return crate::presentation::open(path, check, snapshot_directory);
+            }
+            Some(Adapter::Markdown | Adapter::Plain | Adapter::Source) | None => {}
         }
         let (doc, text) = Document::open(path)?;
         Ok((Self::from_document(doc), text))

@@ -13,14 +13,7 @@ use std::{
 };
 
 pub(crate) fn supported(path: &Path) -> bool {
-    is_markdown(path)
-        || crate::is_plain_text(path)
-        || crate::is_text_preview(path)
-        || path.extension().and_then(|s| s.to_str()).is_some_and(|e| {
-            ["docx", "xlsx", "pdf"]
-                .iter()
-                .any(|ext| e.eq_ignore_ascii_case(ext))
-        })
+    crate::formats::supported(path)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

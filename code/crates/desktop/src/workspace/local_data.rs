@@ -30,7 +30,7 @@ impl LocalData {
 
 impl Workspace {
     pub(super) fn clear_search_cache(&mut self, c: &mut Context<Self>) {
-        if let Some(index) = &self.index {
+        if let Some(index) = self.index() {
             index.clear_markdown_cache();
         }
         c.notify();
@@ -279,7 +279,7 @@ impl Workspace {
                     )
                 }),
         );
-        let usage = self.index.as_ref().map(|i| i.markdown_cache_usage());
+        let usage = self.index().map(|i| i.markdown_cache_usage());
         let cache = usage.map_or_else(
             || crate::tr("尚未打开文件夹").into(),
             |(n, bytes)| {

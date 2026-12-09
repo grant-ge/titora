@@ -148,27 +148,34 @@ impl PdfViewer {
                 ),
             ] {
                 if let Some(to) = to {
-                    row = row.child(div().id((id, i)).cursor_pointer().child(label).on_click(
-                        c.listener(move |v, _, _, c| {
-                            if i < v.editing.attachments.len() && to < v.editing.attachments.len() {
-                                v.editing.attachments.swap(i, to);
-                                c.notify();
-                            }
-                        }),
-                    ));
+                    row = row.child(
+                        controls::face((id, i), label, Tone::Secondary, true, c).on_click(
+                            c.listener(move |v, _, _, c| {
+                                if i < v.editing.attachments.len()
+                                    && to < v.editing.attachments.len()
+                                {
+                                    v.editing.attachments.swap(i, to);
+                                    c.notify();
+                                }
+                            }),
+                        ),
+                    );
                 }
             }
             row = row.child(
-                div()
-                    .id(("detach-pdf", i))
-                    .cursor_pointer()
-                    .child(crate::tr("移除"))
-                    .on_click(c.listener(move |v, _, _, c| {
-                        if i < v.editing.attachments.len() {
-                            v.editing.attachments.remove(i);
-                            c.notify();
-                        }
-                    })),
+                controls::face(
+                    ("detach-pdf", i),
+                    crate::tr("移除"),
+                    Tone::Secondary,
+                    true,
+                    c,
+                )
+                .on_click(c.listener(move |v, _, _, c| {
+                    if i < v.editing.attachments.len() {
+                        v.editing.attachments.remove(i);
+                        c.notify();
+                    }
+                })),
             );
             list = list.child(row);
         }

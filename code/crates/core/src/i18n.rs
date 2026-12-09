@@ -50,6 +50,7 @@ pub fn tr(source: &str) -> &str {
         "不等于" => "Does not equal",
         "两端对齐" => "Justify",
         "临时预览" => "Open preview tab",
+        "文本预览（只读）" => "Text preview (read-only)",
         "只读源码" => "Read-only source",
         "在新窗口查看 CSS 样式示例" => "Open CSS specimen in new window",
         "在新窗口预览 HTML 页面" => "Preview HTML page in new window",
@@ -82,6 +83,13 @@ pub fn tr(source: &str) -> &str {
         "公式须以 = 开头" => "A formula must start with =",
         "关闭" => "Close",
         "关闭 titora" => "Close Titora",
+        "在右侧打开" => "Open on the Right",
+        "关闭目录" => "Close Folder",
+        "全部保存并关闭" => "Save All and Close",
+        "放弃修改并关闭" => "Discard Changes and Close",
+        "返回文件树" => "Back to files",
+        "返回上一位置" => "Go Back",
+        "重新打开关闭的文件" => "Reopen Closed File",
         "关闭文档" => "Close Document",
         "关闭查找" => "Close find",
         "关闭磁盘对照" => "Close comparison",
@@ -352,6 +360,11 @@ pub fn tr(source: &str) -> &str {
         "数据 · 筛选与排序" => "Data · Filter and sort",
         "整张工作表" => "Entire worksheet",
         "文件" => "File",
+        "格式插件" => "Format plugins",
+        "管理格式插件…" => "Manage format plugins…",
+        "打开匹配的文件时，Titora 会使用已安装的格式插件。" => {
+            "Titora uses installed format plugins when you open a matching file."
+        }
         "文件与搜索" => "Files & search",
         "文件位置已变化，请重新搜索" => "File location changed. Search again.",
         "文件名索引" => "File name index",

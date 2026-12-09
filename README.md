@@ -13,7 +13,14 @@ Titora is a local desktop workspace for project documents. Open a folder to revi
 | Word (.docx) | Edit text, change paragraph styles and alignment, and insert or delete table rows. |
 | Excel (.xlsx) | Inspect cells and formulas, filter quote line items and export a sheet to CSV or PDF. |
 | Markdown (.md) | Write notes with the source and rendered preview side by side. |
+| Plain text (.txt) | Edit UTF-8 text and preserve its original line endings when saving. |
+| Other extensions and extensionless files | Open as a read-only text preview if the file is UTF-8 or BOM-marked UTF-16 and within 8 MiB. |
+| CSV and TSV | Switch between a read-only table and its source. Codes such as 00127 keep their leading zeros. |
+| PowerPoint (.pptx) | Read slide text in presentation order. On macOS, open a separate window to inspect the slide layout. |
+| HTML and CSS | Inspect source and preview a static page or stylesheet example on macOS. |
 | PDF (.pdf) | Read attachments, search selectable text and jump to the matching page. |
+
+On macOS, install the [SubRip format plugin](code/plugins/README.md) to read and search SRT subtitle timelines.
 
 When a customer changes an equipment quantity, open the contract beside the quote. Search the folder for the item name, update the two files and preview the PDF you plan to send. The desktop preview includes English and Simplified Chinese under **Settings → Appearance → Interface language**.
 

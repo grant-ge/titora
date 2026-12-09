@@ -93,6 +93,8 @@ actions!(
         Save,
         SaveAs,
         CloseDocument,
+        NavigateBack,
+        ReopenDocument,
         TogglePreview,
         PinPreview,
         NewDocument,
@@ -911,6 +913,7 @@ fn install_menus(cx: &mut App) {
                 MenuItem::action(crate::tr("快速打开…"), FindFile),
                 MenuItem::action(crate::tr("在文件夹中查找…"), FindInFolder),
                 MenuItem::separator(),
+                MenuItem::action(crate::tr("重新打开关闭的文件"), ReopenDocument),
                 MenuItem::action(crate::tr("关闭文档"), CloseDocument),
                 MenuItem::action(crate::tr("保存"), Save),
                 MenuItem::action(crate::tr("另存为…"), SaveAs),
@@ -952,6 +955,7 @@ fn install_menus(cx: &mut App) {
         Menu {
             name: crate::tr("视图").into(),
             items: vec![
+                MenuItem::action(crate::tr("返回上一位置"), NavigateBack),
                 MenuItem::action(crate::tr("文档大纲"), ShowOutline),
                 MenuItem::action(crate::tr("切换分栏预览"), TogglePreview),
                 MenuItem::action(crate::tr("固定或取消固定对照文档"), PinPreview),
@@ -965,7 +969,89 @@ fn install_menus(cx: &mut App) {
     ]);
 }
 
+fn user_data_dir() -> io::Result<PathBuf> {
+    match std::env::var_os("TITORA_DATA_DIR").or_else(|| std::env::var_os("DOCONE_DATA_DIR")) {
+        Some(path) => std::path::absolute(path),
+        None => dirs::data_local_dir()
+            .map(|p| {
+                let legacy = p.join("DocOne");
+                if legacy.is_dir() {
+                    legacy
+                } else {
+                    p.join("Titora")
+                }
+            })
+            .ok_or_else(|| io::Error::other(crate::tr("无法定位应用数据目录"))),
+    }
+}
+
+fn format_cli(args: &[std::ffi::OsString]) -> io::Result<()> {
+    use titora_core::plugins::{self, Change};
+    if let Err(e) = plugins::configure(&user_data_dir()?) {
+        eprintln!("{e}");
+    }
+    match args {
+        [action, path] if action == "install" => plugins::change(Change::Install(path.into())),
+        [action, id] if action == "rollback" => {
+            plugins::change(Change::Rollback(id.to_string_lossy().into_owned()))
+        }
+        [action, id] if action == "remove" => {
+            plugins::change(Change::Remove(id.to_string_lossy().into_owned()))
+        }
+        [action] if action == "list" => {
+            for (m, _) in plugins::installed() {
+                println!("{} v{}", m.id, m.version);
+            }
+            Ok(())
+        }
+        [action, path, query] if action == "find" => {
+            let path = std::path::Path::new(path).canonicalize()?;
+            let found = titora_core::folder_search::search(
+                path.parent().unwrap(),
+                &[PathBuf::from(
+                    path.file_name()
+                        .ok_or_else(|| io::Error::other("Expected file"))?,
+                )],
+                &mut Default::default(),
+                query
+                    .to_str()
+                    .ok_or_else(|| io::Error::other("Expected UTF-8 query"))?,
+                100,
+                || false,
+            )?;
+            for hit in found.hits {
+                println!("{}", hit.snippet);
+            }
+            Ok(())
+        }
+        [action, path] if action == "preview" => {
+            let (_, text) = titora_core::WorkspaceFile::open(std::path::Path::new(path))?;
+            print!("{text}");
+            Ok(())
+        }
+        _ => Err(io::Error::other(
+            "Usage: --format-plugin list | install PACKAGE | rollback ID | remove ID | preview FILE | find FILE QUERY",
+        )),
+    }
+}
+
 fn main() {
+    let mut cli = std::env::args_os().skip(1);
+    let mode = cli.next();
+    let command = if mode.as_deref() == Some(std::ffi::OsStr::new("--format-worker")) {
+        Some(titora_core::plugins::worker_main())
+    } else if mode.as_deref() == Some(std::ffi::OsStr::new("--format-plugin")) {
+        Some(format_cli(&cli.collect::<Vec<_>>()))
+    } else {
+        None
+    };
+    if let Some(result) = command {
+        if let Err(e) = result {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let (check, mut initial) = launch_args().unwrap_or_else(|e| {
         eprintln!("启动失败：{e}");
         std::process::exit(if e.kind() == io::ErrorKind::InvalidInput {
@@ -977,21 +1063,7 @@ fn main() {
     let scratch = check.as_ref().map(NativeCheck::directory);
     let data = match scratch {
         Some(dir) => Ok(dir.join("state")),
-        None => match std::env::var_os("TITORA_DATA_DIR")
-            .or_else(|| std::env::var_os("DOCONE_DATA_DIR"))
-        {
-            Some(path) => std::path::absolute(path),
-            None => dirs::data_local_dir()
-                .map(|p| {
-                    let legacy = p.join("DocOne");
-                    if legacy.is_dir() {
-                        legacy
-                    } else {
-                        p.join("Titora")
-                    }
-                })
-                .ok_or_else(|| io::Error::other(crate::tr("无法定位应用数据目录"))),
-        },
+        None => user_data_dir(),
     };
     let (data, instance) = match data
         .and_then(|d| instance::Instance::acquire(&d, &mut initial).map(|owner| (d, owner)))
@@ -1010,6 +1082,9 @@ fn main() {
             std::process::exit(1);
         }
     };
+    if let Err(error) = titora_core::plugins::configure(&data) {
+        eprintln!("Format plugins: {error}");
+    }
     let app = Application::new().with_assets(DesktopAssets);
     let (sender, incoming) = async_channel::unbounded::<Vec<PathBuf>>();
     app.on_open_urls(move |urls| {
@@ -1091,6 +1166,16 @@ fn main() {
             KeyBinding::new("secondary-n", NewDocument, None),
             KeyBinding::new("secondary-s", Save, None),
             KeyBinding::new("secondary-shift-s", SaveAs, Some("Titora")),
+            KeyBinding::new(
+                if cfg!(target_os = "macos") {
+                    "secondary-alt-left"
+                } else {
+                    "alt-left"
+                },
+                NavigateBack,
+                Some("Titora"),
+            ),
+            KeyBinding::new("secondary-shift-t", ReopenDocument, Some("Titora")),
             KeyBinding::new("secondary-w", CloseDocument, Some("Titora")),
             KeyBinding::new("enter", ActivateControl, Some("TitoraToolbar")),
             KeyBinding::new("space", ActivateControl, Some("TitoraToolbar")),
@@ -1099,6 +1184,8 @@ fn main() {
             KeyBinding::new("secondary-,", Preferences, None),
             KeyBinding::new("enter", ActivateControl, Some("TitoraReference")),
             KeyBinding::new("space", ActivateControl, Some("TitoraReference")),
+            KeyBinding::new("enter", ActivateControl, Some("TitoraCommand")),
+            KeyBinding::new("space", ActivateControl, Some("TitoraCommand")),
             KeyBinding::new("enter", ActivateControl, Some("TitoraSettings")),
             KeyBinding::new("space", ActivateControl, Some("TitoraSettings")),
             KeyBinding::new("tab", NextFindField, Some("TitoraRecent")),

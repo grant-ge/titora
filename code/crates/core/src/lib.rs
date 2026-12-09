@@ -39,7 +39,11 @@ pub use word::{
     WordParagraphAppearance, WordPictureFile, WordPictureKey, WordPictureSource, WordReplacement,
 };
 mod document;
+pub mod formats;
+pub mod plugins;
+mod presentation;
 mod recent;
+pub mod table_preview;
 pub use recent::RecentFiles;
 mod recovery;
 mod search;
@@ -60,7 +64,8 @@ pub use document::{
 pub use recovery::{Draft, DraftInfo, DraftInventory, DraftStore};
 pub use search::{FileIndex, IndexUsage, SearchResults};
 pub use session::{
-    GridBookmark, PdfViewPosition, RestoredTab, RestoredTabs, SavedTab, Session, TextBookmark,
+    GridBookmark, PdfViewPosition, RestoredTab, RestoredTabs, SavedFolder, SavedTab, Session,
+    TextBookmark,
 };
 pub use tree::{Entry, Tree};
 

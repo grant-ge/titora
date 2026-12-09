@@ -1,5 +1,5 @@
 use super::*;
-use gpui_component::input::Position;
+use gpui_component::{Icon, IconName, input::Position};
 use titora_core::MarkdownOutline;
 
 pub(super) struct State {
@@ -234,13 +234,46 @@ impl Workspace {
         self.update_outline(index, cx);
         let tab = &self.tabs[index];
         let state = tab.outline.as_ref().expect("outline requested");
-        let mut body = div().flex().flex_col().flex_1().min_h_0().child(
-            div()
-                .px_3()
-                .py_2()
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(name(tab.doc.path())),
-        );
+        let back = controls::activate(
+            controls::sidebar_row("outline-files", false, true, cx)
+                .size(px(28.))
+                .justify_center()
+                .child(Icon::new(IconName::ArrowLeft).size(px(15.))),
+            cx,
+            |s, w, c| {
+                s.show_outline = false;
+                s.focus.focus(w);
+                s.save_session(c);
+                c.notify();
+            },
+        )
+        .key_context("TitoraCommand")
+        .tooltip(|_, c| {
+            c.new(|_| gpui_component::tooltip::Tooltip::new(crate::tr("返回文件树")))
+                .into()
+        });
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .px_1()
+            .py_1()
+            .child(
+                div()
+                    .flex()
+                    .gap_1()
+                    .items_center()
+                    .h(px(30.))
+                    .child(back)
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(name(tab.doc.path())),
+                    ),
+            );
         let notice = |message: String| div().p_3().child(message);
         let (revision, headings) = match &state.result {
             None => {
@@ -278,36 +311,35 @@ impl Workspace {
                         .map(|i| {
                             let h = &headings.headings[i];
                             let view = view.clone();
-                            let hover = c.theme().secondary;
-                            div()
-                                .id(("outline-heading", i))
-                                .h(px(height))
-                                .pl(px(12. + 12. * h.depth as f32))
-                                .pr_2()
-                                .flex()
-                                .gap_2()
-                                .items_center()
-                                .when(!pending, |row| row.cursor_pointer())
-                                .when(pending, |row| row.opacity(0.65))
-                                .when(selected == Some(i), |row| row.bg(c.theme().accent))
-                                .hover(move |row| row.bg(hover))
-                                .child(div().flex_1().min_w_0().truncate().child(
-                                    if h.title.is_empty() {
-                                        crate::tr("无标题").into()
-                                    } else {
-                                        h.title.clone()
-                                    },
-                                ))
-                                .child(
-                                    div()
-                                        .flex_shrink_0()
-                                        .text_size(px(secondary))
-                                        .child(format!("{}", h.row + 1)),
-                                )
-                                .on_click(move |_, w, c| {
-                                    let _ = view
-                                        .update(c, |s, c| s.jump_to_heading(id, revision, i, w, c));
-                                })
+                            controls::sidebar_row(
+                                ("outline-heading", i),
+                                selected == Some(i),
+                                !pending,
+                                c,
+                            )
+                            .w_full()
+                            .h(px(height))
+                            .pl(px(12. + 12. * h.depth as f32))
+                            .pr_2()
+                            .gap_2()
+                            .when(pending, |row| row.opacity(0.65))
+                            .child(div().flex_1().min_w_0().truncate().child(
+                                if h.title.is_empty() {
+                                    crate::tr("无标题").into()
+                                } else {
+                                    h.title.clone()
+                                },
+                            ))
+                            .child(
+                                div()
+                                    .flex_shrink_0()
+                                    .text_size(px(secondary))
+                                    .child(format!("{}", h.row + 1)),
+                            )
+                            .on_click(move |_, w, c| {
+                                let _ =
+                                    view.update(c, |s, c| s.jump_to_heading(id, revision, i, w, c));
+                            })
                         })
                         .collect()
                 },
@@ -325,39 +357,6 @@ impl Workspace {
             .active
             .filter(|&i| matches!(&self.tabs[i].doc, WorkspaceFile::Markdown(_)));
         let use_outline = doc.is_some() && self.show_outline;
-        let mut nav = div()
-            .flex()
-            .flex_shrink_0()
-            .items_center()
-            .px_2()
-            .h(px(36.))
-            .border_b_1()
-            .border_color(cx.theme().border)
-            .child(
-                self.button("nav-files", crate::tr("文件"), cx, |s, w, c| {
-                    s.focus.focus(w);
-                    s.show_outline = false;
-                    s.save_session(c);
-                    c.notify();
-                })
-                .when(!use_outline, |b| b.bg(cx.theme().accent)),
-            );
-        if doc.is_some() {
-            nav = nav.child(
-                self.button("nav-outline", crate::tr("大纲"), cx, |s, w, c| {
-                    s.open_outline(w, c)
-                })
-                .when(use_outline, |b| b.bg(cx.theme().accent)),
-            );
-        }
-        if self.tree.is_some() {
-            nav = nav.child(self.button(
-                "folder-search",
-                crate::tr("查找正文"),
-                cx,
-                |s, w, c| s.find_in_folder(w, c),
-            ));
-        }
         let body = match doc {
             Some(i) if use_outline => self.outline_body(i, cx),
             _ => self.directory_body(cx).into_any_element(),
@@ -374,9 +373,9 @@ impl Workspace {
             .flex_shrink_0()
             .h_full()
             .bg(cx.theme().sidebar)
-            .border_1()
-            .border_color(cx.theme().border)
-            .child(nav)
+            .when(self.settings.layout.sidebar_right, |p| p.border_l_1())
+            .when(!self.settings.layout.sidebar_right, |p| p.border_r_1())
+            .border_color(cx.theme().sidebar_border)
             .child(body)
     }
 }

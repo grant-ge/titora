@@ -8,16 +8,29 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
+#[derive(Clone, Serialize, Deserialize)]
+pub struct SavedFolder {
+    pub root: PathBuf,
+    pub expanded: Vec<PathBuf>,
+    pub collapsed: bool,
+    pub automatic: bool,
+}
+
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Session {
     pub root: Option<PathBuf>,
+    pub folders: Vec<SavedFolder>,
     pub expanded: Vec<PathBuf>,
     pub tabs: Vec<SavedTab>,
     /// Unselected recovery copies stay in the recovery list until explicitly opened.
     pub review_unopened_drafts: bool,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub pdf_pages: BTreeMap<PathBuf, usize>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub plugin_bindings: BTreeMap<PathBuf, crate::plugins::Binding>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub format_views: BTreeMap<PathBuf, [crate::formats::ViewPosition; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pdf_views: Option<[PdfViewPosition; 2]>,
     pub active: Option<usize>,
@@ -182,7 +195,13 @@ impl Session {
             let mut tab = if let Some(draft) = slot.and_then(|id| drafts.remove(&id)) {
                 draft
             } else {
-                match WorkspaceFile::open(&saved.path) {
+                let opened = match self.plugin_bindings.get(&saved.path) {
+                    Some(binding) if crate::formats::resolve(&saved.path).is_none() => {
+                        crate::plugins::open_bound(&saved.path, Some(binding), &|| Ok(()))
+                    }
+                    _ => WorkspaceFile::open(&saved.path),
+                };
+                match opened {
                     Ok((document, text)) => RestoredTab {
                         document,
                         text,

@@ -251,7 +251,12 @@ impl Render for FolderFind {
                 div()
                     .text_size(px(size + 2.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(crate::tr("在文件夹中查找")),
+                    .truncate()
+                    .child(format!(
+                        "{} · {}",
+                        crate::tr("在文件夹中查找"),
+                        self.index.root().display()
+                    )),
             )
             .child(Input::new(&self.input).text_size(px(size)))
             .capture_key_down(c.listener(|this, e: &KeyDownEvent, w, c| {

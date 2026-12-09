@@ -146,8 +146,7 @@ impl RestoreCheck {
         if !tabs_match || s.pinned != Some(0) || s.active != Some(focused) {
             return Err(io::Error::other("工作区标签顺序、固定或活动文档错误"));
         }
-        if s.tree.as_ref().map(|tree| tree.root.as_path())
-            != self.paths[3].parent().and_then(Path::parent)
+        if s.tree().map(|tree| tree.root.as_path()) != self.paths[3].parent().and_then(Path::parent)
             || !s.status.contains("已移走.docx")
             || !s.tabs[2].temporary
             || s.tabs[2].pdf.as_ref().map(|pdf| pdf.page) != Some(3)

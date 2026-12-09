@@ -323,12 +323,7 @@ impl Workspace {
                 match result {
                     Ok(()) => {
                         view.status = ui_format!("已导出 {}", "Exported {}", path.display());
-                        if let Some(index) = &view.index {
-                            index.file_created(&path);
-                        }
-                        if let Some(tree) = &mut view.tree
-                            && let Err(err) = tree.file_created(&path)
-                        {
+                        if let Err(err) = view.file_created(&path) {
                             view.status.push_str(&ui_format!(
                                 " · 目录刷新失败：{err}",
                                 " · Could not refresh folder: {err}"
@@ -981,11 +976,17 @@ impl Workspace {
                 item = item.border_b_2().border_color(cx.theme().primary);
             }
             if interactive {
-                item =
-                    item.cursor_pointer()
-                        .on_click(cx.listener(move |this, _, w, c| {
-                            this.change_grid(index, i, 1, 1, None, w, c)
-                        }));
+                item = item
+                    .cursor_pointer()
+                    .when(sheet != i, |row| {
+                        row.hover(|s| {
+                            s.bg(cx.theme().secondary_hover)
+                                .text_color(cx.theme().secondary_foreground)
+                        })
+                    })
+                    .on_click(cx.listener(move |this, _, w, c| {
+                        this.change_grid(index, i, 1, 1, None, w, c)
+                    }));
             }
             if interactive || i == sheet {
                 sheets = sheets.child(item);

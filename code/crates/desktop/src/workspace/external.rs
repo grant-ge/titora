@@ -9,36 +9,44 @@ impl Workspace {
         c.spawn(async move |view, c| {
             loop {
                 let Ok(watches) = view.update(c, |s, c| {
-                    if let (Some(index), Some(tree)) = (&s.index, &mut s.tree) {
-                        let revision = index.revision();
-                        if revision != s.tree_revision {
-                            s.tree_revision = revision;
-                            let expanded = tree.expanded_paths();
-                            if index.sync_tree(tree) {
-                                if expanded != tree.expanded_paths() {
-                                    s.save_session(c);
-                                }
-                                c.notify();
-                            }
-                        }
+                    let mut changed = false;
+                    let mut expansion_changed = false;
+                    for folder in &mut s.folders {
+                        changed |= folder.refresh(&mut expansion_changed);
+                    }
+                    if expansion_changed {
+                        s.save_session(c);
+                    }
+                    if changed {
+                        c.notify();
                     }
                     s.tabs.iter().map(|t| t.watch.clone()).collect::<Vec<_>>()
                 }) else {
                     break;
                 };
-                let reports = executor
+                let (plugins_changed, reports) = executor
                     .spawn(async move {
-                        watches
+                        let plugins_changed = titora_core::plugins::refresh();
+                        let reports = watches
                             .into_iter()
                             .map(|w| {
                                 let report = w.lock().unwrap().poll();
                                 (w, report)
                             })
-                            .collect::<Vec<_>>()
+                            .collect::<Vec<_>>();
+                        (plugins_changed, reports)
                     })
                     .await;
                 if view
                     .update(c, |s, c| {
+                        match plugins_changed {
+                            Ok(true) => c.notify(),
+                            Err(e) => {
+                                s.status = e.to_string();
+                                c.notify();
+                            }
+                            _ => {}
+                        }
                         for (watch, report) in reports {
                             if let Some(i) =
                                 s.tabs.iter().position(|t| Arc::ptr_eq(&t.watch, &watch))
@@ -69,10 +77,7 @@ impl Workspace {
         let path = self.tabs[i].doc.path();
         let destination = &report.location;
         let local_move = path.parent() == destination.parent()
-            || self
-                .tree
-                .as_ref()
-                .is_some_and(|t| path.starts_with(&t.root) && destination.starts_with(&t.root));
+            || self.owner(path).is_some() && self.owner(destination).is_some();
         if report.moved() && local_move && !self.tabs.iter().any(|t| t.doc.path() == destination) {
             if self
                 .adopt_tab_move(i, c, |doc| doc.follow_move(&report))
@@ -117,6 +122,16 @@ impl Workspace {
         tab.external = None;
         let new = tab.doc.path().to_owned();
         self.recent_moved(&old, &new, c);
+        for place in self.history.iter_mut().chain(&mut self.recently_closed) {
+            if place.path == old {
+                place.path.clone_from(&new);
+            }
+        }
+        if self.active == Some(i) {
+            self.reveal_document(&new);
+            self.prune_folders();
+        }
+
         self.clear_disk_preview(i);
         self.status = ui_format!(
             "文档已移至 {}",

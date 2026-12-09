@@ -293,3 +293,45 @@ int titora_show_web_preview(const char *path, bool english) {
         return 0;
     }
 }
+
+#import <Quartz/Quartz.h>
+
+// The view holds the immutable snapshot, including after its Titora tab closes.
+@interface TitoraSlideView : QLPreviewView
+@property(nonatomic) void *lease;
+@property(nonatomic) void (*releaseLease)(void *);
+@end
+@implementation TitoraSlideView
+- (void)dealloc { if (_lease) _releaseLease(_lease); }
+@end
+
+int titora_show_slides(const char *path, const char *title, void *lease, void (*release)(void *)) {
+    if (![NSThread isMainThread]) return EPERM;
+    NSRect rect = NSMakeRect(0, 0, 900, 640);
+    TitoraSlideView *view = [[TitoraSlideView alloc] initWithFrame:rect style:QLPreviewViewStyleNormal];
+    if (!view) return ENOTSUP;
+    // NSWindowController owns the window until close; the close observer releases the controller.
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:rect
+        styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable|NSWindowStyleMaskMiniaturizable
+        backing:NSBackingStoreBuffered defer:NO];
+    if (!window) return ENOMEM;
+    window.releasedWhenClosed = NO;
+    window.title = [NSString stringWithUTF8String:title];
+    window.contentView = view;
+    view.lease = lease;
+    view.releaseLease = release;
+    view.shouldCloseWithWindow = YES;
+    view.previewItem = [NSURL fileURLWithPath:[NSFileManager.defaultManager stringWithFileSystemRepresentation:path length:strlen(path)]];
+    __block NSWindowController *owner = [[NSWindowController alloc] initWithWindow:window];
+    __block id token;
+    token = [NSNotificationCenter.defaultCenter addObserverForName:NSWindowWillCloseNotification object:window queue:nil
+        usingBlock:^(NSNotification *note) {
+            [NSNotificationCenter.defaultCenter removeObserver:token];
+            token = nil;
+            owner.window = nil;
+            owner = nil;
+        }];
+    [window center];
+    [owner showWindow:nil];
+    return 0;
+}

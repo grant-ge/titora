@@ -18,8 +18,7 @@ impl Workspace {
         };
         let picker = picker.read(c);
         let scope = self
-            .tree
-            .as_ref()
+            .tree()
             .and_then(|t| self.settings.search_exclusions(&t.root));
         if !picker.uses_exclusions(scope) {
             let query = picker.input.read(c).committed_value();
@@ -34,10 +33,10 @@ impl Workspace {
         w: &mut Window,
         c: &mut Context<Self>,
     ) {
-        if self.tree.is_none() {
+        if self.tree().is_none() {
             self.pick(true, w, c);
         }
-        let Some(index) = self.index.clone() else {
+        let Some(index) = self.scope_index() else {
             return;
         };
         let excluded = self
@@ -70,6 +69,7 @@ impl Workspace {
                 }),
             );
         }
+        let root = index.root().to_owned();
         let picker = c.new(|c| FolderFind::new(index, excluded, revisions, w, c));
         if let Some(query) = query {
             picker
@@ -78,11 +78,11 @@ impl Workspace {
                 .clone()
                 .update(c, |f, c| f.set_value(query, w, c));
         }
-        let events = c.subscribe_in(&picker, w, |s, _, pick: &Pick, w, c| {
+        let events = c.subscribe_in(&picker, w, move |s, _, pick: &Pick, w, c| {
             s.quick_open = None;
             s.focus_document(w, c);
             if let Pick::Hit(hit, query) = pick {
-                s.open_folder_hit(hit, query, w, c);
+                s.open_folder_hit(&root, hit, query, w, c);
             }
             c.notify();
         });
@@ -90,14 +90,21 @@ impl Workspace {
         c.notify();
     }
 
-    fn open_folder_hit(&mut self, hit: &Hit, query: &str, w: &mut Window, c: &mut Context<Self>) {
-        let Some(tree) = &self.tree else {
-            return;
-        };
-        let path = tree.root.join(&hit.relative);
+    fn open_folder_hit(
+        &mut self,
+        root: &Path,
+        hit: &Hit,
+        query: &str,
+        w: &mut Window,
+        c: &mut Context<Self>,
+    ) {
+        let path = root.join(&hit.relative);
         if !path.canonicalize().is_ok_and(|p| p == path) || !path.is_file() {
             self.status = crate::tr("文件位置已变化，请重新搜索").into();
             return;
+        }
+        if self.active.is_some_and(|i| self.tabs[i].doc.path() == path) {
+            self.remember_departure(c);
         }
         self.open(path.clone(), w, c);
         if let Some(i) = self.active.filter(|&i| self.tabs[i].doc.path() == path) {
@@ -129,6 +136,8 @@ impl Workspace {
                     && text.is_char_boundary(range.end)
                     && text.slice(range.clone()).to_string() == query
                 {
+                    tab.format_views[usize::from(self.edit_groups.is_some_and(|g| g.right))]
+                        .source = true;
                     tab.editor
                         .update(c, |input, c| input.select_source_range(range.clone(), w, c));
                     return;

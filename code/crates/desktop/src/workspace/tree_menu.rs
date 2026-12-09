@@ -20,6 +20,8 @@ enum Command {
     Move,
     Reveal,
     OpenExternally,
+    OpenRight,
+    CloseFolder,
     Batch,
     Trash,
 }
@@ -50,6 +52,8 @@ impl Command {
             Self::Move => crate::tr("移动到文件夹…"),
             Self::Reveal if cfg!(target_os = "macos") => crate::tr("在 Finder 中显示"),
             Self::Reveal => crate::tr("在文件资源管理器中显示"),
+            Self::OpenRight => crate::tr("在右侧打开"),
+            Self::CloseFolder => crate::tr("关闭目录"),
             Self::OpenExternally => crate::tr("用系统默认应用打开"),
             Self::Batch => crate::tr("批量转换…"),
             Self::Trash if cfg!(windows) => crate::tr("移入回收站…"),
@@ -85,7 +89,11 @@ impl Menu {
             items.extend([Rename, Move]);
         }
         if !target.is_directory() {
+            items.insert(0, OpenRight);
             items.push(OpenExternally);
+        }
+        if target.is_root() {
+            items.push(CloseFolder);
         }
         items.extend([Reveal, Batch]);
         if cfg!(any(windows, target_os = "macos")) && !target.is_root() {
@@ -124,7 +132,7 @@ impl Workspace {
             .set_title(cmd.label().trim_end_matches('…'))
             .add_filter(ext.to_ascii_uppercase(), &[ext])
             .set_file_name(ui_format!("未命名.{ext}", "Untitled.{ext}"));
-        if let Some(tree) = &self.tree {
+        if let Some(tree) = self.tree() {
             dialog = dialog.set_directory(&tree.root);
         }
         dialogs::run_in(w, c, dialog.save_file(), move |s, path, w, c| {
@@ -171,7 +179,10 @@ impl Workspace {
     ) {
         self.quick_open = None;
         self.tree_menu = None;
-        if let Some(tree) = &self.tree {
+        if let Some(i) = self.owner(path) {
+            self.scope_folder(i);
+        }
+        if let Some(tree) = self.tree() {
             match tree.target(path) {
                 Ok(target) => {
                     self.tree_menu = Some(Menu::new(Some(target), at));
@@ -244,6 +255,15 @@ impl Workspace {
                         }
                     }
                 });
+            }
+            Command::OpenRight | Command::CloseFolder => {
+                let path = target.path().to_owned();
+                self.close_tree_menu(w, c);
+                if cmd == Command::OpenRight {
+                    self.open_on_right(path, w, c);
+                } else {
+                    self.close_folder(path, w, c);
+                }
             }
             Command::OpenExternally => match target.open_with_default_app() {
                 Ok(()) => self.close_tree_menu(w, c),
@@ -375,11 +395,15 @@ impl Workspace {
                 }
             }
         }
-        if let Some(tree) = &mut self.tree {
+        for folder in &mut self.folders {
+            let tree = &mut folder.tree;
             for parent in [old.and_then(Path::parent), new.and_then(Path::parent)]
                 .into_iter()
                 .flatten()
             {
+                if !parent.starts_with(&tree.root) {
+                    continue;
+                }
                 let refreshed = if expand {
                     tree.expand(parent)
                 } else {
@@ -393,7 +417,7 @@ impl Workspace {
                 }
             }
         }
-        if let Some(index) = &self.index {
+        if let Some(index) = self.index() {
             if old.is_none()
                 && let Some(new) = new
             {

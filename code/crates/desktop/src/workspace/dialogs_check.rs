@@ -55,6 +55,27 @@ impl DialogsCheck {
                         Ok(())
                     }).map_err(io::Error::other)??;
                     c.background_executor().timer(Duration::from_millis(100)).await;
+                    let text_file = self.directory.join("关闭按钮.txt");
+                    fs::write(&text_file, "关闭当前文件")?;
+                    probe.update_in(c, |s, w, c| {
+                        s.tabs[0].dirty = true;
+                        s.open(text_file.clone(), w, c);
+                    }).map_err(io::Error::other)?;
+                    c.background_executor().timer(Duration::from_millis(200)).await;
+                    probe.update_in(c, |s, w, _| -> io::Result<()> {
+                        if s.tabs.len() != 2 || s.active.map(|i| s.tabs[i].doc.path()) != Some(text_file.as_path()) {
+                            return Err(io::Error::other("待关闭的文件未激活"));
+                        }
+                        // Plain text has only the view menu to the right of Close Document.
+                        super::composition_check::native_click(point(w.viewport_size().width - px(60.), px(20.)), false, w)
+                    }).map_err(io::Error::other)??;
+                    c.background_executor().timer(Duration::from_millis(200)).await;
+                    probe.update(c, |s, _| -> io::Result<()> {
+                        if s.active != Some(0) || s.tabs.len() != 1 || !s.tabs[0].dirty {
+                            return Err(io::Error::other("点击关闭按钮后未保留原来的未保存文档"));
+                        }
+                        Ok(())
+                    }).map_err(io::Error::other)??;
                     probe.update_in(c, |s, w, _| {
                         assert!(!s.preview, "再次执行视图菜单命令应收起预览");
                         w.resize(size(px(1140.), px(760.)));
@@ -111,11 +132,11 @@ impl DialogsCheck {
                     if fs::read_to_string(self.directory.join("对话框回归.md"))? != "# 对话框回归\n" {
                         return Err(io::Error::other("取消对话框改变了磁盘原件"));
                     }
-                    Ok(())
+                    verify_folders(&probe,c).await
                 }.await;
                 let report = match result {
                     Ok(()) => json!({"status":"passed", "panels":["open-file","open-folder","save-as","close-document","close-window"],
-                                    "asyncUpdateWhileVisible":true, "cancelPreservedDocument":true, "narrowPreviewAction":true, "narrowToolbarButtons":true}),
+                                    "asyncUpdateWhileVisible":true, "cancelPreservedDocument":true, "narrowPreviewAction":true, "narrowToolbarButtons":true, "folderNavigation":true, "closeFolderCancelSaveDiscard":true, "folderSaveFailurePreservedTabs":true}),
                     Err(error) => json!({"status":"failed","error":error.to_string()}),
                 };
                 let _ = fs::write(self.directory.join("native-dialogs.json"), report.to_string());
@@ -140,4 +161,173 @@ unsafe fn sheet_parent() -> Option<(*mut AnyObject, *mut AnyObject)> {
         }
         None
     }
+}
+
+async fn verify_folders(view: &Entity<Workspace>, c: &mut AsyncWindowContext) -> io::Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path().canonicalize()?;
+    let project = root.join("A");
+    let other = root.join("B");
+    let nested = project.join("子项目");
+    for dir in [&project, &nested, &other] {
+        fs::create_dir(dir)?;
+    }
+    let note = project.join("说明.txt");
+    let quote = project.join("报价.txt");
+    let reference = other.join("报价.txt");
+    let inner = nested.join("明细.txt");
+    let contract = other.join("合同.docx");
+    fs::write(
+        &contract,
+        include_bytes!("../../../core/tests/fixtures/keep-contract.docx"),
+    )?;
+    for file in [&note, &quote, &reference, &inner] {
+        fs::write(file, "original")?;
+    }
+
+    view.update_in(c, |s, w, c| {
+        s.open(project.clone(), w, c);
+        s.open(note.clone(), w, c);
+        s.open(quote.clone(), w, c);
+        let editor = s.tabs[s.active.unwrap()].editor.clone();
+        editor.update(c, |f, c| f.restore_source_selection(1, 4, c));
+        s.open_on_right(reference.clone(), w, c);
+    })
+    .map_err(io::Error::other)?;
+    view.update_in(c, |s, w, c| -> io::Result<()> {
+        let active_path = |s: &Workspace| s.active.map(|i| s.tabs[i].doc.path().to_owned());
+        if active_path(s).as_ref() != Some(&reference)
+            || s.tree().map(|t| &t.root) != Some(&other)
+            || !s
+                .edit_groups
+                .is_some_and(|g| g.right && g.peer.is_some_and(|i| s.tabs[i].doc.path() == quote))
+        {
+            return Err(io::Error::other("右栏文件、左栏或目录范围错误"));
+        }
+        s.navigate(false, w, c);
+        if active_path(s).as_ref() != Some(&quote)
+            || s.tabs[s.active.unwrap()].editor.read(c).source_selection() != (1..4)
+        {
+            return Err(io::Error::other("未返回原文件和原选区"));
+        }
+        s.open_on_right(contract.clone(), w, c);
+        Ok(())
+    })
+    .map_err(io::Error::other)??;
+    for _ in 0..200 {
+        if view
+            .update(c, |s, _| s.opening.pending.is_empty())
+            .map_err(io::Error::other)?
+        {
+            break;
+        }
+        c.background_executor()
+            .timer(Duration::from_millis(50))
+            .await;
+    }
+    view.update_in(c, |s, w, c| -> io::Result<()> {
+        if !s.active.is_some_and(|i| s.tabs[i].doc.path() == contract)
+            || !s
+                .edit_groups
+                .is_some_and(|g| g.right && g.peer.is_some_and(|i| s.tabs[i].doc.path() == quote))
+        {
+            return Err(io::Error::other("后台打开的合同未进入右栏"));
+        }
+        s.open(nested.clone(), w, c);
+        s.open(inner.clone(), w, c);
+        for path in [&note, &quote] {
+            s.open(path.clone(), w, c);
+            let t = &s.tabs[s.active.unwrap()];
+            t.editor
+                .clone()
+                .update(c, |f, c| f.set_value("updated", w, c));
+        }
+        s.open(reference.clone(), w, c);
+        let saved = Session::load(&s.data)?;
+        let paths: Vec<_> = saved
+            .folders
+            .iter()
+            .filter(|f| f.root.starts_with(&root))
+            .map(|f| &f.root)
+            .collect();
+        if paths != vec![&project, &other, &nested] {
+            return Err(io::Error::other("会话未保留多个目录顺序"));
+        }
+        Ok(())
+    })
+    .map_err(io::Error::other)??;
+
+    // Cancel, fail one save, then successfully retry. Other folders stay open throughout.
+    for stage in 0..3 {
+        if stage == 1 {
+            fs::write(&quote, "external revision")?;
+        }
+        if stage == 2 {
+            fs::write(&quote, "original")?;
+        }
+        view.update_in(c, |s, w, c| s.close_folder(project.clone(), w, c))
+            .map_err(io::Error::other)?;
+        answer_folder_dialog(if stage == 0 { 1002 } else { 1000 }, c).await?;
+        view.update(c, |s, _| -> io::Result<()> {
+            let open = |p: &Path| s.tabs.iter().any(|t| t.doc.path() == p);
+            if open(&note) != (stage < 2)
+                || open(&quote) != (stage < 2)
+                || !open(&inner)
+                || !open(&contract)
+                || !s.active.is_some_and(|i| s.tabs[i].doc.path() == reference)
+            {
+                return Err(io::Error::other(format!(
+                    "关闭目录第 {stage} 步影响了错误的标签"
+                )));
+            }
+            Ok(())
+        })
+        .map_err(io::Error::other)??;
+    }
+    if fs::read_to_string(&quote)? != "updated" || fs::read_to_string(&note)? != "updated" {
+        return Err(io::Error::other("保存并关闭未写入两份修改"));
+    }
+    view.update_in(c, |s, w, c| {
+        s.open(inner.clone(), w, c);
+        let tab = &s.tabs[s.active.unwrap()];
+        tab.editor
+            .clone()
+            .update(c, |f, c| f.set_value("discard", w, c));
+    })
+    .map_err(io::Error::other)?;
+    view.update_in(c, |s, w, c| s.close_folder(nested.clone(), w, c))
+        .map_err(io::Error::other)?;
+    answer_folder_dialog(1001, c).await?;
+    if fs::read_to_string(&inner)? != "original"
+        || view
+            .update(c, |s, _| s.tabs.iter().any(|t| t.doc.path() == inner))
+            .map_err(io::Error::other)?
+    {
+        return Err(io::Error::other("放弃修改未正确关闭目录"));
+    }
+    Ok(())
+}
+
+async fn answer_folder_dialog(code: isize, c: &mut AsyncWindowContext) -> io::Result<()> {
+    for _ in 0..100 {
+        let ended = c
+            .update(|_, _| unsafe {
+                let Some((parent, sheet)) = sheet_parent() else {
+                    return false;
+                };
+                let _: () = msg_send![parent,endSheet:sheet,returnCode:code];
+                true
+            })
+            .map_err(io::Error::other)?;
+        if ended {
+            c.background_executor()
+                .timer(Duration::from_millis(150))
+                .await;
+            return Ok(());
+        }
+        c.background_executor()
+            .timer(Duration::from_millis(40))
+            .await;
+    }
+    Err(io::Error::other("关闭目录没有出现统一确认框"))
 }

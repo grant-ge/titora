@@ -43,7 +43,7 @@ fn main() {
     run("ar", &["rcs"], &[&lib, &obj]);
     println!("cargo:rustc-link-search=native={}", out.display());
     println!("cargo:rustc-link-lib=static=titora_web_preview");
-    for framework in ["WebKit", "AppKit", "Foundation"] {
+    for framework in ["Quartz", "WebKit", "AppKit", "Foundation"] {
         println!("cargo:rustc-link-lib=framework={framework}");
     }
 }

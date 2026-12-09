@@ -227,6 +227,7 @@ impl Workspace {
     }
 
     pub(super) fn reference_panel(&self, review: &Review, c: &Context<Self>) -> Div {
+        let hover_text = c.theme().foreground;
         let hover = c.theme().muted;
         let ring = c.theme().primary;
         let mut rows = div()
@@ -253,7 +254,7 @@ impl Workspace {
                     .px_2()
                     .py_1()
                     .cursor_pointer()
-                    .hover(move |s| s.bg(hover))
+                    .hover(move |s| s.bg(hover).text_color(hover_text))
                     .child(format!(
                         "{} · {issue}",
                         if issue.required {
@@ -511,24 +512,14 @@ impl Workspace {
     pub(super) fn finish_document_export(&mut self, path: &Path, result: io::Result<()>) {
         self.document_export_cancel = None;
         self.status = match result {
-            Ok(()) => {
-                if let Some(index) = &self.index {
-                    index.file_created(path);
-                }
-                match self
-                    .tree
-                    .as_mut()
-                    .map(|tree| tree.file_created(path))
-                    .transpose()
-                {
-                    Ok(_) => ui_format!("已导出 {}", "Exported {}", path.display()),
-                    Err(err) => ui_format!(
-                        "已导出 {}，目录刷新失败：{err}",
-                        "Exported {}, but the folder could not be refreshed: {err}",
-                        path.display()
-                    ),
-                }
-            }
+            Ok(()) => match self.file_created(path) {
+                Ok(_) => ui_format!("已导出 {}", "Exported {}", path.display()),
+                Err(err) => ui_format!(
+                    "已导出 {}，目录刷新失败：{err}",
+                    "Exported {}, but the folder could not be refreshed: {err}",
+                    path.display()
+                ),
+            },
             Err(err) if err.kind() == io::ErrorKind::Interrupted => err.to_string(),
             Err(err) => ui_format!("文档导出失败：{err}", "Document export failed: {err}"),
         };

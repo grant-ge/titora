@@ -54,6 +54,30 @@ impl Tree {
         }
     }
 
+    pub fn reveal(&mut self, file: &Path) -> io::Result<()> {
+        let Some(parent) = file.parent() else {
+            return Ok(());
+        };
+        let Ok(relative) = parent.strip_prefix(&self.root) else {
+            return Ok(());
+        };
+        let mut path = self.root.clone();
+        for component in relative.components() {
+            path.push(component);
+            if !self.expanded.contains_key(&path) {
+                self.toggle(&path)?;
+            }
+        }
+        if self
+            .expanded
+            .get(parent)
+            .is_some_and(|entries| !entries.iter().any(|e| e.path == file))
+        {
+            self.refresh_directory(parent)?;
+        }
+        Ok(())
+    }
+
     pub fn expanded_paths(&self) -> Vec<PathBuf> {
         self.expanded
             .keys()

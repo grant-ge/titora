@@ -107,29 +107,35 @@ impl Render for CellForm {
                     .justify_end()
                     .gap_2()
                     .child(
-                        div()
-                            .id("cancel-cell")
-                            .cursor_pointer()
-                            .px_3()
-                            .py_1()
-                            .child(crate::tr("取消"))
-                            .on_click(c.listener(|_, _, _, c| c.emit(CellEvent::Cancel))),
+                        controls::activate(
+                            controls::face(
+                                "cancel-cell",
+                                crate::tr("取消"),
+                                Tone::Secondary,
+                                true,
+                                c,
+                            ),
+                            c,
+                            |_, _, c| c.emit(CellEvent::Cancel),
+                        )
+                        .key_context("TitoraCommand"),
                     )
                     .child(
-                        div()
-                            .id("apply-cell")
-                            .cursor_pointer()
-                            .rounded_sm()
-                            .px_3()
-                            .py_1()
-                            .bg(c.theme().primary)
-                            .text_color(c.theme().primary_foreground)
-                            .child(if self.pending {
+                        controls::face(
+                            "apply-cell",
+                            if self.pending {
                                 crate::tr("应用中…")
                             } else {
                                 crate::tr("应用")
-                            })
-                            .on_click(c.listener(|s, _, _, c| s.submit(c))),
+                            },
+                            Tone::Primary,
+                            !self.pending,
+                            c,
+                        )
+                        .when(!self.pending, |button| {
+                            controls::activate(button, c, |s, _, c| s.submit(c))
+                                .key_context("TitoraCommand")
+                        }),
                     ),
             )
             .on_action(c.listener(|s, _: &crate::SubmitTableCell, _, c| {

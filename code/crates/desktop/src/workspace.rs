@@ -23,8 +23,12 @@ pub(crate) use image_paste_check::ImagePasteCheck;
 mod composition_check;
 pub(crate) use composition_check::CompositionCheck;
 mod content_tools;
+mod controls;
+use controls::Tone;
 mod delivery;
 mod edit_groups;
+mod format_plugins;
+mod format_preview;
 mod groups_check;
 mod opening;
 #[cfg(any(windows, target_os = "macos"))]
@@ -59,6 +63,8 @@ pub(crate) use grid::MultiCriteriaCheck;
 mod grid_check;
 #[cfg(any(target_os = "macos", windows))]
 pub(crate) use grid_check::GridCheck;
+mod folders;
+mod navigation;
 mod tree_menu;
 use external::Watcher;
 use titora_core::{DiskContent, DiskReport};
@@ -179,11 +185,8 @@ use titora_core::{
 };
 
 fn document_dialog() -> FileDialog {
-    let mut extensions = vec!["md", "markdown", "mdown", "docx", "xlsx", "txt"];
-    #[cfg(any(windows, target_os = "macos"))]
-    extensions.push("pdf");
-    extensions.extend_from_slice(titora_core::TEXT_PREVIEW_EXTENSIONS);
-    FileDialog::new().add_filter(crate::tr("titora 文档"), &extensions)
+    // Unregistered and extensionless text files are also eligible for preview.
+    FileDialog::new()
 }
 
 enum EditorKind {
@@ -193,6 +196,7 @@ enum EditorKind {
 }
 
 struct Tab {
+    identity: Arc<()>,
     temporary: bool,
     watch: Watcher,
     external: Option<DiskReport>,
@@ -202,6 +206,7 @@ struct Tab {
     doc: WorkspaceFile,
     editor: Entity<InputState>,
     source_peer: Option<edit_groups::SourceView>,
+    format_views: [titora_core::formats::ViewPosition; 2],
     paragraph: Option<usize>,
     word_find: Option<word_find::Find>,
     word_scroll: Option<WordViewport>,
@@ -227,7 +232,7 @@ struct Tab {
 
 impl Tab {
     fn read_only_source(&self) -> bool {
-        matches!(&self.doc, WorkspaceFile::Text(doc) if titora_core::is_text_preview(doc.path()))
+        matches!(&self.doc, WorkspaceFile::Text(doc) if doc.is_read_only())
     }
 
     fn text_bookmark(&self, cx: &App) -> Option<TextBookmark> {
@@ -340,13 +345,15 @@ pub struct Workspace {
     show_outline: bool,
     outline_focus: FocusHandle,
     directory_scroll: ScrollHandle,
-    tree: Option<Tree>,
-    tree_revision: u64,
+    folders: Vec<folders::Folder>,
+    folder_scope: Option<usize>,
+    history: Vec<navigation::Place>,
+    recently_closed: Vec<navigation::Place>,
+    navigating: bool,
     tree_menu: Option<tree_menu::Menu>,
     disk_preview: Option<(Watcher, Tab)>,
     markdown_pane: Option<Entity<markdown_preview::MarkdownPane>>,
     link_panel: Option<(Entity<markdown_link::LinkForm>, Subscription)>,
-    index: Option<Arc<FileIndex>>,
     quick_open: Option<(AnyView, Subscription)>,
     tabs: Vec<Tab>,
     active: Option<usize>,
@@ -446,13 +453,15 @@ impl Workspace {
             paper: None,
             #[cfg(any(windows, target_os = "macos"))]
             print_previews: Vec::new(),
-            tree: None,
-            tree_revision: 0,
+            folders: vec![],
+            folder_scope: None,
+            history: vec![],
+            recently_closed: vec![],
+            navigating: false,
             tree_menu: None,
             disk_preview: None,
             markdown_pane: None,
             link_panel: None,
-            index: None,
             quick_open: None,
             tabs: vec![],
             active: None,
@@ -597,7 +606,7 @@ impl Workspace {
             return;
         }
         if self.startup_pending {
-            if self.tree.is_none() && self.tabs.is_empty() {
+            if self.tree().is_none() && self.tabs.is_empty() {
                 return;
             }
             self.startup_pending = false;
@@ -607,12 +616,28 @@ impl Workspace {
         }
         let session = Session {
             review_unopened_drafts: self.review_unopened_drafts,
-            root: self.tree.as_ref().map(|tree| tree.root.clone()),
-            expanded: self
-                .tree
-                .as_ref()
-                .map(Tree::expanded_paths)
-                .unwrap_or_default(),
+            folders: self.folders.iter().map(folders::Folder::saved).collect(),
+            root: self.tree().map(|tree| tree.root.clone()),
+            expanded: self.tree().map(Tree::expanded_paths).unwrap_or_default(),
+            plugin_bindings: self
+                .tabs
+                .iter()
+                .filter_map(|t| {
+                    let WorkspaceFile::Text(d) = &t.doc else {
+                        return None;
+                    };
+                    Some((d.path().to_owned(), d.plugin_view.as_ref()?.binding.clone()))
+                })
+                .collect(),
+            format_views: self
+                .tabs
+                .iter()
+                .filter(|t| {
+                    t.format_views != [titora_core::formats::ViewPosition::default(); 2]
+                        && matches!(&t.doc, WorkspaceFile::Text(d) if d.projection().is_some())
+                })
+                .map(|t| (t.doc.path().to_owned(), t.format_views))
+                .collect(),
             tabs: self
                 .tabs
                 .iter()
@@ -689,33 +714,11 @@ impl Workspace {
         }
     }
 
-    fn set_tree(&mut self, tree: Tree) {
-        self.search_usage = None;
-        self.quick_open = None;
-        self.tree_menu = None;
-        self.show_outline = false;
-        self.directory_scroll = ScrollHandle::new();
-        self.tree_revision = 0;
-        self.dragged_split = None;
-        self.index = match FileIndex::start(&tree.root) {
-            Ok(index) => Some(Arc::new(index)),
-            Err(err) => {
-                self.status = ui_format!(
-                    "文件名索引启动失败：{err}",
-                    "Could not start file name index: {err}"
-                );
-                None
-            }
-        };
-        self.sidebar_collapsed = false;
-        self.tree = Some(tree);
-    }
-
     fn find_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.tree.is_none() {
+        if self.tree().is_none() {
             self.pick(true, window, cx);
         }
-        let Some(index) = self.index.clone() else {
+        let Some(index) = self.scope_index() else {
             return;
         };
         let picker = cx.new(|cx| QuickOpen::new(index, window, cx));
@@ -793,9 +796,10 @@ impl Workspace {
         self.narrow_tree = false;
         if path.is_dir() {
             match Tree::open(&path) {
-                Ok(tree) if self.tree.as_ref().is_some_and(|old| old.root == tree.root) => {}
                 Ok(tree) => {
-                    self.set_tree(tree);
+                    self.add_folder(tree, false);
+                    self.sidebar_collapsed = false;
+                    self.show_outline = false;
                     self.focus.focus(window);
                 }
                 Err(err) => self.status = err.to_string(),
@@ -812,13 +816,7 @@ impl Workspace {
                         self.tabs[i].temporary = false;
                     }
                 }
-                Ok(path)
-                    if path.extension().is_some_and(|ext| {
-                        ["docx", "xlsx", "pdf"]
-                            .iter()
-                            .any(|kind| ext.eq_ignore_ascii_case(kind))
-                    }) =>
-                {
+                Ok(path) if titora_core::formats::background(&path) => {
                     self.open_package(path, temporary, window, cx);
                     // Only a completed open changes the session. Keep its disk write off the request path.
                     cx.notify();
@@ -831,26 +829,27 @@ impl Workspace {
                         self.remember_open(&path, order, cx);
                         self.focus_document(window, cx);
                     }
-                    Err(err)
-                        if err.kind() == io::ErrorKind::Unsupported
-                            && self
-                                .tree
-                                .as_ref()
-                                .is_some_and(|tree| path.starts_with(&tree.root)) =>
-                    {
-                        self.status = ui_format!(
-                            "{} · {err}，可在目录树中右键选择“用系统默认应用打开”",
-                            "{} · {err}. Use Open with default app in the file tree.",
-                            name(&path)
-                        );
-                    }
-                    Err(err) => self.status = format!("{} · {err}", name(&path)),
+                    Err(err) => self.report_open_error(&path, err),
                 },
                 Err(err) => self.status = err.to_string(),
             }
         }
         self.save_session(cx);
         cx.notify();
+    }
+
+    fn report_open_error(&mut self, path: &Path, err: io::Error) {
+        self.status = if err.kind() == io::ErrorKind::Unsupported
+            && self.tree().is_some_and(|tree| path.starts_with(&tree.root))
+        {
+            ui_format!(
+                "{} · {err}，可在目录树中右键选择“用系统默认应用打开”",
+                "{} · {err}. Use Open with default app in the file tree.",
+                name(path)
+            )
+        } else {
+            format!("{} · {err}", name(path))
+        };
     }
 
     fn opened_tab(
@@ -880,9 +879,13 @@ impl Workspace {
                     .editor
                     .update(c, |input, c| input.marked_text_range(w, c).is_some())
             {
+                if self.active == Some(i) {
+                    self.remember_departure(c);
+                }
                 self.clear_disk_preview(i);
                 self.tabs[i] = tab;
                 self.select_document(i, w, c);
+                self.prune_folders();
                 return;
             }
         }
@@ -947,12 +950,7 @@ impl Workspace {
             c.notify();
         });
         let export = cx.subscribe(&view, |s, _, event: &PdfExported, c| {
-            if let Some(index) = &s.index {
-                index.file_created(&event.0);
-            }
-            if let Some(tree) = &mut s.tree
-                && let Err(err) = tree.file_created(&event.0)
-            {
+            if let Err(err) = s.file_created(&event.0) {
                 s.status = ui_format!(
                     "文件已导出，目录刷新失败：{err}",
                     "File exported, but the folder could not be refreshed: {err}"
@@ -1052,6 +1050,7 @@ impl Workspace {
         let format_controls = matches!(doc, WorkspaceFile::Markdown(_))
             .then(|| Self::observe_format_controls(&editor, window, cx));
         Tab {
+            identity: Arc::new(()),
             temporary: false,
             watch: Arc::new(std::sync::Mutex::new(doc.watch_disk())),
             external: None,
@@ -1078,6 +1077,7 @@ impl Workspace {
             doc,
             editor,
             source_peer: None,
+            format_views: Default::default(),
             paragraph,
             word_find: None,
             grid,
@@ -1284,6 +1284,13 @@ impl Workspace {
                             && text.is_char_boundary(mark.caret)
                     }) =>
             {
+                if tab.paragraph == Some(p) {
+                    tab.editor.update(c, |field, c| {
+                        field.restore_source_selection(mark.anchor, mark.caret, c)
+                    });
+                    tab.scroll_to_word_paragraph(p);
+                    return;
+                }
                 let (input, changes) = Self::paragraph_editor(doc, p, w, c);
                 input.update(c, |field, c| {
                     field.restore_source_selection(mark.anchor, mark.caret, c)
@@ -1438,27 +1445,44 @@ impl Workspace {
         if self.tabs[index].pdf_copy.is_some() {
             self.status = crate::tr("已关闭文档，并取消此次另存").into();
         }
-        self.clear_disk_preview(index);
-        let groups = self.edit_groups.take().filter(|g| g.peer != Some(index));
-        self.tabs.remove(index);
-        let peer = groups
-            .and_then(|g| g.peer)
-            .map(|p| if p > index { p - 1 } else { p });
-        let replacement = (index..self.tabs.len())
-            .chain((0..index).rev())
-            .find(|i| Some(*i) != peer);
-        self.active = replacement.or(peer);
-        if let (Some(mut g), Some(peer), Some(_)) = (groups, peer, replacement) {
-            g.peer = Some(peer);
-            self.edit_groups = Some(g);
+        navigation::Place::push(
+            &mut self.recently_closed,
+            navigation::Place::capture(&self.tabs[index], cx),
+        );
+        self.remove_tab(index);
+        self.prune_folders();
+        if let Some(i) = self.active {
+            self.reveal_document(&self.tabs[i].doc.path().to_owned());
         }
-        self.pinned = self.pinned.and_then(|p| match p.cmp(&index) {
-            std::cmp::Ordering::Equal => None,
-            std::cmp::Ordering::Greater => Some(p - 1),
-            std::cmp::Ordering::Less => Some(p),
-        });
         self.save_session(cx);
         cx.notify();
+    }
+
+    fn remove_tab(&mut self, index: usize) {
+        let remap = |i: usize| {
+            if i == index {
+                None
+            } else {
+                Some(i - usize::from(i > index))
+            }
+        };
+        self.clear_disk_preview(index);
+        self.tabs.remove(index);
+        self.pinned = self.pinned.and_then(remap);
+        let peer = self.edit_groups.and_then(|g| g.peer).and_then(remap);
+        let active = self.active.and_then(remap).or_else(|| {
+            (index..self.tabs.len())
+                .chain((0..index).rev())
+                .find(|i| Some(*i) != peer)
+        });
+        self.active = active.or(peer);
+        if let Some(g) = &mut self.edit_groups {
+            if active.is_none() || (g.peer.is_some() && peer.is_none()) {
+                self.edit_groups = None;
+            } else {
+                g.peer = peer;
+            }
+        }
     }
 
     fn checkpoint(&mut self, index: usize, cx: &App) -> io::Result<()> {
@@ -1644,6 +1668,10 @@ impl Workspace {
         }
         if copy {
             let path = tab.doc.path().to_owned();
+            if self.active == Some(index) {
+                self.reveal_document(&path);
+                self.prune_folders();
+            }
             self.register_saved_copy(&path);
             let order = self.recent.request();
             self.remember_open(&path, order, cx);
@@ -1651,12 +1679,7 @@ impl Workspace {
     }
 
     fn register_saved_copy(&mut self, path: &Path) {
-        if let Some(index) = &self.index {
-            index.file_created(path);
-        }
-        if let Some(tree) = &mut self.tree
-            && let Err(err) = tree.file_created(path)
-        {
+        if let Err(err) = self.file_created(path) {
             self.status.push_str(&ui_format!(
                 "，目录刷新失败：{err}",
                 "; could not refresh folder: {err}"
@@ -1749,17 +1772,12 @@ impl Workspace {
                 "{title} preview · {pages} pages · Print from the system viewer"
             );
         } else {
-            if let Some(index) = &self.index {
-                index.file_created(path);
-            }
             self.status = ui_format!(
                 "已导出 {pages} 页 · {}",
                 "Exported {pages} pages · {}",
                 path.display()
             );
-            if let Some(tree) = &mut self.tree
-                && let Err(err) = tree.file_created(path)
-            {
+            if let Err(err) = self.file_created(path) {
                 self.status.push_str(&ui_format!(
                     " · 目录刷新失败：{err}",
                     " · Could not refresh folder: {err}"
@@ -1834,8 +1852,12 @@ impl Workspace {
         cx: &Context<Self>,
         action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
-        self.button_face(id, label, cx)
-            .on_click(cx.listener(move |this, _, w, cx| action(this, w, cx)))
+        controls::activate(
+            controls::face(id, label.into(), Tone::Secondary, true, cx),
+            cx,
+            action,
+        )
+        .key_context("TitoraCommand")
     }
 
     fn toolbar_button(
@@ -1869,30 +1891,8 @@ impl Workspace {
             })
     }
 
-    fn button_face(
-        &self,
-        id: impl Into<ElementId>,
-        label: impl Into<SharedString>,
-        cx: &Context<Self>,
-    ) -> Stateful<Div> {
-        let hover = cx.theme().secondary;
-        let pressed = cx.theme().accent;
-        div()
-            .id(id)
-            .flex_shrink_0()
-            .px_2()
-            .h(px(28.))
-            .flex()
-            .items_center()
-            .rounded_sm()
-            .cursor_pointer()
-            .hover(move |s| s.bg(hover))
-            .active(move |s| s.bg(pressed))
-            .child(label.into())
-    }
-
     fn pane_layout(&self, width: Pixels, split: bool) -> titora_core::preferences::PaneLayout {
-        let root = self.tree.as_ref().map(|tree| tree.root.as_path());
+        let root = self.tree().map(|tree| tree.root.as_path());
         self.settings.panes_with_sidebar(
             width.into(),
             split,
@@ -1907,13 +1907,16 @@ impl Workspace {
     }
 
     fn directory_body(&self, cx: &mut Context<Self>) -> Stateful<Div> {
+        use gpui_component::{Icon, IconName};
         let mut pane = div()
             .id("directory")
+            .px_1()
+            .py_1()
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&self.directory_scroll);
-        let Some(tree) = &self.tree else {
+        if self.folders.is_empty() {
             return pane.child(
                 div()
                     .p_3()
@@ -1930,69 +1933,168 @@ impl Workspace {
                     )),
             );
         };
-        let root = tree.root.clone();
-        pane = pane.child(
-            div()
-                .id("directory-root")
-                .on_mouse_up(
-                    MouseButton::Right,
-                    cx.listener(move |s, e: &MouseUpEvent, w, c| {
-                        s.show_tree_menu(&root, e.position, w, c)
-                    }),
-                )
-                .p_3()
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(name(&tree.root)),
-        );
-        for (i, (entry, depth, expanded)) in tree.visible().into_iter().enumerate() {
-            let path = entry.path.clone();
-            let scope = path.clone();
-            let directory = entry.directory;
-            let active = self
-                .active
-                .is_some_and(|index| self.tabs[index].doc.path() == path);
-            let hover = cx.theme().secondary;
-            let glyph = match (directory, expanded) {
-                (true, true) => "▾",
-                (true, false) => "▸",
-                _ => "·",
+        let active_folder = self
+            .active
+            .and_then(|i| self.owner(self.tabs[i].doc.path()));
+        let mut row_id = 0;
+        for (fi, folder) in self.folders.iter().enumerate() {
+            let tree = &folder.tree;
+            let root = tree.root.clone();
+            let close_root = root.clone();
+            let full_path: SharedString = root.display().to_string().into();
+            let duplicate = self
+                .folders
+                .iter()
+                .any(|f| f.tree.root != root && f.tree.root.file_name() == root.file_name());
+            let label = if duplicate {
+                root.display().to_string()
+            } else {
+                name(&root)
             };
             pane = pane.child(
                 div()
-                    .id(("file", i))
-                    .h(px(self.settings.layout.row_height.into()))
-                    .pl(px(12. + 16. * depth as f32))
                     .flex()
-                    .gap_2()
                     .items_center()
-                    .cursor_pointer()
-                    .overflow_hidden()
-                    .when(active, |row| row.bg(cx.theme().accent))
-                    .hover(move |s| s.bg(hover))
-                    .child(glyph)
-                    .child(name(&path))
+                    .when(fi > 0, |r| r.mt_2())
+                    .gap_1()
                     .on_mouse_up(
                         MouseButton::Right,
                         cx.listener(move |s, e: &MouseUpEvent, w, c| {
-                            s.show_tree_menu(&scope, e.position, w, c)
+                            s.show_tree_menu(&root, e.position, w, c)
                         }),
                     )
-                    .on_click(cx.listener(move |this, event: &ClickEvent, w, cx| {
-                        if directory {
-                            if let Some(tree) = &mut this.tree {
-                                if let Err(err) = tree.toggle(&path) {
-                                    this.status = err.to_string();
-                                }
-                            }
-                            this.save_session(cx);
-                            cx.notify();
-                        } else {
-                            let temporary =
-                                !this.settings.pin_tree_files && event.click_count() == 1;
-                            this.open_path(path.clone(), temporary, w, cx);
-                        }
-                    })),
+                    .child(
+                        controls::activate(
+                            controls::sidebar_row(("folder-heading", fi), false, true, cx)
+                                .h(px(30.))
+                                .gap_1()
+                                .pl_1()
+                                .child(
+                                    Icon::new(if folder.collapsed {
+                                        IconName::ChevronRight
+                                    } else {
+                                        IconName::ChevronDown
+                                    })
+                                    .size(px(12.))
+                                    .text_color(cx.theme().muted_foreground),
+                                )
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .truncate()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(label),
+                                ),
+                            cx,
+                            move |s, _, c| {
+                                s.scope_folder(fi);
+                                s.folders[fi].collapsed = !s.folders[fi].collapsed;
+                                s.save_session(c);
+                                c.notify();
+                            },
+                        )
+                        .key_context("TitoraCommand")
+                        .flex_1()
+                        .min_w_0()
+                        .justify_start()
+                        .tooltip(move |_, c| {
+                            c.new(|_| gpui_component::tooltip::Tooltip::new(full_path.clone()))
+                                .into()
+                        }),
+                    )
+                    .child(
+                        controls::activate(
+                            controls::sidebar_row(("close-folder", fi), false, true, cx)
+                                .size(px(28.))
+                                .flex_shrink_0()
+                                .justify_center()
+                                .child(
+                                    Icon::new(IconName::Close)
+                                        .size(px(13.))
+                                        .text_color(cx.theme().muted_foreground),
+                                ),
+                            cx,
+                            move |s, w, c| s.close_folder(close_root.clone(), w, c),
+                        )
+                        .key_context("TitoraCommand")
+                        .tooltip(|_, c| {
+                            c.new(|_| gpui_component::tooltip::Tooltip::new(crate::tr("关闭目录")))
+                                .into()
+                        }),
+                    ),
             );
+            if folder.collapsed {
+                continue;
+            }
+            for (entry, depth, expanded) in tree.visible() {
+                row_id += 1usize;
+                let path = entry.path.clone();
+                let scope = path.clone();
+                let directory = entry.directory;
+                let active = active_folder == Some(fi)
+                    && self
+                        .active
+                        .is_some_and(|index| self.tabs[index].doc.path() == path);
+                let icon = if !directory {
+                    IconName::File
+                } else if expanded {
+                    IconName::FolderOpen
+                } else {
+                    IconName::Folder
+                };
+                let full_path: SharedString = path.display().to_string().into();
+                pane = pane.child(
+                    controls::sidebar_row(("file", row_id), active, true, cx)
+                        .h(px(self.settings.layout.row_height.into()))
+                        .pl(px(8. + 16. * depth as f32))
+                        .pr_2()
+                        .gap_1()
+                        .child(div().w(px(10.)).flex_shrink_0().when(directory, |d| {
+                            d.child(
+                                Icon::new(if expanded {
+                                    IconName::ChevronDown
+                                } else {
+                                    IconName::ChevronRight
+                                })
+                                .size(px(10.))
+                                .text_color(cx.theme().muted_foreground),
+                            )
+                        }))
+                        .child(Icon::new(icon).size(px(14.)).text_color(if active {
+                            cx.theme().sidebar_primary
+                        } else {
+                            cx.theme().muted_foreground
+                        }))
+                        .child(div().flex_1().min_w_0().truncate().child(name(&path)))
+                        .tooltip(move |_, c| {
+                            c.new(|_| gpui_component::tooltip::Tooltip::new(full_path.clone()))
+                                .into()
+                        })
+                        .on_mouse_up(
+                            MouseButton::Right,
+                            cx.listener(move |s, e: &MouseUpEvent, w, c| {
+                                s.show_tree_menu(&scope, e.position, w, c)
+                            }),
+                        )
+                        .on_click(cx.listener(move |this, event: &ClickEvent, w, cx| {
+                            if directory {
+                                this.scope_folder(fi);
+                                if let Some(tree) = this.tree_mut() {
+                                    if let Err(err) = tree.toggle(&path) {
+                                        this.status = err.to_string();
+                                    }
+                                }
+                                this.save_session(cx);
+                                cx.notify();
+                            } else {
+                                let temporary =
+                                    !this.settings.pin_tree_files && event.click_count() == 1;
+                                this.open_path(path.clone(), temporary, w, cx);
+                            }
+                        })),
+                );
+            }
         }
         pane
     }
@@ -2144,7 +2246,12 @@ impl Render for Workspace {
                                 .menu(crate::tr("打开文件…"), Box::new(OpenFile))
                                 .menu(crate::tr("打开文件夹…"), Box::new(OpenFolder))
                                 .menu(crate::tr("最近打开…"), Box::new(crate::OpenRecent))
+                                .menu(
+                                    crate::tr("重新打开关闭的文件"),
+                                    Box::new(crate::ReopenDocument),
+                                )
                                 .menu(crate::tr("快速打开…"), Box::new(FindFile))
+                                .menu(crate::tr("在文件夹中查找…"), Box::new(crate::FindInFolder))
                                 .separator()
                                 .menu_with_enable(crate::tr("保存"), Box::new(Save), can_save)
                                 .menu_with_enable(
@@ -2184,6 +2291,15 @@ impl Render for Workspace {
                     ))
                 },
             );
+        if !self.history.is_empty() {
+            bar = bar.child(self.toolbar_icon(
+                "navigate-back",
+                crate::tr("返回上一位置"),
+                Icon::new(IconName::ArrowLeft),
+                cx,
+                |s, w, c| s.navigate(false, w, c),
+            ));
+        }
         let mut trailing = div().flex().items_center().flex_shrink_0();
         if let Some(i) = self.active {
             let focus = self.focus.clone();
@@ -2192,6 +2308,7 @@ impl Render for Workspace {
             } else {
                 crate::tr("分栏预览")
             };
+            let can_outline = matches!(self.tabs[i].doc, WorkspaceFile::Markdown(_));
             let groups_label = if groups.is_some() {
                 crate::tr("合并编辑栏")
             } else {
@@ -2204,6 +2321,13 @@ impl Render for Workspace {
                 crate::tr("固定对照文档")
             };
             let preview = self.preview;
+            trailing = trailing.child(self.toolbar_icon(
+                "close-document",
+                crate::tr("关闭文档"),
+                Icon::new(IconName::Close),
+                cx,
+                Self::close_document,
+            ));
             trailing = trailing.child(
                 Button::new("view-menu")
                     .small()
@@ -2215,6 +2339,9 @@ impl Render for Workspace {
                     .tooltip(crate::tr("视图"))
                     .dropdown_menu(move |menu, _, _| {
                         menu.action_context(focus.clone())
+                            .when(can_outline, |m| {
+                                m.menu(crate::tr("文档大纲"), Box::new(crate::ShowOutline))
+                            })
                             .menu(preview_label, Box::new(crate::TogglePreview))
                             .separator()
                             .menu(groups_label, Box::new(crate::ToggleEditGroups))
@@ -2280,20 +2407,32 @@ impl Render for Workspace {
             for tab in &self.tabs {
                 *counts.entry(tab.doc.path().file_name()).or_insert(0usize) += 1;
             }
+            let tab_label = |path: &Path| {
+                if counts.get(&path.file_name()).copied().unwrap_or_default() < 2 {
+                    return name(path);
+                }
+                let Some(parent) = path.parent() else {
+                    return name(path);
+                };
+                let mut suffix = PathBuf::new();
+                for part in parent.components().rev() {
+                    suffix = PathBuf::from(part.as_os_str()).join(suffix);
+                    if !self.tabs.iter().map(|t| t.doc.path()).any(|p| {
+                        p != path
+                            && p.file_name() == path.file_name()
+                            && p.parent().is_some_and(|base| base.ends_with(&suffix))
+                    }) {
+                        break;
+                    }
+                }
+                format!("{} · {}", name(path), suffix.display())
+            };
             for (i, tab) in self.tabs.iter().enumerate() {
                 let path = tab.doc.path();
-                let label = if counts.get(&path.file_name()).copied().unwrap_or_default() > 1 {
-                    self.tree
-                        .as_ref()
-                        .and_then(|t| path.strip_prefix(&t.root).ok())
-                        .unwrap_or(path)
-                        .display()
-                        .to_string()
-                } else {
-                    name(path)
-                };
+                let label = tab_label(path);
                 let full_path: SharedString = path.display().to_string().into();
                 let hover = cx.theme().secondary;
+                let hover_text = cx.theme().secondary_foreground;
                 tabs =
                     tabs.child(
                         div()
@@ -2308,7 +2447,7 @@ impl Render for Workspace {
                             .when(i == index && !single, |v| {
                                 v.bg(hover).border_b_2().border_color(cx.theme().primary)
                             })
-                            .hover(move |v| v.bg(hover))
+                            .hover(move |v| v.bg(hover).text_color(hover_text))
                             .cursor_pointer()
                             .tooltip(move |_, c| {
                                 c.new(|_| gpui_component::tooltip::Tooltip::new(full_path.clone()))
@@ -2346,17 +2485,14 @@ impl Render for Workspace {
                     .iter()
                     .map(|tab| {
                         let path = tab.doc.path();
-                        let label = if counts.get(&path.file_name()).copied().unwrap_or(0) > 1 {
-                            path.display().to_string()
-                        } else {
-                            name(path)
-                        };
-                        (tab.watch.clone(), label)
+                        (tab.watch.clone(), tab_label(path))
                     })
                     .collect();
                 let owner = cx.weak_entity();
-                let label = name(self.tabs[index].doc.path());
-                let reserved = if narrow_split { 294. } else { 248. };
+                let label = tab_label(self.tabs[index].doc.path());
+                let reserved = if narrow_split { 294. } else { 248. }
+                    + f32::from(content_tools::HEIGHT)
+                        * if self.history.is_empty() { 1. } else { 2. };
                 let name_width =
                     (f32::from(window.viewport_size().width) - reserved).clamp(40., 200.);
                 tabs = div()
@@ -2445,7 +2581,7 @@ impl Render for Workspace {
                             .flex_1()
                             .h_full()
                             .child(body)
-                            .when(left.is_some() && self.tree.is_some(), |p| {
+                            .when(left.is_some() && self.tree().is_some(), |p| {
                                 p.child(self.split_grip(cx))
                             }),
                     );
@@ -2460,6 +2596,11 @@ impl Render for Workspace {
                 };
                 #[cfg(not(target_os = "macos"))]
                 let web_button: Option<Stateful<Div>> = None;
+                let format_preview = (!comparing_disk)
+                    .then(|| self.format_preview(right, true, cx))
+                    .flatten();
+                let (format_bar, format_body) =
+                    format_preview.map_or((None, None), |(bar, body)| (Some(bar), body));
                 let tab = if comparing_disk {
                     &mut self.disk_preview.as_mut().unwrap().1
                 } else {
@@ -2513,7 +2654,9 @@ impl Render for Workspace {
                                 },
                             ),
                     )
+                    .children(format_bar)
                     .child(match &tab.doc {
+                        WorkspaceFile::Text(_) if format_body.is_some() => format_body.unwrap(),
                         WorkspaceFile::Text(_) => {
                             use gpui_component::input::RopeExt;
                             let source = tab.editor.read(cx).text().clone();
@@ -2569,7 +2712,7 @@ impl Render for Workspace {
                                 .into_any_element()
                         }
                     });
-                panes = panes.child(pane.when(left.is_some() && self.tree.is_some(), |p| {
+                panes = panes.child(pane.when(left.is_some() && self.tree().is_some(), |p| {
                     p.child(self.split_grip(cx))
                 }));
             }
@@ -2851,7 +2994,7 @@ impl Render for Workspace {
                 MouseButton::Left,
                 cx.listener(|s, _, _, c| {
                     if let Some(ratio) = s.dragged_split.take()
-                        && let Some(root) = &s.tree
+                        && let Some(root) = s.tree()
                     {
                         let mut next = s.settings.clone();
                         next.workspace_splits.insert(root.root.clone(), ratio);
@@ -2935,6 +3078,16 @@ impl Render for Workspace {
                     s.find_file(w, cx)
                 }
             }))
+            .when(!self.history.is_empty(), |el| {
+                el.on_action(
+                    cx.listener(|s, _: &crate::NavigateBack, w, c| s.navigate(false, w, c)),
+                )
+            })
+            .when(!self.recently_closed.is_empty(), |el| {
+                el.on_action(
+                    cx.listener(|s, _: &crate::ReopenDocument, w, c| s.navigate(true, w, c)),
+                )
+            })
             .on_action(cx.listener(|s, _: &NewDocument, w, cx| {
                 if !s.show_settings && s.link_panel.is_none() {
                     s.new_document(w, cx)

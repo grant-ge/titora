@@ -100,7 +100,12 @@ impl Render for QuickOpen {
                     .text_size(px(size + 2.))
                     .line_height(px(size + 9.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(crate::tr("快速打开")),
+                    .truncate()
+                    .child(format!(
+                        "{} · {}",
+                        crate::tr("快速打开"),
+                        self.index.root().display()
+                    )),
             )
             .child(Input::new(&self.input).text_size(px(size)))
             .capture_key_down(cx.listener(|picker, event: &KeyDownEvent, window, cx| {
@@ -134,7 +139,18 @@ impl Render for QuickOpen {
                     .flex()
                     .items_center()
                     .cursor_pointer()
-                    .when(i == self.selected, |row| row.bg(cx.theme().accent))
+                    .when(i == self.selected, |row| {
+                        row.bg(cx.theme().accent)
+                            .text_color(cx.theme().accent_foreground)
+                            .border_l_2()
+                            .border_color(cx.theme().primary)
+                    })
+                    .when(i != self.selected, |row| {
+                        row.hover(|s| {
+                            s.bg(cx.theme().secondary)
+                                .text_color(cx.theme().secondary_foreground)
+                        })
+                    })
                     .child(path.display().to_string())
                     .on_click(cx.listener(move |picker, _, _, cx| picker.choose(i, cx))),
             );

@@ -23,26 +23,7 @@
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap3:FileTypeAssociation Name="doconedocuments" MultiSelectModel="Player">
             <uap:SupportedFileTypes>
-              <uap:FileType>.md</uap:FileType>
-              <uap:FileType>.markdown</uap:FileType>
-              <uap:FileType>.mdown</uap:FileType>
-              <uap:FileType>.docx</uap:FileType>
-              <uap:FileType>.xlsx</uap:FileType>
-              <uap:FileType>.pdf</uap:FileType>
-              <uap:FileType>.txt</uap:FileType>
-              <uap:FileType>.json</uap:FileType>
-              <uap:FileType>.jsonl</uap:FileType>
-              <uap:FileType>.ndjson</uap:FileType>
-              <uap:FileType>.yaml</uap:FileType>
-              <uap:FileType>.yml</uap:FileType>
-              <uap:FileType>.toml</uap:FileType>
-              <uap:FileType>.csv</uap:FileType>
-              <uap:FileType>.tsv</uap:FileType>
-              <uap:FileType>.log</uap:FileType>
-              <uap:FileType>.xml</uap:FileType>
-              <uap:FileType>.html</uap:FileType>
-              <uap:FileType>.htm</uap:FileType>
-              <uap:FileType>.css</uap:FileType>
+@SUPPORTED_FILE_TYPES@
             </uap:SupportedFileTypes>
           </uap3:FileTypeAssociation>
         </uap:Extension>

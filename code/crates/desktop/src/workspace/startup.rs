@@ -45,21 +45,31 @@ impl Workspace {
                 let prepared = cx.background_executor().spawn(async move {
                     let session = Session::load(&data)?;
                     let mut tabs = session.restore_for_editing(store.as_ref());
-                    let tree = session
-                        .root
-                        .as_ref()
-                        .and_then(|root| match Tree::open(root) {
+                    let mut saved = session.folders.clone();
+                    if saved.is_empty()
+                        && let Some(root) = &session.root
+                    {
+                        saved.push(titora_core::SavedFolder {
+                            root: root.clone(),
+                            expanded: session.expanded.clone(),
+                            collapsed: false,
+                            automatic: false,
+                        });
+                    }
+                    let mut trees = Vec::new();
+                    for folder in saved {
+                        match Tree::open(&folder.root) {
                             Ok(mut tree) => {
                                 tabs.warnings
-                                    .extend(tree.restore_expanded(&session.expanded));
-                                Some(tree)
+                                    .extend(tree.restore_expanded(&folder.expanded));
+                                trees.push((tree, folder));
                             }
-                            Err(error) => {
-                                tabs.warnings.push(format!("{}：{error}", root.display()));
-                                None
-                            }
-                        });
-                    Ok::<_, io::Error>((session, tabs, tree))
+                            Err(error) => tabs
+                                .warnings
+                                .push(format!("{}：{error}", folder.root.display())),
+                        }
+                    }
+                    Ok::<_, io::Error>((session, tabs, trees))
                 });
                 cx.spawn_in(window, async move |view, cx| {
                     let result = prepared.await;
@@ -67,8 +77,8 @@ impl Workspace {
                         let paths = s.restoring.take().unwrap_or_default();
                         s._instance.keep_recovery_prompt = false;
                         match result {
-                            Ok((session, tabs, tree)) => {
-                                s.apply_restored_workspace(session, tabs, tree, w, c)
+                            Ok((session, tabs, trees)) => {
+                                s.apply_restored_workspace(session, tabs, trees, w, c)
                             }
                             Err(error) => {
                                 s.status = ui_format!(
@@ -91,13 +101,14 @@ impl Workspace {
         &mut self,
         session: Session,
         mut restored: RestoredTabs,
-        tree: Option<Tree>,
+        trees: Vec<(Tree, titora_core::SavedFolder)>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         self.review_unopened_drafts = session.review_unopened_drafts;
-        if let Some(tree) = tree {
-            self.set_tree(tree);
+        for (tree, folder) in trees {
+            let i = self.add_folder(tree, folder.automatic);
+            self.folders[i].collapsed = folder.collapsed;
         }
         let drafts = restored
             .tabs
@@ -111,7 +122,27 @@ impl Workspace {
                 .get(tab.document.path())
                 .copied()
                 .unwrap_or(1);
-            self.add_tab(tab.document, tab.text, tab.draft, tab.grid, window, cx);
+            let views = session.format_views.get(tab.document.path()).copied();
+            if self.owner(tab.document.path()).is_none()
+                && let Some(tree) = tab
+                    .document
+                    .path()
+                    .parent()
+                    .and_then(|p| Tree::open(p).ok())
+            {
+                self.add_folder(tree, true);
+            }
+            self.tabs.push(Self::make_tab(
+                tab.document,
+                tab.text,
+                tab.draft,
+                tab.grid,
+                window,
+                cx,
+            ));
+            if let (Some(views), Some(tab)) = (views, self.tabs.last_mut()) {
+                tab.format_views = views;
+            }
             if let Some(mark) = tab.text_position {
                 let restored = self.tabs.last_mut().unwrap();
                 Self::restore_text_bookmark(restored, mark, window, cx);
@@ -125,6 +156,11 @@ impl Workspace {
             }
         }
         self.active = restored.active;
+        self.folder_scope = session
+            .root
+            .as_deref()
+            .and_then(|p| self.owner(p))
+            .or(self.folder_scope);
         self.pinned = restored.pinned;
         self.edit_groups = restored.editing_peer.map(|peer| edit_groups::Groups {
             peer: Some(peer),

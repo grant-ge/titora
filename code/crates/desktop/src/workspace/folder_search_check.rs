@@ -213,7 +213,7 @@ impl FolderSearchCheck {
                 if hits.is_empty() {
                     return Ok(false);
                 }
-                if ws.tree.as_ref().map(|t| &t.root) != Some(&self.directory.join("其他客户"))
+                if ws.tree().map(|t| &t.root) != Some(&self.directory.join("其他客户"))
                     || hits.len() != 1
                     || hits[0].relative != Path::new("新报价.md")
                     || fs::read_to_string(root.join(FILES[0]))? != ORIGINAL
@@ -243,13 +243,13 @@ impl FolderSearchCheck {
                 if ws.show_settings {
                     return Err(io::Error::other("移除目录后未能从设置返回搜索"));
                 }
-                if !picker.read(c).uses_exclusions(
-                    ws.settings
-                        .search_exclusions(&ws.tree.as_ref().unwrap().root),
-                ) {
+                if !picker
+                    .read(c)
+                    .uses_exclusions(ws.settings.search_exclusions(&ws.tree().unwrap().root))
+                {
                     return Err(io::Error::other("搜索范围未随工作区设置更新"));
                 }
-                let index = ws.index.as_ref().unwrap();
+                let index = ws.index().unwrap();
                 let archived = Path::new("归档/报价.md");
                 let expected = if self.step == 27 {
                     vec![Path::new("当前/报价.md")]
@@ -268,7 +268,7 @@ impl FolderSearchCheck {
                     )));
                 }
                 view.update(c, |s, _| -> io::Result<()> {
-                    let tree = s.tree.as_mut().unwrap();
+                    let tree = s.tree_mut().unwrap();
                     tree.expand(&tree.root.join("归档"))?;
                     if !tree
                         .visible()
@@ -360,7 +360,7 @@ impl FolderSearchCheck {
                 if p.current.as_deref() != Some(Path::new(LEDGER))
                     || p.completed != 1
                     || p.total != 3
-                    || ws.index.as_ref().unwrap().search("流水", 10).total != 1
+                    || ws.index().unwrap().search("流水", 10).total != 1
                 {
                     return Err(io::Error::other("暂停期间进度移动或文件名索引不可用"));
                 }

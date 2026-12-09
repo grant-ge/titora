@@ -128,25 +128,26 @@ impl Render for LinkForm {
                 c.theme().border
             };
             buttons = buttons.child(
-                div()
-                    .id(id)
-                    .track_focus(focus)
-                    .px_3()
-                    .h(px(28.))
-                    .flex()
-                    .items_center()
-                    .rounded_sm()
-                    .border_1()
-                    .border_color(border)
-                    .cursor_pointer()
-                    .child(label)
-                    .on_click(c.listener(move |s, _, _, c| {
-                        if id == "cancel" {
-                            c.emit(LinkEvent::Cancel)
-                        } else {
-                            s.submit(id == "remove", c)
-                        }
-                    })),
+                controls::face(
+                    id,
+                    label,
+                    if id == "apply" {
+                        Tone::Primary
+                    } else {
+                        Tone::Secondary
+                    },
+                    true,
+                    c,
+                )
+                .track_focus(focus)
+                .when(focus.is_focused(w), |s| s.border_color(border))
+                .on_click(c.listener(move |s, _, _, c| {
+                    if id == "cancel" {
+                        c.emit(LinkEvent::Cancel)
+                    } else {
+                        s.submit(id == "remove", c)
+                    }
+                })),
             );
         }
         div()
@@ -253,17 +254,17 @@ impl Workspace {
             return;
         };
         let markdown = titora_core::is_markdown(&path);
-        if !markdown
-            && !titora_core::is_plain_text(&path)
-            && !titora_core::is_text_preview(&path)
-            && !path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
-                ["docx", "xlsx", "pdf"]
-                    .iter()
-                    .any(|x| e.eq_ignore_ascii_case(x))
-            })
-        {
+        if !titora_core::formats::supported(&path) {
             c.open_url(target);
             return;
+        }
+        if url.fragment().is_some()
+            && self.active.is_some_and(|i| {
+                path.canonicalize()
+                    .is_ok_and(|p| p == self.tabs[i].doc.path())
+            })
+        {
+            self.remember_departure(c);
         }
         self.open_files(std::slice::from_ref(&path), w, c);
         let Some(fragment) = url.fragment().filter(|f| !f.is_empty() && markdown) else {

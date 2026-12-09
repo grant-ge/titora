@@ -260,8 +260,16 @@ impl Render for RecentPanel {
                 .rounded_sm()
                 .px_2()
                 .py_1()
-                .when(self.cursor == i, |row| row.bg(c.theme().accent))
-                .hover(|row| row.bg(c.theme().accent))
+                .when(self.cursor == i, |row| {
+                    row.bg(c.theme().accent)
+                        .text_color(c.theme().accent_foreground)
+                        .border_l_2()
+                        .border_color(c.theme().primary)
+                })
+                .hover(|row| {
+                    row.bg(c.theme().accent)
+                        .text_color(c.theme().accent_foreground)
+                })
                 .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default())
                 .on_click(c.listener(move |s, _, _, c| s.activate(control, c)));
             if let Control::File(n) = control {
@@ -286,7 +294,10 @@ impl Render for RecentPanel {
                     .text_size(px(size - 1.))
                     .text_color(c.theme().muted_foreground)
                     .cursor_pointer()
-                    .hover(|row| row.bg(c.theme().accent))
+                    .hover(|row| {
+                        row.bg(c.theme().accent)
+                            .text_color(c.theme().accent_foreground)
+                    })
                     .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default())
                     .on_click(c.listener(move |_, _, _, c| c.emit(Command::Forget(path.clone()))))
                     .child(crate::tr("移除"));
@@ -309,7 +320,15 @@ impl Render for RecentPanel {
                     Control::Close => crate::tr("关闭"),
                     Control::File(_) => unreachable!(),
                 };
-                footer = footer.child(item.child(label));
+                footer = footer.child(
+                    item.border_1()
+                        .border_color(if self.cursor == i {
+                            c.theme().primary
+                        } else {
+                            c.theme().input
+                        })
+                        .child(label),
+                );
             }
         }
         if !self.confirm && !self.paths.is_empty() {

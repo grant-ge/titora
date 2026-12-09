@@ -39,7 +39,50 @@ fn cairo_print(prefix: &Path, windows: bool) {
     }
 }
 
+fn generate_registry() {
+    println!("cargo:rerun-if-changed=formats.json");
+    let formats: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("formats.json")).unwrap();
+    let mut extensions = std::collections::BTreeSet::new();
+    let mut ids = std::collections::BTreeSet::new();
+    let mut sources = Vec::new();
+    let mut output = String::from("pub static FORMATS: &[Format] = &[\n");
+    for format in formats {
+        let id = format["id"].as_str().unwrap();
+        assert!(ids.insert(id.to_owned()), "duplicate format ID {id}");
+        let adapter = format["adapter"].as_str().unwrap();
+        let view = format["view"].as_str().unwrap_or("Default");
+        let suffixes: Vec<_> = format["extensions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|ext| ext.as_str().unwrap())
+            .collect();
+        for ext in &suffixes {
+            assert!(
+                ext.bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+                    && extensions.insert(ext.to_string()),
+                "invalid or duplicate extension {ext}"
+            );
+            if adapter == "Source" {
+                sources.push(ext.to_string());
+            }
+        }
+        output.push_str(&format!("Format {{ id: {id:?}, extensions: &{suffixes:?}, adapter: Adapter::{adapter}, view: View::{view} }},\n"));
+    }
+    output.push_str(&format!(
+        "];\npub const TEXT_PREVIEW_EXTENSIONS: &[&str] = &{sources:?};\n"
+    ));
+    std::fs::write(
+        PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("formats.rs"),
+        output,
+    )
+    .unwrap();
+}
+
 fn main() {
+    generate_registry();
     println!("cargo:rerun-if-changed=src/native/print_span.h");
     println!("cargo:rerun-if-changed=src/native/cairo_print.c");
     let cairo_validation = env::var_os("CARGO_FEATURE_CAIRO_PRINT_VALIDATION").is_some();

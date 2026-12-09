@@ -136,7 +136,7 @@ impl LocalDataCheck {
         };
         let project = self.directory.join("客户项目");
         let contract = project.join(CONTRACT);
-        let cached = || ws.index.as_ref().map_or(0, |i| i.markdown_cache_usage().0);
+        let cached = || ws.index().map_or(0, |i| i.markdown_cache_usage().0);
         let report = || {
             ws.local_data
                 .sample

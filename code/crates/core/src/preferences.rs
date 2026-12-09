@@ -134,6 +134,7 @@ pub enum SettingsPage {
     Files,
     Writing,
     LocalData,
+    Plugins,
 }
 
 pub const SPLITTER: f32 = 1.;
@@ -192,7 +193,7 @@ impl Settings {
                 self.pin_tree_files = false;
                 self.choose_file_on_startup = false;
             }
-            SettingsPage::LocalData => {}
+            SettingsPage::LocalData | SettingsPage::Plugins => {}
             SettingsPage::Writing => self.writing = Writing::default(),
         }
     }

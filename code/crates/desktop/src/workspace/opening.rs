@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 use titora_core::folder_search::Location;
 
 pub(super) struct PendingOpen {
+    pub(super) place: Option<navigation::Place>,
+    pub(super) right_of: Option<Arc<()>>,
     temporary: bool,
     pub(super) recent_order: Option<u64>,
     order: u64,
@@ -51,6 +53,8 @@ impl OpenQueue {
             && let Some(entry) = self.pending.get_mut(&path)
         {
             entry.hit = None;
+            entry.right_of = None;
+            entry.place = None;
             if entry.temporary {
                 entry.cancel.store(true, Ordering::Release);
                 self.pending.remove(&path);
@@ -109,6 +113,8 @@ impl Workspace {
             pending.recent_order = Some(order);
             pending.order = order;
             pending.hit = None;
+            pending.right_of = None;
+            pending.place = None;
             return;
         }
         let cancel = Arc::new(AtomicBool::new(false));
@@ -120,6 +126,8 @@ impl Workspace {
                 recent_order: Some(order),
                 cancel: cancel.clone(),
                 hit: None,
+                right_of: None,
+                place: None,
             },
         );
         let source = path.clone();
@@ -164,6 +172,7 @@ impl Workspace {
                 }
                 match result {
                     Ok((doc, text)) => {
+                        s.navigating = pending.place.is_some();
                         if let Some(i) = s.tabs.iter().position(|t| t.doc.path() == path) {
                             if activate {
                                 s.select_document(i, w, c);
@@ -176,7 +185,20 @@ impl Workspace {
                                 s.active = Some(s.tabs.len() - 1);
                             }
                         }
+                        s.navigating = false;
+                        if !activate && s.owner(&path).is_none() {
+                            if let Some(tree) = path.parent().and_then(|p| Tree::open(p).ok()) {
+                                let i = s.register_folder(tree, true);
+                                s.folder_scope.get_or_insert(i);
+                            }
+                        }
                         if activate {
+                            if let Some(anchor) = pending.right_of {
+                                s.pair_on_right(&anchor, w, c);
+                            }
+                            if let Some(place) = pending.place {
+                                s.restore_place(place, w, c);
+                            }
                             s.focus_document(w, c);
                             if let Some((location, query)) = pending.hit
                                 && let Some(i) = s.active.filter(|&i| s.tabs[i].doc.path() == path)
@@ -189,7 +211,7 @@ impl Workspace {
                         }
                         s.save_session(c);
                     }
-                    Err(e) => s.status = format!("{} · {e}", name(&path)),
+                    Err(e) => s.report_open_error(&path, e),
                 }
                 c.notify();
             });

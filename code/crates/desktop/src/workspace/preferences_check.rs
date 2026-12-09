@@ -203,7 +203,7 @@ impl PreferencesCheck {
                     && layout
                     && typography
                     && dark
-                    && s.tree.as_ref().is_some_and(|t| t.root == self.directory)
+                    && s.tree().is_some_and(|t| t.root == self.directory)
                     && active.is_some_and(|tab| tab.editor.read(c).value().as_str() == SAVED)
             }
             _ => unreachable!(),

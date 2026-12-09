@@ -69,7 +69,7 @@ pub(crate) fn read_part_checked(
     Ok(bytes)
 }
 
-fn main_part(rels: &str) -> io::Result<String> {
+pub(crate) fn main_part(rels: &str, editing: bool) -> io::Result<String> {
     let mut reader = NsReader::from_str(rels);
     let mut found = None;
     loop {
@@ -83,8 +83,9 @@ fn main_part(rels: &str) -> io::Result<String> {
                     ) =>
             {
                 let kind = attr(&e, b"Type")?.unwrap_or_default();
-                if kind
-                    == "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin"
+                if editing
+                    && kind
+                        == "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin"
                 {
                     return Err(invalid(crate::i18n::tr("修改将使数字签名失效")));
                 }
@@ -144,7 +145,7 @@ pub(crate) fn related_path(e: &BytesStart<'_>, directory: &str) -> io::Result<St
     Ok(segments.join("/"))
 }
 
-fn check_type(xml: &str, main: &str, expected: &str) -> io::Result<()> {
+pub(crate) fn check_type(xml: &str, main: &str, expected: &str) -> io::Result<()> {
     let name = format!("/{main}");
     let extension = main
         .rsplit('/')
@@ -222,7 +223,7 @@ impl Package {
                 "修改将使数字签名失效，此版本暂不编辑已签名文件",
             )));
         }
-        let main = main_part(&xml(&mut archive, "_rels/.rels")?)?;
+        let main = main_part(&xml(&mut archive, "_rels/.rels")?, true)?;
         check_type(
             &xml(&mut archive, "[Content_Types].xml")?,
             &main,

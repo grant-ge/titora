@@ -326,7 +326,10 @@ impl Workspace {
     // The active tab remains the single target of all document commands.
     // On a focus change the peer exchanges roles with it, without moving either view.
     pub(super) fn select_document(&mut self, index: usize, w: &mut Window, c: &mut Context<Self>) {
+        let path = self.tabs[index].doc.path().to_owned();
+        self.opening.leave(Some(&path));
         if self.active == Some(index) {
+            self.reveal_document(&path);
             return;
         }
         if !self.leave_shared_view(w, c) {
@@ -344,7 +347,9 @@ impl Workspace {
             g.peer = self.active;
             g.right = !g.right;
         }
+        self.remember_departure(c);
         self.active = Some(index);
+        self.reveal_document(&path);
     }
 
     pub(super) fn toggle_edit_groups(&mut self, w: &mut Window, c: &mut Context<Self>) {
@@ -436,13 +441,11 @@ impl Workspace {
             return None;
         }
         let path = tab.doc.path();
-        let ext = path.extension()?;
-        let label = if ext.eq_ignore_ascii_case("css") {
-            crate::tr("在新窗口查看 CSS 样式示例")
-        } else if ext.eq_ignore_ascii_case("html") || ext.eq_ignore_ascii_case("htm") {
-            crate::tr("在新窗口预览 HTML 页面")
-        } else {
-            return None;
+        use titora_core::formats::{View, resolve};
+        let label = match resolve(path)?.view {
+            View::StyleSheet => crate::tr("在新窗口查看 CSS 样式示例"),
+            View::WebPage => crate::tr("在新窗口预览 HTML 页面"),
+            _ => return None,
         };
         let path = path.to_owned();
         Some(
@@ -530,29 +533,48 @@ impl Workspace {
             } else {
                 &tab.editor
             };
-            if tab.read_only_source() {
+            let mut projection = None;
+            if let Some((bar, body)) = self.format_preview(index, right, cx) {
+                primary = primary.child(bar);
+                projection = body;
+            } else if tab.read_only_source() {
                 let bar = div()
                     .px_4()
                     .flex()
                     .flex_wrap()
                     .items_center()
                     .gap_2()
-                    .child(crate::tr("只读源码"));
+                    .child(match &tab.doc {
+                        WorkspaceFile::Text(d) if d.is_unregistered_text() => {
+                            crate::tr("文本预览（只读）").to_owned()
+                        }
+                        WorkspaceFile::Text(d) => d
+                            .plugin_view
+                            .as_ref()
+                            .map(|v| v.label.localized().to_owned())
+                            .unwrap_or_else(|| crate::tr("只读源码").to_owned()),
+                        _ => unreachable!(),
+                    });
                 #[cfg(target_os = "macos")]
                 let bar = bar.children(self.web_preview_button(tab, right, cx));
                 primary = primary.child(bar);
             }
-            primary = primary.child(
-                div().flex_1().min_h_0().p_4().child(
-                    Input::new(editor)
-                        .disabled(tab.read_only_source())
-                        .font_family(font_family(Typeface::Mono))
-                        .text_size(px(body_size))
-                        .line_height(px(leading))
-                        .appearance(false)
-                        .size_full(),
-                ),
-            );
+            let content = projection.unwrap_or_else(|| {
+                div()
+                    .p_4()
+                    .size_full()
+                    .child(
+                        Input::new(editor)
+                            .disabled(tab.read_only_source())
+                            .font_family(font_family(Typeface::Mono))
+                            .text_size(px(body_size))
+                            .line_height(px(leading))
+                            .appearance(false)
+                            .size_full(),
+                    )
+                    .into_any_element()
+            });
+            primary = primary.child(div().flex_1().min_h_0().min_w_0().child(content));
         } else {
             #[cfg(any(windows, target_os = "macos"))]
             let reader = if groups.is_some_and(|g| g.right != right) {

@@ -290,16 +290,12 @@ impl PdfViewer {
         c: &Context<Self>,
         f: impl Fn(&mut Self, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
-        let hover = c.theme().secondary;
-        div()
-            .id(id)
-            .cursor_pointer()
-            .px_2()
-            .py_1()
-            .rounded_sm()
-            .hover(move |s| s.bg(hover))
-            .child(label)
-            .on_click(c.listener(move |v, _, _, c| f(v, c)))
+        controls::activate(
+            controls::face(id, label, Tone::Secondary, true, c),
+            c,
+            move |v, _, c| f(v, c),
+        )
+        .key_context("TitoraCommand")
     }
     pub fn canvas(&mut self, comparison: bool, c: &mut Context<Self>) -> Stateful<Div> {
         self.ensure_render(c);

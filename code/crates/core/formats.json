@@ -1,0 +1,19 @@
+[
+  {"id": "titora.md", "name": "Markdown", "extensions": ["md", "markdown", "mdown"], "uti": "net.daringfireball.markdown", "adapter": "Markdown", "since": 0, "imports": "public.plain-text"},
+  {"id": "titora.docx", "name": "Word", "extensions": ["docx"], "uti": "org.openxmlformats.wordprocessingml.document", "adapter": "Word", "since": 0},
+  {"id": "titora.xlsx", "name": "Excel", "extensions": ["xlsx"], "uti": "org.openxmlformats.spreadsheetml.sheet", "adapter": "Workbook", "since": 0},
+  {"id": "titora.pdf", "name": "PDF", "extensions": ["pdf"], "uti": "com.adobe.pdf", "adapter": "Pdf", "since": 0},
+  {"id": "titora.txt", "name": "Plain Text", "extensions": ["txt"], "uti": "public.plain-text", "adapter": "Plain", "since": 135},
+  {"id": "titora.json", "name": "JSON", "extensions": ["json"], "uti": "public.json", "adapter": "Source", "since": 135},
+  {"id": "titora.jsonl", "name": "JSON Lines", "extensions": ["jsonl"], "uti": "local.docone.desktop.json-lines", "adapter": "Source", "since": 135, "imports": "public.text"},
+  {"id": "titora.ndjson", "name": "NDJSON", "extensions": ["ndjson"], "uti": "public.ndjson", "adapter": "Source", "since": 135, "imports": "public.text"},
+  {"id": "titora.yaml", "name": "YAML", "extensions": ["yaml", "yml"], "uti": "public.yaml", "adapter": "Source", "since": 135, "imports": "public.text"},
+  {"id": "titora.toml", "name": "TOML", "extensions": ["toml"], "uti": "public.toml", "adapter": "Source", "since": 135, "imports": "public.text"},
+  {"id": "titora.csv", "name": "CSV", "extensions": ["csv"], "uti": "public.comma-separated-values-text", "adapter": "Source", "since": 135, "view": "CommaTable"},
+  {"id": "titora.tsv", "name": "TSV", "extensions": ["tsv"], "uti": "public.tab-separated-values-text", "adapter": "Source", "since": 135, "view": "TabTable"},
+  {"id": "titora.log", "name": "Log", "extensions": ["log"], "uti": "com.apple.log", "adapter": "Source", "since": 135},
+  {"id": "titora.xml", "name": "XML", "extensions": ["xml"], "uti": "public.xml", "adapter": "Source", "since": 135},
+  {"id": "titora.html", "name": "HTML", "extensions": ["html", "htm"], "uti": "public.html", "adapter": "Source", "since": 136, "view": "WebPage"},
+  {"id": "titora.css", "name": "CSS", "extensions": ["css"], "uti": "public.css", "adapter": "Source", "since": 136, "view": "StyleSheet"},
+  {"id": "titora.pptx", "name": "PowerPoint", "extensions": ["pptx"], "uti": "org.openxmlformats.presentationml.presentation", "adapter": "Presentation", "since": 138, "view": "Slides"}
+]

@@ -1,6 +1,6 @@
 [package]
 name = "titora"
-version = "0.1.137"
+version = "0.1.141"
 edition = "2024"
 publish = false
 

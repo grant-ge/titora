@@ -176,7 +176,16 @@ impl WorkspaceFile {
         let ext = |x: &str| path.extension().is_some_and(|e| e.eq_ignore_ascii_case(x));
         match self {
             Self::Markdown(d) if is_markdown(&path) => d.path = path,
-            Self::Text(d) if crate::document::TextKind::for_path(&path).ok() == Some(d.kind) => {
+            Self::Text(d)
+                if crate::document::TextKind::for_path(&path).ok() == Some(d.kind)
+                    && (d.kind != crate::document::TextKind::Plugin
+                        || d.path()
+                            .extension()
+                            .zip(path.extension())
+                            .is_some_and(|(a, b)| a.eq_ignore_ascii_case(b)))
+                    && crate::formats::resolve(&path).map(|f| f.view)
+                        == crate::formats::resolve(d.path()).map(|f| f.view) =>
+            {
                 d.path = path
             }
             Self::Word(d) if ext("docx") => d.package.path = path,

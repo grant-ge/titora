@@ -86,54 +86,28 @@ def verify_arm(exe):
         raise ValueError("安装包必须包含 arm64 原生程序")
 
 
-LEGACY_MAC_EDITORS = {
-    "Markdown": "net.daringfireball.markdown",
-    "Word": "org.openxmlformats.wordprocessingml.document",
-    "Excel": "org.openxmlformats.spreadsheetml.sheet",
-    "PDF": "com.adobe.pdf",
-}
-
-MAC_EDITORS = {**LEGACY_MAC_EDITORS, "Plain Text": "public.plain-text"}
-MAC_VIEWERS = {
-    "JSON": "public.json",
-    "JSON Lines": BUNDLE + ".json-lines",
-    "NDJSON": "public.ndjson",
-    "YAML": "public.yaml",
-    "TOML": "public.toml",
-    "CSV": "public.comma-separated-values-text",
-    "TSV": "public.tab-separated-values-text",
-    "Log": "com.apple.log",
-    "XML": "public.xml",
-}
-
-
-WEB_MAC_VIEWERS = {"HTML": "public.html", "CSS": "public.css"}
+FORMATS = json.loads((ROOT / "crates/core/formats.json").read_text(encoding="utf-8"))
 
 
 def mac_document_types():
-    return [
-        dict(CFBundleTypeName=name, CFBundleTypeRole=role, LSHandlerRank="Alternate",
-             LSItemContentTypes=[uti])
-        for role, documents in (("Editor", MAC_EDITORS), ("Viewer", {**MAC_VIEWERS, **WEB_MAC_VIEWERS}))
-        for name, uti in documents.items()
-    ]
+    return [dict(CFBundleTypeName=f["name"], CFBundleTypeRole=format_role(f), LSHandlerRank="Alternate",
+                 LSItemContentTypes=[f["uti"]]) for f in FORMATS]
+
+
+def format_role(fmt):
+    return "Viewer" if fmt["adapter"] in {"Source", "Presentation"} else "Editor"
 
 
 def mac_imported_types():
     declarations = []
-    for name, uti, extensions in (
-        ("Markdown", MAC_EDITORS["Markdown"], ["md", "markdown", "mdown"]),
-        ("JSON Lines", MAC_VIEWERS["JSON Lines"], ["jsonl"]),
-        ("NDJSON", MAC_VIEWERS["NDJSON"], ["ndjson"]),
-        ("YAML", MAC_VIEWERS["YAML"], ["yaml", "yml"]),
-        ("TOML", MAC_VIEWERS["TOML"], ["toml"]),
-    ):
-        tags = {"public.filename-extension": extensions}
-        if name == "Markdown":
+    for fmt in FORMATS:
+        if "imports" not in fmt:
+            continue
+        tags = {"public.filename-extension": fmt["extensions"]}
+        if fmt["name"] == "Markdown":
             tags["public.mime-type"] = "text/markdown"
-        parent = "public.plain-text" if name == "Markdown" else "public.text"
-        declarations.append(dict(UTTypeIdentifier=uti, UTTypeConformsTo=[parent],
-                                 UTTypeDescription=name, UTTypeTagSpecification=tags))
+        declarations.append(dict(UTTypeIdentifier=fmt["uti"], UTTypeConformsTo=[fmt["imports"]],
+                                 UTTypeDescription=fmt["name"], UTTypeTagSpecification=tags))
     return declarations
 
 
@@ -141,18 +115,21 @@ def association_version(version):
     return tuple(map(int, version_parts(version).split(".")))
 
 
+def allowed_format_milestones(version):
+    milestones = sorted({f["since"] for f in FORMATS})
+    released = max(m for m in milestones if (0, 1, m) <= association_version(version) or m == 0)
+    return [m for m in milestones if m >= released]
+
+
 def check_mac_file_types(info, version):
     actual = sorted((uti, item.get("CFBundleTypeRole", ""), item.get("LSHandlerRank", ""))
                     for item in info.get("CFBundleDocumentTypes", []) for uti in item.get("LSItemContentTypes", []))
-    legacy = [(uti, "Editor", "Alternate") for uti in LEGACY_MAC_EDITORS.values()]
-    if association_version(version) < (0, 1, 135) and actual == sorted(legacy):
-        return
-    expected = [(uti, "Editor", "Alternate") for uti in MAC_EDITORS.values()]
-    expected.extend((uti, "Viewer", "Alternate") for uti in MAC_VIEWERS.values())
-    if association_version(version) >= (0, 1, 136) or actual != sorted(expected):
-        expected.extend((uti, "Viewer", "Alternate") for uti in WEB_MAC_VIEWERS.values())
-    if actual != sorted(expected):
+    milestones = allowed_format_milestones(version)
+    if not any(actual == sorted((f["uti"], format_role(f), "Alternate") for f in FORMATS
+                                if f["since"] <= milestone) for milestone in milestones):
         raise ValueError("Finder 文档类型、角色或优先级声明不匹配")
+    if len(actual) == sum(f["since"] == 0 for f in FORMATS):
+        return
     imported = info.get("UTImportedTypeDeclarations", [])
     if info.get("UTExportedTypeDeclarations") or any(item not in imported for item in mac_imported_types()):
         raise ValueError("Finder 文档类型导入声明不匹配")
@@ -275,6 +252,8 @@ def windows_manifest_text(version, os_version, identity=ENGINEERING_IDENTITY, *,
     minimum = os_version if minimum_windows_version is None else minimum_windows_version
     check_windows_target_versions(minimum, os_version)
     template = (ROOT / "packaging" / "AppxManifest.xml").read_text(encoding="utf-8")
+    types = "\n".join(f"              <uap:FileType>.{ext}</uap:FileType>" for f in FORMATS for ext in f["extensions"])
+    template = template.replace("@SUPPORTED_FILE_TYPES@", types)
     values = {
         "@VERSION@": "1." + version,
         "@EXECUTABLE@": windows_executable(version),
@@ -339,14 +318,8 @@ def check_windows_file_types(app, version):
     if len(associations) != 1 or associations[0].get("MultiSelectModel") != "Player":
         raise ValueError("资源管理器的多文件打开声明无效")
     types = [tag.text for tag in associations[0].findall("uap:SupportedFileTypes/uap:FileType", namespaces)]
-    legacy = [".md", ".markdown", ".mdown", ".docx", ".xlsx", ".pdf"]
-    if association_version(version) < (0, 1, 135) and sorted(types) == sorted(legacy):
-        return
-    expected = legacy + [".txt", ".json", ".jsonl", ".ndjson", ".yaml", ".yml", ".toml", ".csv", ".tsv", ".log", ".xml"]
-    if association_version(version) < (0, 1, 136) and sorted(types) == sorted(expected):
-        return
-    expected.extend([".html", ".htm", ".css"])
-    if sorted(types) != sorted(expected):
+    if not any(sorted(types) == sorted("." + ext for f in FORMATS if f["since"] <= milestone
+                                       for ext in f["extensions"]) for milestone in allowed_format_milestones(version)):
         raise ValueError("资源管理器的文档类型声明不匹配")
 
 

@@ -1194,7 +1194,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(imports["ndjson"], "public.ndjson")
         viewers = {"public.json", imports["jsonl"], "public.ndjson", "public.yaml", "public.toml",
                    "public.comma-separated-values-text", "public.tab-separated-values-text",
-                   "com.apple.log", "public.xml", "public.html", "public.css"}
+                   "com.apple.log", "public.xml", "public.html", "public.css", "org.openxmlformats.presentationml.presentation"}
         self.assertFalse(info.get("UTExportedTypeDeclarations"))
         for role, expected in (("Editor", editors), ("Viewer", viewers)):
             self.assertCountEqual([uti for doc in documents if doc["CFBundleTypeRole"] == role
@@ -1204,7 +1204,7 @@ class PackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "导入"):
             build.check_mac_file_types(dict(info, UTImportedTypeDeclarations=[]), "0.1.135")
         historical = dict(info, CFBundleDocumentTypes=[
-            doc for doc in documents if doc["LSItemContentTypes"][0] not in {"public.css", "public.html"}
+            doc for doc in documents if doc["LSItemContentTypes"][0] not in {"public.css", "public.html", "org.openxmlformats.presentationml.presentation"}
         ])
         build.check_mac_file_types(historical, "0.1.135")
         with self.assertRaisesRegex(ValueError, "Finder"):
@@ -1219,8 +1219,23 @@ class PackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Finder"):
             build.check_mac_file_types(info, "0.1.135")
 
+    def test_current_package_requires_presentation_viewer(self):
+        documents = build.mac_document_types()
+        uti = "org.openxmlformats.presentationml.presentation"
+        historical = [item for item in documents if uti not in item["LSItemContentTypes"]]
+        info = dict(CFBundleDocumentTypes=historical, UTImportedTypeDeclarations=build.mac_imported_types())
+        build.check_mac_file_types(info, "0.1.137")
+        with self.assertRaisesRegex(ValueError, "Finder"):
+            build.check_mac_file_types(info, "0.1.138")
+        app = ET.fromstring(build.windows_manifest_text("0.1.138", "10.0.19041.0")).find(".//{*}Application")
+        types = app.find(".//{*}SupportedFileTypes")
+        types.remove(next(node for node in types if node.text == ".pptx"))
+        build.check_windows_file_types(app, "0.1.137")
+        with self.assertRaisesRegex(ValueError, "文档类型"):
+            build.check_windows_file_types(app, "0.1.138")
+
     def test_msix_registers_document_types_and_batch_open(self):
-        manifest = build.ET.parse(build.ROOT / "packaging/AppxManifest.xml")
+        manifest = ET.fromstring(build.windows_manifest_text("0.1.138", "10.0.19041.0"))
         app = manifest.find(f"{build.MSIX_NS}Applications/{build.MSIX_NS}Application")
         build.check_windows_file_types(app, "0.1.136")
         declaration = next(node for node in app.iter() if node.get("MultiSelectModel"))
@@ -1238,10 +1253,10 @@ class PackageTests(unittest.TestCase):
         legacy = {".md", ".markdown", ".mdown", ".docx", ".xlsx", ".pdf"}
         added = {".txt", ".json", ".jsonl", ".ndjson", ".yaml", ".yml", ".toml", ".csv", ".tsv", ".log", ".xml"}
         web = {".html", ".htm", ".css"}
-        self.assertCountEqual([node.text for node in types], legacy | added | web)
+        self.assertCountEqual([node.text for node in types], legacy | added | web | {".pptx"})
         identity = root.find(build.MSIX_NS + "Identity")
         for node in list(types):
-            if node.text in web:
+            if node.text in web | {".pptx"}:
                 types.remove(node)
         identity.set("Version", "1.0.1.135")
         build.windows_manifest(root)
