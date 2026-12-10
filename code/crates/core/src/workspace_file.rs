@@ -89,6 +89,7 @@ impl WorkspaceFile {
                     crate::i18n::tr("此平台的 PDF 阅读尚未接入"),
                 ));
             }
+            Some(Adapter::Ebook) => return crate::ebook::open(path, check, snapshot_directory),
             Some(Adapter::Presentation) => {
                 return crate::presentation::open(path, check, snapshot_directory);
             }

@@ -29,7 +29,20 @@ impl Workspace {
         let position = tab.format_views[pane];
         let id = tab.editor.entity_id();
         let button_id = move |action: &'static str| (action, pane);
+        if let Projection::Book(_) = &*projection {
+            let reader = tab.book.as_ref()?;
+            // A comparison of the same file keeps the second pane independently selectable.
+            let duplicate = right
+                && self.active == Some(index)
+                && self.edit_groups.map_or(true, |g| g.peer == Some(index));
+            if !duplicate && !position.source {
+                return Some((div(), Some(reader.clone().into_any_element())));
+            }
+            let label = ui_format!("电子书全文", "Full book text");
+            return Some((div().px_3().child(label), None));
+        }
         let alt = match (&*projection, position.source) {
+            (Projection::Book(_), _) => unreachable!(),
             (Projection::Slides(_), true) => ui_format!("分页文字", "Slide text"),
             (Projection::Table(_), true) => ui_format!("表格", "Table"),
             (Projection::Slides(_), false) => ui_format!("全文", "All text"),

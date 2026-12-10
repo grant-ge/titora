@@ -40,6 +40,8 @@ pub(crate) enum TextKind {
     Plain,
     Preview,
     Presentation,
+    #[serde(alias = "Epub")]
+    Ebook,
     Plugin,
     UnregisteredText,
 }
@@ -56,6 +58,8 @@ impl TextKind {
             Ok(Self::Plain)
         } else if crate::formats::has_adapter(path, crate::formats::Adapter::Presentation) {
             Ok(Self::Presentation)
+        } else if crate::formats::has_adapter(path, crate::formats::Adapter::Ebook) {
+            Ok(Self::Ebook)
         } else if crate::plugins::known(path) {
             Ok(Self::Plugin)
         } else if is_text_preview(path) {
@@ -107,7 +111,10 @@ impl Document {
 
     pub fn open(path: &Path) -> io::Result<(Self, String)> {
         let kind = TextKind::for_path(path)?;
-        if matches!(kind, TextKind::Presentation | TextKind::Plugin) {
+        if matches!(
+            kind,
+            TextKind::Presentation | TextKind::Ebook | TextKind::Plugin
+        ) {
             return Err(read_only_preview());
         }
         let path = path.canonicalize()?;
@@ -202,6 +209,20 @@ impl Document {
 
     pub fn is_read_only(&self) -> bool {
         self.kind.is_read_only()
+    }
+
+    pub(crate) fn ebook(path: PathBuf, digest: [u8; 32], book: crate::ebook::Book) -> Self {
+        Self {
+            path,
+            digest,
+            kind: TextKind::Ebook,
+            projection: Some(std::sync::Arc::new(crate::formats::Projection::Book(
+                std::sync::Arc::new(book),
+            ))),
+            plugin_view: None,
+            bom: false,
+            crlf: false,
+        }
     }
 
     pub(crate) fn presentation(

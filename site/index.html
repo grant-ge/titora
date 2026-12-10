@@ -6,7 +6,7 @@
     <title>Titora — A local workspace for documents</title>
     <meta
       name="description"
-      content="Bring several local folders into one workspace. Edit documents, check spreadsheets and read the source material side by side."
+      content="Edit Word and Markdown files, check Excel sheets and read books and PDFs. Search your local folders to find the original passage."
     />
     <link rel="canonical" href="https://grant-ge.github.io/titora/" />
     <link
@@ -30,7 +30,7 @@
     />
     <meta
       property="og:description"
-      content="Bring several local folders into one workspace. Edit documents, check spreadsheets and read the source material side by side."
+      content="Edit Word and Markdown files, check Excel sheets and read books and PDFs. Search your local folders to find the original passage."
     />
     <meta
       property="og:image"
@@ -53,11 +53,11 @@
     </header>
     <main id="main" class="wrap">
       <section class="intro">
-        <h1>Documents,<br /><i>side by side.</i></h1>
+        <h1>Write documents.<br /><i>Find the source.</i></h1>
         <div class="lead">
           <p>
-            Open the contract from your project folder and the estimate from
-            your supplier’s folder. Review them side by side in Titora.
+            Edit Word and Markdown files, check Excel sheets and read books and PDFs.
+            Search a folder for a phrase to jump to the paragraph, cell or page.
           </p>
           <a
             class="button"
@@ -145,18 +145,15 @@
       </fieldset>
       <section class="folders" aria-labelledby="folders-title">
         <div>
-          <h2 id="folders-title">One window, several folders</h2>
-          <p>Each folder has its own tree. A line marks the file you’re editing as you browse. Close a folder to close its tabs together. If any have unsaved changes, Titora asks once.</p>
+          <h2 id="folders-title">Open your local folders</h2>
+          <p>Keep project files and reference material in their own folders. Open them together, then collapse or close each folder as you finish.</p>
         </div>
         <img src="./assets/workspace-folders.webp" width="960" height="404"
           loading="lazy" alt="Two project folders in the sidebar. The active meeting notes have a gold line, and the hovered quote has a gray background." />
       </section>
       <section id="formats" class="formats">
         <div>
-          <h2>Inside the folder</h2>
-          <p>
-            Search across the project and jump to a paragraph, cell or page.
-          </p>
+          <h2>Supported formats</h2>
         </div>
         <ul>
           <li>
@@ -179,8 +176,16 @@
             <p>Read attachments and jump to matches in selectable text.</p>
           </li>
           <li>
+            <strong>Ebooks</strong><code>EPUB · FB2 · Kindle</code>
+            <p>Read one or two pages at a time. Click the margins to turn pages and quote passages in your notes. Kindle books use a local calibre installation.</p>
+          </li>
+          <li>
+            <strong>Comics and scans</strong><code>CBZ · CBR · CB7 · DjVu</code>
+            <p>Read the original pages and pick up where you left off. DjVu requires DjVuLibre.</p>
+          </li>
+          <li>
             <strong>Plain text</strong><code>.txt</code>
-            <p>Edit UTF-8 text and preserve its line endings when you save.</p>
+            <p>Turn pages in reading mode, or edit the text and keep its original line endings.</p>
           </li>
           <li>
             <strong>CSV / TSV</strong><code>.csv · .tsv</code>

@@ -95,13 +95,13 @@ def mac_document_types():
 
 
 def format_role(fmt):
-    return "Viewer" if fmt["adapter"] in {"Source", "Presentation"} else "Editor"
+    return "Viewer" if fmt["adapter"] in {"Source", "Presentation", "Ebook"} else "Editor"
 
 
-def mac_imported_types():
+def mac_imported_types(included=None):
     declarations = []
     for fmt in FORMATS:
-        if "imports" not in fmt:
+        if "imports" not in fmt or (included is not None and fmt["uti"] not in included):
             continue
         tags = {"public.filename-extension": fmt["extensions"]}
         if fmt["name"] == "Markdown":
@@ -131,7 +131,7 @@ def check_mac_file_types(info, version):
     if len(actual) == sum(f["since"] == 0 for f in FORMATS):
         return
     imported = info.get("UTImportedTypeDeclarations", [])
-    if info.get("UTExportedTypeDeclarations") or any(item not in imported for item in mac_imported_types()):
+    if info.get("UTExportedTypeDeclarations") or any(item not in imported for item in mac_imported_types({uti for uti, _, _ in actual})):
         raise ValueError("Finder 文档类型导入声明不匹配")
 
 

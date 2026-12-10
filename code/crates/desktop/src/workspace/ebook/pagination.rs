@@ -1,0 +1,272 @@
+//! Pages contain complete shaped lines. Positions refer to the source paragraph so
+//! changing the window width or font does not change the meaning of a bookmark.
+use super::*;
+use std::ops::Range;
+
+#[derive(Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) enum Layout {
+    #[default]
+    Auto,
+    Single,
+    Double,
+    Scroll,
+}
+
+impl Layout {
+    pub(super) fn columns(self, width: f32, size: u8) -> usize {
+        let minimum = match self {
+            Self::Auto => f32::from(size) * 17. + 64.,
+            Self::Double => 120.,
+            _ => return 1,
+        };
+        if width >= 2. * minimum + 60. { 2 } else { 1 }
+    }
+}
+
+pub(super) fn spread_start(index: usize, columns: usize, cover: bool) -> usize {
+    if columns == 1 || index == 0 {
+        return index;
+    }
+    let offset = usize::from(cover);
+    offset + (index - offset) / 2 * 2
+}
+
+#[derive(Clone)]
+pub(super) enum Content {
+    Text(Range<usize>),
+    Picture,
+    Link(usize),
+    Empty,
+}
+
+#[derive(Clone)]
+pub(super) struct Line {
+    pub row: usize,
+    pub offset: usize,
+    pub content: Content,
+    pub height: f32,
+    pub before: f32,
+}
+
+#[derive(PartialEq)]
+pub(super) struct Metrics {
+    pub width: u32,
+    pub height: u32,
+    pub size: u8,
+    pub leading: u8,
+    pub font: gpui::Font,
+}
+
+pub(super) struct Pagination {
+    pub metrics: Metrics,
+    pub section: Range<usize>,
+    pub pages: Vec<Vec<Line>>,
+    next_row: usize,
+    used: f32,
+}
+
+impl Pagination {
+    pub(super) fn new(metrics: Metrics, section: Range<usize>) -> Self {
+        Self {
+            metrics,
+            next_row: section.start,
+            section,
+            pages: vec![vec![]],
+            used: 0.,
+        }
+    }
+
+    pub(super) fn page_at(&self, row: usize, offset: usize) -> usize {
+        self.pages
+            .partition_point(|page| {
+                page.first()
+                    .is_some_and(|l| (l.row, l.offset) <= (row, offset))
+            })
+            .saturating_sub(1)
+    }
+
+    // Shape only enough of this chapter to finish the visible spread and find
+    // the next page. Already visited pages can be turned back to immediately.
+    pub(super) fn prepare(
+        &mut self,
+        book: &Book,
+        row: usize,
+        offset: usize,
+        columns: usize,
+        w: &Window,
+    ) {
+        while self.next_row < self.section.end {
+            if self.next_row > row {
+                let first = spread_start(self.page_at(row, offset), columns, false);
+                if self.pages.len() > first + columns {
+                    break;
+                }
+            }
+            let i = self.next_row;
+            self.next_row += 1;
+            let p = &book.rows[i];
+            let size = f32::from(self.metrics.size);
+            let height = size * f32::from(self.metrics.leading) / 100.;
+            let max_height = self.metrics.height as f32;
+            let mut before = size * 0.45;
+            if p.heading
+                && !self.pages.last().unwrap().is_empty()
+                && self.used + before + height * 2. > max_height
+            {
+                self.new_page();
+            }
+            if p.image.is_some() {
+                self.add(
+                    i,
+                    0,
+                    Content::Picture,
+                    (height * 7.).min(max_height),
+                    before,
+                );
+                before = 0.;
+            }
+            let base = usize::from(p.image.is_some());
+            if !p.text.is_empty() {
+                let mut run = w.text_style().to_run(p.text.len());
+                run.font = self.metrics.font.clone();
+                if p.heading {
+                    run.font.weight = FontWeight::SEMIBOLD;
+                }
+                let font_size = if p.heading { size + 5. } else { size };
+                let wrapped = w.text_system().shape_text(
+                    p.text.clone().into(),
+                    px(font_size),
+                    &[run],
+                    Some(px(self.metrics.width as f32)),
+                    None,
+                );
+                let mut ends = Vec::new();
+                if let Ok(lines) = wrapped {
+                    let mut start = 0;
+                    for line in lines {
+                        for boundary in line.wrap_boundaries() {
+                            ends.push(
+                                start
+                                    + line.runs()[boundary.run_ix].glyphs[boundary.glyph_ix].index,
+                            );
+                        }
+                        start += line.len();
+                        ends.push(start);
+                        start += 1;
+                    }
+                }
+                // Source paragraphs normally contain no hard newlines. Preserve
+                // every source byte even if a backend cannot shape a paragraph.
+                ends.push(p.text.len());
+                let mut start = 0;
+                for end in ends {
+                    if end > start && end <= p.text.len() && p.text.is_char_boundary(end) {
+                        self.add(i, base + start, Content::Text(start..end), height, before);
+                        before = 0.;
+                        start = end;
+                    }
+                }
+            }
+            for (j, (_, target)) in p.links.iter().enumerate() {
+                if book.anchors.contains_key(target) {
+                    self.add(
+                        i,
+                        base + p.text.len() + j + 1,
+                        Content::Link(j),
+                        height,
+                        before,
+                    );
+                    before = 0.;
+                }
+            }
+            if p.image.is_none() && p.text.is_empty() && p.links.is_empty() {
+                self.add(i, 0, Content::Empty, height, before);
+            }
+        }
+    }
+
+    fn new_page(&mut self) {
+        self.pages.push(vec![]);
+        self.used = 0.;
+    }
+
+    fn add(&mut self, row: usize, offset: usize, content: Content, height: f32, mut before: f32) {
+        if self.used > 0. && self.used + before + height > self.metrics.height as f32 {
+            self.new_page();
+        }
+        if self.used == 0. {
+            before = 0.;
+        }
+        self.pages.last_mut().unwrap().push(Line {
+            row,
+            offset,
+            content,
+            height,
+            before,
+        });
+        self.used += before + height;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Content, Layout, Metrics, Pagination, spread_start};
+
+    #[test]
+    fn page_offsets_cover_a_long_multibyte_paragraph_in_both_directions() {
+        let mut pages = Pagination::new(
+            Metrics {
+                width: 500,
+                height: 75,
+                size: 18,
+                leading: 150,
+                font: gpui::font("serif"),
+            },
+            0..1,
+        );
+        let text = "河岸上。".repeat(10);
+        for (i, _) in text.match_indices("河岸上。") {
+            pages.add(0, i, Content::Text(i..i + "河岸上。".len()), 25., 0.);
+        }
+        assert_eq!(
+            pages.pages.iter().map(Vec::len).collect::<Vec<_>>(),
+            [3, 3, 3, 1]
+        );
+        let mut restored = String::new();
+        for (i, lines) in pages.pages.iter().enumerate() {
+            for line in lines {
+                let Content::Text(range) = &line.content else {
+                    unreachable!()
+                };
+                assert_eq!(pages.page_at(0, line.offset), i);
+                restored.push_str(&text[range.clone()]);
+            }
+        }
+        assert_eq!(restored, text);
+        assert_eq!(
+            spread_start(pages.page_at(0, 6 * "河岸上。".len()), 2, false),
+            2
+        );
+        assert_eq!(
+            spread_start(pages.page_at(0, 2 * "河岸上。".len()), 2, false),
+            0
+        );
+    }
+
+    #[test]
+    fn cover_pairing_and_auto_width_use_the_content_pane() {
+        assert_eq!(
+            (0..6).map(|i| spread_start(i, 2, true)).collect::<Vec<_>>(),
+            [0, 1, 1, 3, 3, 5]
+        );
+        assert_eq!(
+            (0..6)
+                .map(|i| spread_start(i, 2, false))
+                .collect::<Vec<_>>(),
+            [0, 0, 2, 2, 4, 4]
+        );
+        assert_eq!(Layout::Auto.columns(900., 19), 2);
+        assert_eq!(Layout::Auto.columns(650., 19), 1);
+        assert_eq!(Layout::Auto.columns(900., 28), 1);
+    }
+}

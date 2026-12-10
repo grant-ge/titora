@@ -27,6 +27,7 @@ enum Control {
 }
 
 pub(super) struct RecentPanel {
+    book_progress: HashMap<PathBuf, String>,
     paths: Vec<PathBuf>,
     startup_drafts: Option<usize>,
     interrupted: bool,
@@ -283,7 +284,12 @@ impl Render for RecentPanel {
                             .truncate()
                             .text_size(px(size - 1.))
                             .text_color(c.theme().muted_foreground)
-                            .child(parent_label(path, &self.paths)),
+                            .child(
+                                self.book_progress
+                                    .get(path)
+                                    .cloned()
+                                    .unwrap_or_else(|| parent_label(path, &self.paths)),
+                            ),
                     );
                 let path = path.clone();
                 let remove = div()
@@ -374,6 +380,9 @@ impl Workspace {
         self.refresh_recent(result, c);
     }
     pub(super) fn recent_moved(&mut self, old: &Path, new: &Path, c: &mut Context<Self>) {
+        for reader in self.tabs.iter().filter_map(|tab| tab.book.as_ref()) {
+            reader.update(c, |reader, c| reader.moved(old, new, c));
+        }
         let result = self.recent.moved(&self.data, old, new);
         self.refresh_recent(result, c);
     }
@@ -381,10 +390,12 @@ impl Workspace {
     pub(super) fn show_recent(&mut self, w: &mut Window, c: &mut Context<Self>) {
         let focus = c.focus_handle();
         focus.focus(w);
-        let paths = self.recent.paths().map(Path::to_owned).collect();
+        let paths: Vec<_> = self.recent.paths().map(Path::to_owned).collect();
+        let book_progress = ebook::Reader::summaries(&self.data, &paths);
         let startup_drafts = self.startup_pending.then(|| self.startup_draft_count());
         let interrupted = self._instance.interrupted;
         let picker = c.new(|_| RecentPanel {
+            book_progress,
             paths,
             startup_drafts,
             interrupted,

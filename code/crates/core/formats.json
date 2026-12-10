@@ -15,5 +15,11 @@
   {"id": "titora.xml", "name": "XML", "extensions": ["xml"], "uti": "public.xml", "adapter": "Source", "since": 135},
   {"id": "titora.html", "name": "HTML", "extensions": ["html", "htm"], "uti": "public.html", "adapter": "Source", "since": 136, "view": "WebPage"},
   {"id": "titora.css", "name": "CSS", "extensions": ["css"], "uti": "public.css", "adapter": "Source", "since": 136, "view": "StyleSheet"},
-  {"id": "titora.pptx", "name": "PowerPoint", "extensions": ["pptx"], "uti": "org.openxmlformats.presentationml.presentation", "adapter": "Presentation", "since": 138, "view": "Slides"}
+  {"id": "titora.pptx", "name": "PowerPoint", "extensions": ["pptx"], "uti": "org.openxmlformats.presentationml.presentation", "adapter": "Presentation", "since": 138, "view": "Slides"},
+  {"id": "titora.epub", "name": "EPUB", "extensions": ["epub"], "uti": "org.idpf.epub-container", "adapter": "Ebook", "since": 142},
+  {"id": "titora.kepub", "name": "Kobo EPUB", "extensions": ["kepub"], "uti": "org.kobo.kepub", "adapter": "Ebook", "since": 142, "imports": "public.data"},
+  {"id": "titora.kindle", "name": "Kindle", "extensions": ["mobi", "azw", "azw3", "azw4", "prc"], "uti": "com.amazon.mobi", "adapter": "Ebook", "since": 142, "imports": "public.data"},
+  {"id": "titora.fictionbook", "name": "FictionBook", "extensions": ["fb2", "fbz"], "uti": "org.fictionbook.document", "adapter": "Ebook", "since": 142, "imports": "public.data"},
+  {"id": "titora.comic", "name": "Comic book", "extensions": ["cbz", "cbr", "cb7"], "uti": "local.titora.comic-book", "adapter": "Ebook", "since": 142, "imports": "public.data"},
+  {"id": "titora.djvu", "name": "DjVu", "extensions": ["djvu", "djv"], "uti": "org.djvu.djvu", "adapter": "Ebook", "since": 142, "imports": "public.data"}
 ]

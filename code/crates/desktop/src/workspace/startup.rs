@@ -133,6 +133,7 @@ impl Workspace {
                 self.add_folder(tree, true);
             }
             self.tabs.push(Self::make_tab(
+                &self.data,
                 tab.document,
                 tab.text,
                 tab.draft,

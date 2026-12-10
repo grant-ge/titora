@@ -2,27 +2,30 @@
 
 简体中文 · [English](README.md) · [产品主页](https://grant-ge.github.io/titora/zh/)
 
-Titora 是一款本地桌面文档工作台。打开一个项目文件夹，就能把 Word 合同和 Excel 报价放在双栏里核对，写下 Markdown 会议记录，再打开随附的 PDF 查阅原文。文件仍按项目原有的目录组织。
+Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 Excel 表格、阅读电子书和 PDF。直接打开已有文件夹，按关键词搜索，就能跳到对应的段落、单元格或页面。
 
 ![Titora 桌面预览，段落工具位于合同正文上方](site/assets/word-zh.webp)
 
-## 在一个项目里工作
+## 支持的文件格式
 
 | 文件 | 可以做什么 |
 | --- | --- |
 | Word（.docx） | 修改正文、段落样式和对齐方式，插入或删除表格行。 |
 | Excel（.xlsx） | 查看单元格和公式，筛选报价明细，将工作表导出为 CSV 或 PDF。 |
 | Markdown（.md） | 撰写笔记，对照源码与排版预览。 |
-| 纯文本（.txt） | 编辑 UTF-8 文本，保存时保留原有换行方式。 |
+| 纯文本（.txt） | 切换阅读模式翻页，或编辑 UTF-8 文本，保存时保留原有换行方式。 |
 | 陌生后缀及无后缀文件 | 可按纯文本只读预览，支持 8 MiB 以内的 UTF-8 和带 BOM 的 UTF-16 文件。 |
 | CSV、TSV | 在只读表格和源码之间切换，编号 00127 等字段保留前导零。 |
 | PowerPoint（.pptx） | 按演示顺序逐页阅读文字；在 macOS 上可另开窗口查看幻灯片版式。 |
 | HTML、CSS | 查看源码，macOS 上可预览静态网页和样式示例。 |
 | PDF（.pdf） | 阅读附件，搜索可选取的文字并定位到对应页面。 |
+| EPUB、Kobo EPUB、FictionBook（.fb2、.fbz、.fb2.zip） | 宽屏双页、窄屏单页，点页边或按方向键翻页。查找原句、摘进 Markdown 笔记，重开接着读。 |
+| Kindle（.mobi、.azw、.azw3、.prc） | 通过本机 calibre 阅读无 DRM 的电子书。Print Replica（.azw4）可直接按原页阅读。 |
+| 漫画（.cbz、.cbr、.cb7）与 DjVu | 保留原页，一次翻一张。阅读 DjVu 扫描书需要 DjVuLibre。 |
 
 在 macOS 上安装 [SubRip 格式插件](code/plugins/README.md)，可以按时间码阅读 SRT 字幕，并在项目文件夹中搜索字幕内容。
 
-例如，客户调整了设备数量。把合同和报价并排打开，通过工作区正文搜索找到设备名称，对照修改合同和报价，再预览要交付的 PDF。桌面预览版提供简体中文和 English，可在「设置 → 外观 → 界面语言」切换。
+桌面预览版提供简体中文和 English，可在「设置 → 外观 → 界面语言」切换。
 
 ## 从源码构建
 

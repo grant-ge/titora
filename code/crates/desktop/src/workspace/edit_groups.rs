@@ -534,7 +534,22 @@ impl Workspace {
                 &tab.editor
             };
             let mut projection = None;
-            if let Some((bar, body)) = self.format_preview(index, right, cx) {
+            if titora_core::is_plain_text(tab.doc.path()) && !right && groups.is_none() {
+                let label = if tab.book.is_some() {
+                    ui_format!("返回编辑", "Edit text")
+                } else {
+                    ui_format!("阅读模式", "Read text")
+                };
+                primary = primary.child(div().flex().items_center().justify_end().px_2().child(
+                    self.button("plain-reading-mode", label, cx, move |s, w, c| {
+                        s.toggle_text_reader(index, w, c)
+                    }),
+                ));
+                projection = tab
+                    .book
+                    .as_ref()
+                    .map(|reader| reader.clone().into_any_element());
+            } else if let Some((bar, body)) = self.format_preview(index, right, cx) {
                 primary = primary.child(bar);
                 projection = body;
             } else if tab.read_only_source() {
@@ -586,6 +601,24 @@ impl Workspace {
                 self.tabs[index].pdf.as_ref()
             }
             .map(|p| p.view.clone().into_any_element());
+            #[cfg(any(windows, target_os = "macos"))]
+            let reader = if self.tabs[index].pdf.is_some() && groups.is_none() && !right {
+                let book = self.tabs[index].book.clone();
+                let label = if book.is_some() {
+                    ui_format!("返回 PDF 工具", "PDF tools")
+                } else {
+                    ui_format!("书页阅读", "Book view")
+                };
+                primary = primary.child(div().flex().justify_end().px_2().child(self.button(
+                    "pdf-book-mode",
+                    label,
+                    cx,
+                    move |s, w, c| s.toggle_pdf_reader(index, w, c),
+                )));
+                book.map(|r| r.into_any_element()).or(reader)
+            } else {
+                reader
+            };
             #[cfg(not(any(windows, target_os = "macos")))]
             let reader: Option<AnyElement> = None;
             let editor = if groups.is_some_and(|g| g.right != right) {

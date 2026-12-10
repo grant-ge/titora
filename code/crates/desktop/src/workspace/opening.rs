@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use titora_core::folder_search::Location;
 
 pub(super) struct PendingOpen {
+    pub(super) book_fragment: Option<String>,
     pub(super) place: Option<navigation::Place>,
     pub(super) right_of: Option<Arc<()>>,
     temporary: bool,
@@ -55,6 +56,7 @@ impl OpenQueue {
             entry.hit = None;
             entry.right_of = None;
             entry.place = None;
+            entry.book_fragment = None;
             if entry.temporary {
                 entry.cancel.store(true, Ordering::Release);
                 self.pending.remove(&path);
@@ -115,6 +117,7 @@ impl Workspace {
             pending.hit = None;
             pending.right_of = None;
             pending.place = None;
+            pending.book_fragment = None;
             return;
         }
         let cancel = Arc::new(AtomicBool::new(false));
@@ -128,6 +131,7 @@ impl Workspace {
                 hit: None,
                 right_of: None,
                 place: None,
+                book_fragment: None,
             },
         );
         let source = path.clone();
@@ -180,7 +184,8 @@ impl Workspace {
                         } else if activate {
                             s.opened_tab(doc, text, pending.temporary, w, c);
                         } else {
-                            s.tabs.push(Self::make_tab(doc, text, None, None, w, c));
+                            s.tabs
+                                .push(Self::make_tab(&s.data, doc, text, None, None, w, c));
                             if s.active.is_none() {
                                 s.active = Some(s.tabs.len() - 1);
                             }
@@ -200,6 +205,9 @@ impl Workspace {
                                 s.restore_place(place, w, c);
                             }
                             s.focus_document(w, c);
+                            if let Some(fragment) = pending.book_fragment {
+                                s.follow_book_location(&path, &fragment, w, c);
+                            }
                             if let Some((location, query)) = pending.hit
                                 && let Some(i) = s.active.filter(|&i| s.tabs[i].doc.path() == path)
                             {

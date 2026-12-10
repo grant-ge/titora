@@ -6,7 +6,7 @@
     <title>Titora — 本地文档工作台</title>
     <meta
       name="description"
-      content="在同一工作台打开多个本地目录，并排修改合同、核对报价、查阅参考资料。"
+      content="用 Titora 编辑 Word 和 Markdown、核对 Excel 表格、阅读电子书和 PDF。按关键词搜索本地文件夹，直接跳到原文。"
     />
     <link rel="canonical" href="https://grant-ge.github.io/titora/zh/" />
     <link
@@ -27,7 +27,7 @@
     <meta property="og:title" content="Titora — 本地文档工作台" />
     <meta
       property="og:description"
-      content="在同一工作台打开多个本地目录，并排修改合同、核对报价、查阅参考资料。"
+      content="用 Titora 编辑 Word 和 Markdown、核对 Excel 表格、阅读电子书和 PDF。按关键词搜索本地文件夹，直接跳到原文。"
     />
     <meta
       property="og:image"
@@ -50,10 +50,10 @@
     </header>
     <main id="main" class="wrap">
       <section class="intro">
-        <h1>项目文档，<br /><i>并排查看。</i></h1>
+        <h1>写文档，<br /><i>查资料。</i></h1>
         <div class="lead">
           <p>
-            合同在项目目录，报价在供应商目录。用 Titora 同时打开两个目录，就能一边看合同，一边核对报价。
+            编辑 Word 和 Markdown，核对 Excel 表格，阅读电子书和 PDF。想找一句原文，搜关键词就能跳到对应的段落、单元格或页面。
           </p>
           <a
             class="button"
@@ -136,16 +136,15 @@
       </fieldset>
       <section class="folders" aria-labelledby="folders-title">
         <div>
-          <h2 id="folders-title">多个目录，一个窗口</h2>
-          <p>每个目录都能独立展开。浏览其他文件时，左侧细线始终标出正在编辑的文件。点目录名旁的 × 可一起关闭它的标签，有未保存的修改时会统一询问。</p>
+          <h2 id="folders-title">直接打开本地文件夹</h2>
+          <p>项目文件和参考资料可以放在各自的目录里。一起打开，用完一个就收起或关闭。</p>
         </div>
         <img src="../assets/workspace-folders.webp" width="960" height="404"
           loading="lazy" alt="侧栏中的客户项目和参考资料目录。会议记录旁有选中标线，鼠标划过的报价说明显示灰色底。" />
       </section>
       <section id="formats" class="formats">
         <div>
-          <h2>文件夹里</h2>
-          <p>在项目内搜索正文，可以直接定位到段落、单元格或页面。</p>
+          <h2>支持的文件格式</h2>
         </div>
         <ul>
           <li>
@@ -158,15 +157,23 @@
           </li>
           <li>
             <strong>Markdown</strong><code>.md</code>
-            <p>撰写笔记，通过大纲跳转到章节，并排查看源码和排版效果。</p>
+            <p>写笔记、按大纲跳转章节，随时预览排版。</p>
           </li>
           <li>
             <strong>PDF</strong><code>.pdf</code>
             <p>阅读附件，搜索可选取的文字并跳转到匹配页。</p>
           </li>
           <li>
+            <strong>电子书</strong><code>EPUB · FB2 · Kindle</code>
+            <p>展开读双页，收窄读单页。点页边翻页，选中原文摘进笔记。Kindle 格式通过本机 calibre 读取。</p>
+          </li>
+          <li>
+            <strong>漫画与扫描书</strong><code>CBZ · CBR · CB7 · DjVu</code>
+            <p>按原页阅读，重开回到上次那一页。DjVu 需要 DjVuLibre。</p>
+          </li>
+          <li>
             <strong>纯文本</strong><code>.txt</code>
-            <p>编辑 UTF-8 文本，保存时保留原有换行方式。</p>
+            <p>切换阅读模式，按章翻页。编辑时保留原有换行方式。</p>
           </li>
           <li>
             <strong>CSV / TSV</strong><code>.csv · .tsv</code>

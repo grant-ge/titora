@@ -38,6 +38,12 @@ def cmark_fixture(root):
     return event, listing
 
 
+BOOK_UTIS = {"org.idpf.epub-container", "org.kobo.kepub", "com.amazon.mobi",
+             "org.fictionbook.document", "local.titora.comic-book", "org.djvu.djvu"}
+BOOK_EXTENSIONS = {".epub", ".kepub", ".mobi", ".azw", ".azw3", ".azw4", ".prc",
+                   ".fb2", ".fbz", ".cbz", ".cbr", ".cb7", ".djvu", ".djv"}
+
+
 class PackageTests(unittest.TestCase):
     def test_packaged_pdf_fixtures_match_their_authored_generator(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1194,7 +1200,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(imports["ndjson"], "public.ndjson")
         viewers = {"public.json", imports["jsonl"], "public.ndjson", "public.yaml", "public.toml",
                    "public.comma-separated-values-text", "public.tab-separated-values-text",
-                   "com.apple.log", "public.xml", "public.html", "public.css", "org.openxmlformats.presentationml.presentation"}
+                   "com.apple.log", "public.xml", "public.html", "public.css", "org.openxmlformats.presentationml.presentation"} | BOOK_UTIS
         self.assertFalse(info.get("UTExportedTypeDeclarations"))
         for role, expected in (("Editor", editors), ("Viewer", viewers)):
             self.assertCountEqual([uti for doc in documents if doc["CFBundleTypeRole"] == role
@@ -1204,7 +1210,7 @@ class PackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "导入"):
             build.check_mac_file_types(dict(info, UTImportedTypeDeclarations=[]), "0.1.135")
         historical = dict(info, CFBundleDocumentTypes=[
-            doc for doc in documents if doc["LSItemContentTypes"][0] not in {"public.css", "public.html", "org.openxmlformats.presentationml.presentation"}
+            doc for doc in documents if doc["LSItemContentTypes"][0] not in {"public.css", "public.html", "org.openxmlformats.presentationml.presentation"} | BOOK_UTIS
         ])
         build.check_mac_file_types(historical, "0.1.135")
         with self.assertRaisesRegex(ValueError, "Finder"):
@@ -1222,17 +1228,35 @@ class PackageTests(unittest.TestCase):
     def test_current_package_requires_presentation_viewer(self):
         documents = build.mac_document_types()
         uti = "org.openxmlformats.presentationml.presentation"
-        historical = [item for item in documents if uti not in item["LSItemContentTypes"]]
+        historical = [item for item in documents if item["LSItemContentTypes"][0] not in {uti} | BOOK_UTIS]
         info = dict(CFBundleDocumentTypes=historical, UTImportedTypeDeclarations=build.mac_imported_types())
         build.check_mac_file_types(info, "0.1.137")
         with self.assertRaisesRegex(ValueError, "Finder"):
             build.check_mac_file_types(info, "0.1.138")
         app = ET.fromstring(build.windows_manifest_text("0.1.138", "10.0.19041.0")).find(".//{*}Application")
         types = app.find(".//{*}SupportedFileTypes")
-        types.remove(next(node for node in types if node.text == ".pptx"))
+        for node in list(types):
+            if node.text in {".pptx"} | BOOK_EXTENSIONS:
+                types.remove(node)
         build.check_windows_file_types(app, "0.1.137")
         with self.assertRaisesRegex(ValueError, "文档类型"):
             build.check_windows_file_types(app, "0.1.138")
+
+    def test_epub_association_required_from_142(self):
+        info = dict(CFBundleDocumentTypes=[item for item in build.mac_document_types()
+                                          if item["LSItemContentTypes"][0] not in BOOK_UTIS],
+                    UTImportedTypeDeclarations=build.mac_imported_types())
+        build.check_mac_file_types(info, "0.1.141")
+        with self.assertRaisesRegex(ValueError, "Finder"):
+            build.check_mac_file_types(info, "0.1.142")
+        app = ET.fromstring(build.windows_manifest_text("0.1.142", "10.0.19041.0")).find(".//{*}Application")
+        types = app.find(".//{*}SupportedFileTypes")
+        for node in list(types):
+            if node.text in BOOK_EXTENSIONS:
+                types.remove(node)
+        build.check_windows_file_types(app, "0.1.141")
+        with self.assertRaisesRegex(ValueError, "文档类型"):
+            build.check_windows_file_types(app, "0.1.142")
 
     def test_msix_registers_document_types_and_batch_open(self):
         manifest = ET.fromstring(build.windows_manifest_text("0.1.138", "10.0.19041.0"))
@@ -1253,10 +1277,10 @@ class PackageTests(unittest.TestCase):
         legacy = {".md", ".markdown", ".mdown", ".docx", ".xlsx", ".pdf"}
         added = {".txt", ".json", ".jsonl", ".ndjson", ".yaml", ".yml", ".toml", ".csv", ".tsv", ".log", ".xml"}
         web = {".html", ".htm", ".css"}
-        self.assertCountEqual([node.text for node in types], legacy | added | web | {".pptx"})
+        self.assertCountEqual([node.text for node in types], legacy | added | web | {".pptx"} | BOOK_EXTENSIONS)
         identity = root.find(build.MSIX_NS + "Identity")
         for node in list(types):
-            if node.text in web | {".pptx"}:
+            if node.text in web | {".pptx"} | BOOK_EXTENSIONS:
                 types.remove(node)
         identity.set("Version", "1.0.1.135")
         build.windows_manifest(root)

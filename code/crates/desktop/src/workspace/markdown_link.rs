@@ -253,6 +253,16 @@ impl Workspace {
             c.open_url(target);
             return;
         };
+        if let Some(fragment) = url.fragment().filter(|f| f.starts_with("titora-book-")) {
+            let path = ebook::Reader::locate_file(&self.data, &path, fragment);
+            self.open_files(std::slice::from_ref(&path), w, c);
+            if let Some(pending) = self.opening.pending.get_mut(&path) {
+                pending.book_fragment = Some(fragment.to_string());
+            } else {
+                self.follow_book_location(&path, fragment, w, c);
+            }
+            return;
+        }
         let markdown = titora_core::is_markdown(&path);
         if !titora_core::formats::supported(&path) {
             c.open_url(target);

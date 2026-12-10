@@ -136,6 +136,11 @@ impl Workspace {
                     && text.is_char_boundary(range.end)
                     && text.slice(range.clone()).to_string() == query
                 {
+                    if let (Some(book), Location::Text { line, .. }) = (&tab.book, location) {
+                        tab.format_views = Default::default();
+                        book.update(c, |s, c| s.jump(line.saturating_sub(1), true, w, c));
+                        return;
+                    }
                     tab.format_views[usize::from(self.edit_groups.is_some_and(|g| g.right))]
                         .source = true;
                     tab.editor

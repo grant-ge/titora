@@ -10,6 +10,7 @@ pub(crate) enum Adapter {
     Workbook,
     Pdf,
     Presentation,
+    Ebook,
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -33,10 +34,17 @@ impl Format {
     fn available(&self) -> bool {
         self.adapter != Adapter::Pdf || cfg!(any(windows, target_os = "macos"))
     }
+    pub fn is_ebook(&self) -> bool {
+        self.adapter == Adapter::Ebook
+    }
     pub fn background(&self) -> bool {
         matches!(
             self.adapter,
-            Adapter::Word | Adapter::Workbook | Adapter::Pdf | Adapter::Presentation
+            Adapter::Word
+                | Adapter::Workbook
+                | Adapter::Pdf
+                | Adapter::Presentation
+                | Adapter::Ebook
         ) || matches!(self.view, View::CommaTable | View::TabTable)
     }
 }
@@ -48,6 +56,14 @@ pub fn resolve(path: &Path) -> Option<&'static Format> {
 }
 
 pub(crate) fn registered(path: &Path) -> Option<&'static Format> {
+    if path
+        .file_name()?
+        .to_str()?
+        .to_ascii_lowercase()
+        .ends_with(".fb2.zip")
+    {
+        return FORMATS.iter().find(|f| f.id == "titora.fictionbook");
+    }
     let ext = path.extension()?.to_str()?;
     FORMATS
         .iter()
@@ -76,6 +92,7 @@ pub fn open_extensions() -> Vec<String> {
 pub enum Projection {
     Table(crate::table_preview::TablePreview),
     Slides(Slides),
+    Book(std::sync::Arc<crate::ebook::Book>),
 }
 
 pub struct Slides {

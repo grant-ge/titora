@@ -1,0 +1,522 @@
+use super::*;
+use pagination::{Content, Line, Metrics};
+
+const EDGE: f32 = 24.;
+const GUTTER: f32 = 12.;
+const MARGIN: f32 = 24.;
+const FRAME: f32 = 10.;
+
+impl Reader {
+    pub(super) fn current_row(&self) -> usize {
+        self.record.row
+    }
+    pub(super) fn scrolling(&self) -> bool {
+        !self.model.fixed_pages() && self.record.layout == Layout::Scroll
+    }
+    pub(super) fn rtl(&self) -> bool {
+        self.model.fixed_pages() && self.record.right_to_left
+    }
+    fn columns(&self) -> usize {
+        self.record
+            .layout
+            .columns(self.viewport.width.into(), self.record.size)
+    }
+
+    pub(super) fn layout_choices(&self, c: &Context<Self>) -> Div {
+        let mut row = div().flex().items_center().flex_wrap().gap_1();
+        for (id, mode, title) in [
+            ("auto-pages", Layout::Auto, ui_format!("自动", "Auto")),
+            (
+                "single-page",
+                Layout::Single,
+                ui_format!("单页", "Single page"),
+            ),
+            (
+                "double-pages",
+                Layout::Double,
+                ui_format!("双页", "Two pages"),
+            ),
+            (
+                "scroll-pages",
+                Layout::Scroll,
+                ui_format!("连续滚动", "Scroll"),
+            ),
+        ] {
+            if mode == Layout::Scroll && self.model.fixed_pages() {
+                continue;
+            }
+            let active = mode == self.record.layout;
+            row = row.child(
+                self.button(id, title, c, move |s, _, c| {
+                    s.record.layout = mode;
+                    if s.scrolling() {
+                        s.scroll.reset(s.model.rows.len());
+                        s.scroll.scroll_to(ListOffset {
+                            item_ix: s.record.row,
+                            offset_in_item: px(0.),
+                        });
+                    }
+                    s.schedule(c);
+                    c.notify();
+                })
+                .when(active, |b| b.font_weight(FontWeight::BOLD).underline()),
+            );
+        }
+        if self.model.fixed_pages() {
+            let cover = self.record.cover_alone;
+            row = row
+                .child(self.button(
+                    "pair-cover",
+                    if cover {
+                        ui_format!("封面单页", "Cover alone")
+                    } else {
+                        ui_format!("首页配对", "Pair first page")
+                    },
+                    c,
+                    |s, _, c| {
+                        s.record.cover_alone = !s.record.cover_alone;
+                        s.schedule(c);
+                        c.notify();
+                    },
+                ))
+                .child(self.button(
+                    "page-direction",
+                    if self.rtl() {
+                        ui_format!("从右向左", "Right to left")
+                    } else {
+                        ui_format!("从左向右", "Left to right")
+                    },
+                    c,
+                    |s, _, c| {
+                        s.record.right_to_left = !s.record.right_to_left;
+                        s.schedule(c);
+                        c.notify();
+                    },
+                ));
+        }
+        row
+    }
+
+    fn section(&self) -> std::ops::Range<usize> {
+        let toc = &self.model.contents;
+        let next = toc.partition_point(|(_, start)| *start <= self.record.row);
+        let start = next.checked_sub(1).map_or(0, |i| toc[i].1);
+        start..toc.get(next).map_or(self.model.rows.len(), |entry| entry.1)
+    }
+
+    pub(super) fn turn_spread(&mut self, direction: i32, w: &mut Window, c: &mut Context<Self>) {
+        let columns = self.columns();
+        let target = if self.model.fixed_pages() {
+            let cover = self.record.cover_alone;
+            let first = spread_start(self.record.row, columns, cover);
+            let step = if cover && first == 0 { 1 } else { columns };
+            if direction < 0 {
+                Some((first.saturating_sub(columns), 0))
+            } else {
+                (first + step < self.model.rows.len()).then_some((first + step, 0))
+            }
+        } else if let Some(layout) = &self.pagination {
+            let first = spread_start(
+                layout.page_at(self.record.row, self.record.offset),
+                columns,
+                false,
+            );
+            if direction < 0 && first == 0 {
+                layout.section.start.checked_sub(1).map(|row| {
+                    let p = &self.model.rows[row];
+                    (row, p.text.len() + p.links.len() + 2)
+                })
+            } else {
+                let next = if direction < 0 {
+                    first.saturating_sub(columns)
+                } else {
+                    first + columns
+                };
+                layout
+                    .pages
+                    .get(next)
+                    .and_then(|page| page.first())
+                    .map(|l| (l.row, l.offset))
+                    .or_else(|| {
+                        (layout.section.end < self.model.rows.len())
+                            .then_some((layout.section.end, 0))
+                    })
+            }
+        } else {
+            None
+        };
+        if let Some((row, offset)) = target {
+            self.jump_to(row, offset, false, w, c);
+            self.chosen = None;
+        }
+        c.notify();
+    }
+
+    pub(super) fn selectable(
+        row: usize,
+        start: usize,
+        value: &str,
+        selection: Option<Selection>,
+        owner: WeakEntity<Self>,
+        cx: &App,
+    ) -> Stateful<Div> {
+        let end = start + value.len();
+        let highlights = selection
+            .and_then(|s| s.slice(row, end))
+            .map(|range| range.start.max(start) - start..range.end.max(start) - start)
+            .filter(|r| !r.is_empty())
+            .map(|range| {
+                (
+                    range,
+                    HighlightStyle {
+                        background_color: Some(cx.theme().selection),
+                        ..Default::default()
+                    },
+                )
+            });
+        let text = StyledText::new(value.to_owned()).with_highlights(highlights);
+        let layout = text.layout().clone();
+        let drag = layout.clone();
+        let other = owner.clone();
+        div()
+            .id(("book-text", start))
+            .cursor_text()
+            .on_mouse_down(MouseButton::Left, move |e, w, c| {
+                let byte = layout.index_for_position(e.position).unwrap_or_else(|n| n) + start;
+                let _ = owner.update(c, |s, c| {
+                    s.chosen = Some(row);
+                    s.selection = Some(Selection {
+                        anchor: (row, byte),
+                        end: (row, byte),
+                    });
+                    if !s.scrolling() {
+                        s.record.row = row;
+                        s.record.offset = byte + usize::from(s.model.rows[row].image.is_some());
+                        s.schedule(c);
+                    }
+                    s.focus.focus(w);
+                    c.notify();
+                });
+            })
+            .on_mouse_move(move |e, _, c| {
+                if e.dragging() {
+                    let byte = drag.index_for_position(e.position).unwrap_or_else(|n| n) + start;
+                    let _ = other.update(c, |s, c| {
+                        if let Some(sel) = &mut s.selection {
+                            sel.end = (row, byte);
+                            s.chosen = Some(sel.anchor.min(sel.end).0);
+                            c.notify();
+                        }
+                    });
+                }
+            })
+            .child(text)
+    }
+
+    fn render_line(&mut self, line: &Line, c: &Context<Self>) -> Div {
+        let (paper, ink) = self.record.palette.colors(c);
+        let p = &self.model.rows[line.row];
+        let mut block = div()
+            .w_full()
+            .mt(px(line.before))
+            .h(px(line.height))
+            .flex_shrink_0()
+            .line_height(px(line.height))
+            .text_size(px(
+                f32::from(self.record.size) + if p.heading { 5. } else { 0. }
+            ))
+            .when(p.heading, |v| v.font_weight(FontWeight::SEMIBOLD))
+            .when(self.record.highlights.contains(&line.row), |v| {
+                v.bg(paper.blend(ink.opacity(0.15)))
+            });
+        match &line.content {
+            Content::Text(range) => {
+                block = block.whitespace_nowrap().child(Self::selectable(
+                    line.row,
+                    range.start,
+                    &p.text[range.clone()],
+                    self.selection,
+                    c.weak_entity(),
+                    c,
+                ));
+            }
+            Content::Picture => {
+                if let Some(key) = &p.image
+                    && let Some(bytes) = self.model.pictures.get(key)
+                {
+                    let image = self
+                        .images
+                        .entry(key.clone())
+                        .or_insert_with(|| image_bytes(bytes.as_ref().clone()));
+                    block = block.child(
+                        img(image.clone())
+                            .size_full()
+                            .object_fit(ObjectFit::Contain),
+                    );
+                }
+            }
+            Content::Link(j) => {
+                let (label, target) = &p.links[*j];
+                if let Some(&to) = self.model.anchors.get(target) {
+                    block = block.child(
+                        self.button(
+                            ("book-footnote", *j),
+                            format!("↗ {label}"),
+                            c,
+                            move |s, w, c| s.jump(to, true, w, c),
+                        )
+                        .h_full()
+                        .max_w_full()
+                        .truncate(),
+                    );
+                }
+            }
+            Content::Empty => {}
+        }
+        block
+    }
+
+    fn load_images(&mut self, rows: &[usize], c: &mut Context<Self>) {
+        self.page_requests.retain(|i, _| rows.contains(i));
+        self.page_images.retain(|i, (image, _)| {
+            if rows.contains(i) {
+                true
+            } else {
+                image.clone().remove_asset(c);
+                false
+            }
+        });
+        for &i in rows {
+            if self.page_requests.contains_key(&i) {
+                continue;
+            }
+            let model = self.model.clone();
+            let task = c.background_executor().spawn(async move {
+                let data = model.page_image(i)?;
+                let (width, height) = image::ImageReader::new(std::io::Cursor::new(&data))
+                    .with_guessed_format()?
+                    .into_dimensions()
+                    .map_err(io::Error::other)?;
+                Ok::<_, io::Error>((image_bytes(data), width as f32 / height.max(1) as f32))
+            });
+            self.page_requests.insert(
+                i,
+                c.spawn(async move |view, c| {
+                    let result = task.await;
+                    let _ = view.update(c, |s, c| {
+                        if s.page_requests.contains_key(&i) {
+                            match result {
+                                Ok(image) => {
+                                    s.page_images.insert(i, image);
+                                }
+                                Err(e) => s.message = e.to_string(),
+                            }
+                            c.notify();
+                        }
+                    });
+                }),
+            );
+        }
+    }
+
+    pub(super) fn render_spread(&mut self, w: &mut Window, c: &mut Context<Self>) -> (Div, String) {
+        let (paper_color, ink) = self.record.palette.colors(c);
+        let columns = self.columns();
+        let area_width = f32::from(self.viewport.width);
+        let area_height = f32::from(self.viewport.height);
+        let fixed = self.model.fixed_pages();
+        let gap = if fixed { 0. } else { GUTTER };
+        let available = ((area_width - EDGE * 2. - gap * (columns - 1) as f32) / columns as f32)
+            .floor()
+            .max(1.);
+        let page_height = (area_height - FRAME * 2.).floor().max(1.);
+        let mut pages = div()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(px(gap));
+        let pos = self.record.row;
+        let mut progress = self.model.chapter(pos).to_owned();
+        if area_width > 0. && area_height > 0. {
+            if fixed {
+                let first = spread_start(pos, columns, self.record.cover_alone);
+                let count = self.model.rows.len();
+                let end = if first == 0 && self.record.cover_alone {
+                    1
+                } else {
+                    (first + columns).min(count)
+                };
+                let mut rows: Vec<_> = (first..end).collect();
+                self.load_images(&rows, c);
+                if self.rtl() {
+                    rows.reverse();
+                }
+                // Fit the pair as one spread so both originals share a height and a seam.
+                let ratios = rows
+                    .iter()
+                    .map(|i| self.page_images.get(i).map_or(0.72, |p| p.1))
+                    .collect::<Vec<_>>();
+                let height =
+                    page_height.min((area_width - EDGE * 2.).max(1.) / ratios.iter().sum::<f32>());
+                for (i, ratio) in rows.into_iter().zip(ratios) {
+                    pages = pages.child(
+                        div()
+                            .w(px(height * ratio))
+                            .h(px(height))
+                            .bg(c.theme().background)
+                            .when_some(self.page_images.get(&i), |v, (image, _)| {
+                                v.child(
+                                    img(image.clone())
+                                        .size_full()
+                                        .object_fit(ObjectFit::Contain),
+                                )
+                            }),
+                    );
+                }
+                progress = if end == first + 1 {
+                    ui_format!("第 {} / {} 页", "Page {} of {}", first + 1, count)
+                } else {
+                    ui_format!(
+                        "第 {}–{} / {} 页",
+                        "Pages {}–{} of {}",
+                        first + 1,
+                        end,
+                        count
+                    )
+                };
+            } else {
+                let page_width = available.min(f32::from(self.record.width) + 2. * MARGIN + 2.);
+                let inset = MARGIN
+                    .min((page_width / 7.).floor())
+                    .min((page_height / 8.).floor());
+                let metrics = Metrics {
+                    width: (page_width - 2. * inset).max(1.) as u32,
+                    height: (page_height - 2. * inset).max(1.) as u32,
+                    size: self.record.size,
+                    leading: self.record.leading,
+                    font: w.text_style().to_run(0).font,
+                };
+                let section = self.section();
+                if self
+                    .pagination
+                    .as_ref()
+                    .is_none_or(|p| p.metrics != metrics || p.section != section)
+                {
+                    self.pagination = Some(Pagination::new(metrics, section));
+                }
+                let pct = self.percent();
+                let layout = self.pagination.as_mut().unwrap();
+                layout.prepare(&self.model, pos, self.record.offset, columns, w);
+                let first = spread_start(layout.page_at(pos, self.record.offset), columns, false);
+                let end = (first + columns).min(layout.pages.len());
+                let visible = layout.pages[first..end].to_vec();
+                progress = if end == first + 1 {
+                    ui_format!(
+                        "{} · 章内第 {} 页 · {}%",
+                        "{} · Chapter page {} · {}%",
+                        progress,
+                        first + 1,
+                        pct
+                    )
+                } else {
+                    ui_format!(
+                        "{} · 章内第 {}–{} 页 · {}%",
+                        "{} · Chapter pages {}–{} · {}%",
+                        progress,
+                        first + 1,
+                        end,
+                        pct
+                    )
+                };
+                for (idx, lines) in visible.iter().enumerate() {
+                    let mut sheet = div()
+                        .id(("book-sheet", first + idx))
+                        .flex()
+                        .flex_col()
+                        .flex_shrink_0()
+                        .overflow_hidden()
+                        .w(px(page_width))
+                        .h(px(page_height))
+                        .p(px(inset))
+                        .bg(paper_color)
+                        .text_color(ink);
+                    for (n, line) in lines.iter().enumerate() {
+                        sheet = sheet
+                            .child(div().id(("page-line", n)).child(self.render_line(line, c)));
+                    }
+                    pages = pages.child(sheet);
+                }
+            }
+        }
+        let edge_ink = ink;
+        let edge = |left: bool| {
+            let direction = if left != self.rtl() { -1 } else { 1 };
+            div()
+                .id(if left {
+                    "book-left-edge"
+                } else {
+                    "book-right-edge"
+                })
+                .w(px(EDGE))
+                .flex_shrink_0()
+                .h_full()
+                .cursor_pointer()
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_xl()
+                .text_color(gpui::transparent_black())
+                .hover(move |v| v.text_color(edge_ink))
+                .child(if left { "‹" } else { "›" })
+                .on_click(c.listener(move |s, _, w, c| s.turn_page(direction, w, c)))
+        };
+        let owner = c.weak_entity();
+        let measured = self.viewport;
+        let monitor = canvas(
+            move |bounds, _, cx| {
+                if measured != bounds.size {
+                    let owner = owner.clone();
+                    cx.defer(move |cx| {
+                        let _ = owner.update(cx, |s, c| {
+                            if s.viewport != bounds.size {
+                                s.viewport = bounds.size;
+                                c.notify();
+                            }
+                        });
+                    });
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full();
+        (
+            div()
+                .relative()
+                .flex_1()
+                .min_h_0()
+                .min_w_0()
+                .overflow_hidden()
+                .flex()
+                .bg(paper_color)
+                .text_color(ink)
+                .child(monitor)
+                .child(edge(true))
+                .child(pages)
+                .child(edge(false)),
+            progress,
+        )
+    }
+}
+
+fn image_bytes(data: Vec<u8>) -> Arc<Image> {
+    let format = if data.starts_with(b"\x89PNG") {
+        gpui::ImageFormat::Png
+    } else {
+        gpui::ImageFormat::Jpeg
+    };
+    Arc::new(Image::from_bytes(format, data))
+}

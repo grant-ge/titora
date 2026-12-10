@@ -2,27 +2,30 @@
 
 [简体中文](README.zh-CN.md) · English · [Product website](https://grant-ge.github.io/titora/)
 
-Titora is a local desktop workspace for project documents. Open a folder to review a Word contract beside an Excel quote, keep meeting notes in Markdown and look up the original wording in a PDF attachment. Your files stay in their existing folder structure.
+Titora is a local document workspace for editing Word and Markdown files, checking Excel sheets and reading books and PDFs. Open your existing folders and search for a phrase to jump to the paragraph, cell or page.
 
 ![Titora desktop preview with paragraph tools above a sample contract](site/assets/word-en.webp)
 
-## Work across a project folder
+## Supported formats
 
 | File | What you can do |
 | --- | --- |
 | Word (.docx) | Edit text, change paragraph styles and alignment, and insert or delete table rows. |
 | Excel (.xlsx) | Inspect cells and formulas, filter quote line items and export a sheet to CSV or PDF. |
 | Markdown (.md) | Write notes with the source and rendered preview side by side. |
-| Plain text (.txt) | Edit UTF-8 text and preserve its original line endings when saving. |
+| Plain text (.txt) | Read in book mode or edit UTF-8 text and preserve its original line endings when saving. |
 | Other extensions and extensionless files | Open as a read-only text preview if the file is UTF-8 or BOM-marked UTF-16 and within 8 MiB. |
 | CSV and TSV | Switch between a read-only table and its source. Codes such as 00127 keep their leading zeros. |
 | PowerPoint (.pptx) | Read slide text in presentation order. On macOS, open a separate window to inspect the slide layout. |
 | HTML and CSS | Inspect source and preview a static page or stylesheet example on macOS. |
 | PDF (.pdf) | Read attachments, search selectable text and jump to the matching page. |
+| EPUB, Kobo EPUB, FictionBook (.fb2, .fbz, .fb2.zip) | Read facing pages in a wide pane or one page in a narrow pane. Click the margins or use the arrow keys to turn pages. Search, quote passages in Markdown and resume where you left off. |
+| Kindle (.mobi, .azw, .azw3, .prc) | Read DRM-free books using a local calibre installation. Print Replica (.azw4) opens directly with its original pages. |
+| Comics (.cbz, .cbr, .cb7) and DjVu | Turn one original page at a time. DjVu scans require DjVuLibre. |
 
 On macOS, install the [SubRip format plugin](code/plugins/README.md) to read and search SRT subtitle timelines.
 
-When a customer changes an equipment quantity, open the contract beside the quote. Search the folder for the item name, update the two files and preview the PDF you plan to send. The desktop preview includes English and Simplified Chinese under **Settings → Appearance → Interface language**.
+The desktop preview includes English and Simplified Chinese under **Settings → Appearance → Interface language**.
 
 ## Build from source
 

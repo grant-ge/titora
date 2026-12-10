@@ -345,7 +345,7 @@ impl Workspace {
                 };
                 let old = &s.tabs[i];
                 let grid = old.grid.as_ref().and_then(|g| g.bookmark(&old.doc));
-                let mut fresh = Self::make_tab(doc, text, None, grid, w, c);
+                let mut fresh = Self::make_tab(&s.data, doc, text, None, grid, w, c);
                 #[cfg(any(windows, target_os = "macos"))]
                 if let (Some(previous), Some(next)) = (&old.pdf, &mut fresh.pdf) {
                     next.page = next.view.update(c, |v, c| {

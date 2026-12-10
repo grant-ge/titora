@@ -101,6 +101,8 @@ actions!(
         FindFile,
         FindInFolder,
         FindWord,
+        FindInBook,
+        BookControls,
         NextWordMatch,
         PreviousWordMatch,
         ReplaceWordMatch,
@@ -1150,6 +1152,8 @@ fn main() {
             KeyBinding::new("cmd-shift-z", RedoAlignment, Some("TitoraWordAlignment")),
             #[cfg(not(target_os = "macos"))]
             KeyBinding::new("ctrl-y", RedoAlignment, Some("TitoraWordAlignment")),
+            KeyBinding::new("secondary-f", FindInBook, Some("TitoraBook")),
+            KeyBinding::new("f6", BookControls, Some("TitoraBook")),
             KeyBinding::new("secondary-f", FindWord, Some("TitoraWord")),
             KeyBinding::new("secondary-f", FindWord, Some("TitoraWord > Input")),
             KeyBinding::new("enter", ActivateControl, Some("TitoraWordFind")),

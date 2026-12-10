@@ -26,6 +26,7 @@ mod content_tools;
 mod controls;
 use controls::Tone;
 mod delivery;
+mod ebook;
 mod edit_groups;
 mod format_plugins;
 mod format_preview;
@@ -206,6 +207,7 @@ struct Tab {
     doc: WorkspaceFile,
     editor: Entity<InputState>,
     source_peer: Option<edit_groups::SourceView>,
+    book: Option<Entity<ebook::Reader>>,
     format_views: [titora_core::formats::ViewPosition; 2],
     paragraph: Option<usize>,
     word_find: Option<word_find::Find>,
@@ -736,6 +738,7 @@ impl Workspace {
 
     fn focus_document(&self, window: &mut Window, cx: &App) {
         let focus = match self.active.and_then(|i| self.tabs.get(i)) {
+            Some(tab) if tab.book.is_some() => tab.book.as_ref().unwrap().read(cx).focus.clone(),
             Some(Tab {
                 grid: Some(grid), ..
             }) => grid.focus.clone(),
@@ -860,7 +863,7 @@ impl Workspace {
         w: &mut Window,
         c: &mut Context<Self>,
     ) {
-        let mut tab = Self::make_tab(doc, text, None, None, w, c);
+        let mut tab = Self::make_tab(&self.data, doc, text, None, None, w, c);
         if let Some(grid) = &tab.grid {
             grid.focus.focus(w);
         }
@@ -921,7 +924,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let tab = Self::make_tab(doc, text, draft, bookmark, window, cx);
+        let tab = Self::make_tab(&self.data, doc, text, draft, bookmark, window, cx);
         self.tabs.push(tab);
         self.select_document(self.tabs.len() - 1, window, cx);
     }
@@ -1004,6 +1007,7 @@ impl Workspace {
         }
     }
     fn make_tab(
+        data: &Path,
         mut doc: WorkspaceFile,
         text: String,
         draft: Option<PathBuf>,
@@ -1047,6 +1051,7 @@ impl Workspace {
         } else {
             None
         };
+        let book = ebook::Reader::for_file(&doc, data, window, cx);
         let format_controls = matches!(doc, WorkspaceFile::Markdown(_))
             .then(|| Self::observe_format_controls(&editor, window, cx));
         Tab {
@@ -1077,6 +1082,7 @@ impl Workspace {
             doc,
             editor,
             source_peer: None,
+            book,
             format_views: Default::default(),
             paragraph,
             word_find: None,
@@ -2128,7 +2134,13 @@ impl Render for Workspace {
                 .is_some_and(|(owner, _)| Arc::ptr_eq(owner, &self.tabs[i].watch))
         });
         let groups = self.edit_groups.filter(|_| !comparing_disk);
-        let split = self.active.is_some() && (self.preview || comparing_disk || groups.is_some());
+        // A reader already displays the formatted book. Preserve the Markdown preview preference
+        // across tab switches and show a second pane for a distinct pinned document.
+        let book_only = self.active.is_some_and(|i| {
+            self.tabs[i].book.is_some() && self.pinned.is_none_or(|peer| peer == i)
+        });
+        let split = self.active.is_some()
+            && ((self.preview && !book_only) || comparing_disk || groups.is_some());
         let geometry = self.pane_layout(window.viewport_size().width, split);
         if geometry.sidebar > 0. {
             self.narrow_tree = false;
@@ -2342,7 +2354,9 @@ impl Render for Workspace {
                             .when(can_outline, |m| {
                                 m.menu(crate::tr("文档大纲"), Box::new(crate::ShowOutline))
                             })
-                            .menu(preview_label, Box::new(crate::TogglePreview))
+                            .when(!book_only, |m| {
+                                m.menu(preview_label, Box::new(crate::TogglePreview))
+                            })
                             .separator()
                             .menu(groups_label, Box::new(crate::ToggleEditGroups))
                             .menu_with_enable(
@@ -2429,7 +2443,10 @@ impl Render for Workspace {
             };
             for (i, tab) in self.tabs.iter().enumerate() {
                 let path = tab.doc.path();
-                let label = tab_label(path);
+                let label = tab
+                    .book
+                    .as_ref()
+                    .map_or_else(|| tab_label(path), |book| book.read(cx).title().to_owned());
                 let full_path: SharedString = path.display().to_string().into();
                 let hover = cx.theme().secondary;
                 let hover_text = cx.theme().secondary_foreground;
@@ -2886,6 +2903,18 @@ impl Render for Workspace {
         let bar = bar.child(trailing);
         #[cfg(target_os = "macos")]
         let bar = gpui_component::TitleBar::new().h(px(40.)).child(bar);
+        let immersive = self
+            .active
+            .and_then(|i| self.tabs[i].book.as_ref())
+            .filter(|r| {
+                r.read(cx).immersive
+                    && book_only
+                    && !split
+                    && document_commands_available
+                    && !self.show_delivery
+                    && self.opening.latest().is_none()
+            })
+            .cloned();
         let workspace = div()
             .relative()
             .key_context(
@@ -3162,7 +3191,7 @@ impl Render for Workspace {
             .font_family(font_family(self.settings.interface.font))
             .text_size(px(ui_size))
             .line_height(px(ui_size + 7.))
-            .child(bar)
+            .when(immersive.is_none(), |el| el.child(bar))
             .when_some(self.word_markdown_review.as_ref(), |el, review| {
                 el.child(self.word_markdown_review_panel(review, cx))
             })
@@ -3172,30 +3201,32 @@ impl Render for Workspace {
             .when(self.batch.as_ref().is_some_and(|b| b.visible), |el| {
                 el.child(self.batch_panel(cx))
             })
-            .child(row)
-            .child(
-                div()
-                    .h(px(24.))
-                    .px_3()
-                    .border_t_1()
-                    .border_color(cx.theme().border)
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .text_size(px(ui_size - 1.))
-                    .child(status_actions)
-                    .when_some(self.opening.latest().cloned(), |row, path| {
-                        row.child(self.keyboard_button(
-                            "cancel-open",
-                            ui_format!("取消打开 {}", "Cancel opening {}", name(&path)),
-                            cx,
-                            move |s, _, cx| s.cancel_open(&path, cx),
-                        ))
-                    })
-                    .child(self.status.clone())
-                    .child(div().flex_1())
-                    .child(path),
-            )
+            .when(immersive.is_none(), |el| {
+                el.child(row).child(
+                    div()
+                        .h(px(24.))
+                        .px_3()
+                        .border_t_1()
+                        .border_color(cx.theme().border)
+                        .flex()
+                        .items_center()
+                        .gap_3()
+                        .text_size(px(ui_size - 1.))
+                        .child(status_actions)
+                        .when_some(self.opening.latest().cloned(), |row, path| {
+                            row.child(self.keyboard_button(
+                                "cancel-open",
+                                ui_format!("取消打开 {}", "Cancel opening {}", name(&path)),
+                                cx,
+                                move |s, _, cx| s.cancel_open(&path, cx),
+                            ))
+                        })
+                        .child(self.status.clone())
+                        .child(div().flex_1())
+                        .child(path),
+                )
+            })
+            .children(immersive)
             .when_some(self.tree_menu.as_ref(), |outer, menu| {
                 outer.child(self.tree_menu_panel(menu, window, cx))
             })

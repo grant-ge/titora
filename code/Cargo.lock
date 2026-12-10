@@ -6023,7 +6023,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "titora"
-version = "0.1.141"
+version = "0.1.143"
 dependencies = [
  "async-channel 2.5.0",
  "async-lock",
@@ -6037,6 +6037,7 @@ dependencies = [
  "objc2",
  "objc2-foundation",
  "rfd",
+ "serde",
  "serde_json",
  "tempfile",
  "titora-core",
@@ -6049,7 +6050,9 @@ dependencies = [
 name = "titora-core"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "cc",
+ "encoding_rs",
  "flate2",
  "image",
  "markdown",
@@ -6057,6 +6060,7 @@ dependencies = [
  "png 0.17.16",
  "quick-xml 0.39.4",
  "regex",
+ "roxmltree",
  "serde",
  "serde_json",
  "sha2 0.11.3",

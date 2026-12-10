@@ -39,6 +39,7 @@ pub use word::{
     WordParagraphAppearance, WordPictureFile, WordPictureKey, WordPictureSource, WordReplacement,
 };
 mod document;
+pub mod ebook;
 pub mod formats;
 pub mod plugins;
 mod presentation;
