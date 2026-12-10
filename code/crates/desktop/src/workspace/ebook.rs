@@ -772,6 +772,15 @@ impl Render for Reader {
             .size_full()
             .min_h_0()
             .on_action(c.listener(|s, _: &crate::BookControls, w, c| s.show_tools(w, c)))
+            .on_action(c.listener(|s, _: &crate::LeaveBookControls, w, c| {
+                if s.panel.take().is_some() || s.keyboard_tools {
+                    s.keyboard_tools = false;
+                    s.focus.focus(w);
+                    c.notify();
+                } else if s.immersive {
+                    s.toggle_workspace(w, c);
+                }
+            }))
             .on_action(c.listener(|s, _: &crate::FindInBook, w, c| {
                 if !s.model.fixed_pages() {
                     s.panel = None;
@@ -779,16 +788,6 @@ impl Render for Reader {
                 }
             }))
             .on_key_down(c.listener(|s, e: &KeyDownEvent, w, c| {
-                if e.keystroke.key == "escape" {
-                    if s.panel.take().is_some() || s.keyboard_tools {
-                        s.keyboard_tools = false;
-                        s.focus.focus(w);
-                        c.notify();
-                    } else if s.immersive {
-                        s.toggle_workspace(w, c);
-                    }
-                    return;
-                }
                 if (e.keystroke.key == "tab" || e.keystroke.key == "f6") && s.focus.is_focused(w) {
                     s.show_tools(w, c);
                     w.prevent_default();
