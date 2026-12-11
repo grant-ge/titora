@@ -35,6 +35,8 @@ On macOS, install the [SubRip format plugin](code/plugins/README.md) to read and
 
 The desktop preview includes English and Simplified Chinese under **Settings → Appearance → Interface language**.
 
+In builds from the current source, hover over either outer margin in paginated book view to reveal a round arrow. Click anywhere in that margin to turn the page. Move the pointer back to the text to hide the arrow.
+
 ## Build from source
 
 Titora uses Rust and GPUI and targets Apple Silicon Macs and Windows x64. Install Rust, Python 3.11 or later, and the platform SDK. On Windows, use the Visual Studio x64 developer terminal and replace `python3` below with `py -3`.

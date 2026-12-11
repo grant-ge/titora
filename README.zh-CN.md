@@ -35,6 +35,8 @@ Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 
 
 桌面预览版提供简体中文和 English，可在「设置 → 外观 → 界面语言」切换。
 
+在当前源码构建的版本中，分页阅读时将鼠标移到左侧或右侧页边，就会出现圆形箭头。点击该侧页边的任意位置即可翻页，移回正文后箭头自动隐藏。
+
 ## 从源码构建
 
 Titora 使用 Rust 和 GPUI。构建目标为 Apple Silicon Mac 和 Windows x64。准备 Rust、Python 3.11 或更高版本及相应平台 SDK。在 Windows 上打开 Visual Studio x64 开发者终端，并把下文的 `python3` 替换为 `py -3`。

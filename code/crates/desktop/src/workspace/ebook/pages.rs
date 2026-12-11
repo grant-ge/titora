@@ -1,7 +1,7 @@
 use super::*;
 use pagination::{Content, Line, Metrics};
 
-const EDGE: f32 = 24.;
+const EDGE: f32 = 40.;
 const GUTTER: f32 = 12.;
 const MARGIN: f32 = 24.;
 const FRAME: f32 = 10.;
@@ -512,15 +512,34 @@ impl Reader {
                 }
             }
         }
-        let edge_ink = ink;
         let edge = |left: bool| {
+            use gpui_component::{Icon, IconName};
+
             let direction = if left != self.rtl() { -1 } else { 1 };
-            div()
-                .id(if left {
-                    "book-left-edge"
-                } else {
-                    "book-right-edge"
+            let id = if left {
+                "book-left-edge"
+            } else {
+                "book-right-edge"
+            };
+            let icon = if left {
+                IconName::ChevronLeft
+            } else {
+                IconName::ChevronRight
+            };
+            let button = div()
+                .size(px(32.))
+                .rounded_full()
+                .bg(ink.opacity(0.14))
+                .flex()
+                .items_center()
+                .justify_center()
+                .when(!self.keyboard_tools, |v| {
+                    v.invisible().group_hover(id, |v| v.visible())
                 })
+                .child(Icon::new(icon).size(px(20.)).text_color(ink));
+            div()
+                .id(id)
+                .group(id)
                 .w(px(EDGE))
                 .flex_shrink_0()
                 .h_full()
@@ -528,10 +547,7 @@ impl Reader {
                 .flex()
                 .items_center()
                 .justify_center()
-                .text_xl()
-                .text_color(gpui::transparent_black())
-                .hover(move |v| v.text_color(edge_ink))
-                .child(if left { "‹" } else { "›" })
+                .child(button)
                 .on_click(c.listener(move |s, _, w, c| s.turn_page(direction, w, c)))
         };
         let owner = c.weak_entity();
