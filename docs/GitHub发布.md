@@ -20,9 +20,11 @@ gh run list --repo grant-ge/titora --workflow desktop-candidates.yml
 
 按[原生工程包复核](原生工程包复核.md)执行签名和检查。签名凭据由发布维护者保管。将来把签名迁到 GitHub Actions 时，使用受控的发布环境和 GitHub Secrets，限制为已审核的发行标签。
 
+0.1.144 的 Apple 芯片交付件为签名 DMG。公证、装订和 Gatekeeper 检查针对最终映像执行。建立草稿时，按实际交付平台列出资产，校验清单使用装订后的摘要。[DMG 制作与复核](原生工程包复核.md#apple-芯片版-dmg) · [0.1.144 验收记录](性能与稳定性改造-0.1.144.md#发行体积)
+
 ## 建立 Release 草稿
 
-从 GitHub 上已经推送的版本标签创建草稿。标签对应 `code/crates/desktop/Cargo.toml` 中的版本。将两个已签名且验收通过的安装包、适用的 VCLibs APPX、最终 `SHA256SUMS.txt` 和发行说明放在同一交付目录。示例使用 POSIX shell，先按实测版本填写 `release_tag`，并在交付目录运行。
+从 GitHub 上已经推送的版本标签创建草稿。标签对应 `code/crates/desktop/Cargo.toml` 中的版本。将本次已签名且验收通过的安装包、适用的 VCLibs APPX、最终 `SHA256SUMS.txt` 和发行说明放在同一交付目录。下例对应 PKG 与 MSIX 同时交付。交付 DMG 时，将命令中的安装包参数换成本次已验收的文件名。示例使用 POSIX shell，先按实测版本填写 `release_tag`，并在交付目录运行。
 
 ```sh
 gh release create "$release_tag" --repo grant-ge/titora --verify-tag --draft \

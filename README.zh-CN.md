@@ -6,22 +6,30 @@ Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 
 
 ![Titora 桌面预览，段落工具位于合同正文上方](site/assets/word-zh.webp)
 
+## 在 Apple 芯片 Mac 上安装
+
+打开 `Titora-0.1.144-macOS-arm64-signed.dmg`，将 **Titora** 拖入「应用程序」，推出磁盘映像，再从「应用程序」打开。安装包为 255.7 MiB，已通过 Apple 公证，内含 calibre 和 DjVuLibre，可离线阅读。[安装包校验值与验收记录](docs/性能与稳定性改造-0.1.144.md#发行体积)
+
+## 使用多个文件夹
+
+在同一窗口打开多个文件夹，左侧按目录纵向排列。切换标签时，侧栏会定位到当前文件。选择「关闭目录」会同时关闭属于该目录的标签。若有未保存的修改，Titora 会列出文件，让你一次选择全部保存、放弃修改或取消。其他目录可以继续使用。
+
 ## 支持的文件格式
 
 | 文件 | 可以做什么 |
 | --- | --- |
 | Word（.docx） | 修改正文、段落样式和对齐方式，插入或删除表格行。 |
 | Excel（.xlsx） | 查看单元格和公式，筛选报价明细，将工作表导出为 CSV 或 PDF。 |
-| Markdown（.md） | 撰写笔记，对照源码与排版预览。 |
-| 纯文本（.txt） | 切换阅读模式翻页，或编辑 UTF-8 文本，保存时保留原有换行方式。 |
+| Markdown（.md） | 撰写笔记，实时预览排版。超过 32 MiB 的 Markdown 可分页只读。 |
+| 纯文本（.txt） | 切换阅读模式翻页，或编辑 UTF-8 文本，保存时保留原有换行方式。超过 8 MiB 的 TXT 可分页只读。 |
 | 陌生后缀及无后缀文件 | 可按纯文本只读预览，支持 8 MiB 以内的 UTF-8 和带 BOM 的 UTF-16 文件。 |
 | CSV、TSV | 在只读表格和源码之间切换，编号 00127 等字段保留前导零。 |
 | PowerPoint（.pptx） | 按演示顺序逐页阅读文字；在 macOS 上可另开窗口查看幻灯片版式。 |
 | HTML、CSS | 查看源码，macOS 上可预览静态网页和样式示例。 |
 | PDF（.pdf） | 阅读附件，搜索可选取的文字并定位到对应页面。 |
 | EPUB、Kobo EPUB、FictionBook（.fb2、.fbz、.fb2.zip） | 宽屏双页、窄屏单页，点页边或按方向键翻页。查找原句、摘进 Markdown 笔记，重开接着读。 |
-| Kindle（.mobi、.azw、.azw3、.prc） | 通过本机 calibre 阅读无 DRM 的电子书。Print Replica（.azw4）可直接按原页阅读。 |
-| 漫画（.cbz、.cbr、.cb7）与 DjVu | 保留原页，一次翻一张。阅读 DjVu 扫描书需要 DjVuLibre。 |
+| Kindle（.mobi、.azw、.azw3、.prc） | 通过 calibre 阅读无 DRM 的电子书。Print Replica（.azw4）可直接按原页阅读。 |
+| 漫画（.cbz、.cbr、.cb7）与 DjVu | 保留原页，一次翻一张。DjVu 扫描书使用 DjVuLibre。 |
 
 在 macOS 上安装 [SubRip 格式插件](code/plugins/README.md)，可以按时间码阅读 SRT 字幕，并在项目文件夹中搜索字幕内容。
 
@@ -44,5 +52,6 @@ python3 scripts/build_desktop.py package --offline
 
 - [产品需求](docs/产品需求.md) · [交互原型](code/demo/index.html) · [桌面视觉规范](docs/桌面视觉规范.md)
 - [构建、安装和验收](docs/原生工程包复核.md) · [GitHub 构建与发行](docs/GitHub发布.md) · [迭代计划](docs/迭代计划.md)
+- [启动、大目录性能实测与已知限制](docs/性能与稳定性改造-0.1.144.md)
 
 修改 Rust 代码后，在 `code/` 下运行 `cargo fmt --all -- --check`。提交变更时请注明验证过的格式、平台和操作。
