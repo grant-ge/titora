@@ -137,6 +137,41 @@ fn limited(r: impl Read, max: usize, check: &dyn Fn() -> io::Result<()>) -> io::
         Ok(data)
     }
 }
+// Do not follow links out of the private conversion folder.
+fn check_work_directory(root: &Path) -> io::Result<()> {
+    let mut directories = vec![root.to_owned()];
+    let mut total = 0u64;
+    let mut count = 0;
+    while let Some(dir) = directories.pop() {
+        let entries = match fs::read_dir(dir) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error),
+        };
+        for entry in entries {
+            let entry = entry?;
+            let kind = match entry.file_type() {
+                Ok(kind) => kind,
+                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+                Err(e) => return Err(e),
+            };
+            count += 1;
+            if kind.is_dir() {
+                directories.push(entry.path());
+            } else if kind.is_file() {
+                match entry.metadata() {
+                    Ok(meta) => total = total.saturating_add(meta.len()),
+                    Err(e) if e.kind() == io::ErrorKind::NotFound => (),
+                    Err(e) => return Err(e),
+                }
+            }
+            if total > 1536 << 20 || count > 32768 {
+                return Err(limit());
+            }
+        }
+    }
+    Ok(())
+}
 fn run_job(
     command: &mut Command,
     dir: &Path,
@@ -145,6 +180,25 @@ fn run_job(
     check: &dyn Fn() -> io::Result<()>,
 ) -> io::Result<()> {
     check()?;
+    static SLOT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _slot = loop {
+        match SLOT.try_lock() {
+            Ok(slot) => break slot,
+            Err(std::sync::TryLockError::Poisoned(e)) => break e.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => {
+                check()?;
+                std::thread::sleep(Duration::from_millis(35));
+            }
+        }
+    };
+    let tmp = dir.join("scratch");
+    fs::create_dir(&tmp)?;
+    command
+        .env("TMPDIR", &tmp)
+        .env("TEMP", &tmp)
+        .env("TMP", &tmp);
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(command, 0);
     let log = tempfile::tempfile()?;
     let mut child = command
         .current_dir(dir)
@@ -157,9 +211,14 @@ fn run_job(
         .stderr(Stdio::from(log.try_clone()?))
         .spawn()?;
     let start = Instant::now();
+    let mut audit = start;
     loop {
         let status = child.try_wait()?;
         if let Err(e) = check().and_then(|_| {
+            if audit.elapsed() >= Duration::from_secs(1) || status.is_some() {
+                check_work_directory(dir)?;
+                audit = Instant::now();
+            }
             if start.elapsed() > Duration::from_secs(180)
                 || output.metadata().is_ok_and(|m| m.len() > 512 << 20)
                 || log.metadata()?.len() > 4 << 20
@@ -169,6 +228,22 @@ fn run_job(
                 Ok(())
             }
         }) {
+            #[cfg(unix)]
+            // This process created a new group with the child as its leader.
+            unsafe {
+                libc::kill(-(child.id() as i32), libc::SIGKILL);
+            }
+            #[cfg(windows)]
+            if status.is_none() {
+                let _ = Command::new(
+                    std::path::PathBuf::from(
+                        std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()),
+                    )
+                    .join("System32/taskkill.exe"),
+                )
+                .args(["/PID", &child.id().to_string(), "/T", "/F"])
+                .output();
+            }
             let _ = child.kill();
             let _ = child.wait();
             return Err(e);
@@ -347,7 +422,11 @@ pub(super) enum Pages {
     },
 }
 impl Pages {
-    pub(super) fn image(&self, index: usize) -> io::Result<Vec<u8>> {
+    pub(super) fn image(
+        &self,
+        index: usize,
+        check: &dyn Fn() -> io::Result<()>,
+    ) -> io::Result<Vec<u8>> {
         let data = match self {
             #[cfg(target_os = "macos")]
             Self::Pdf(pdf) => return Ok(pdf.render(index + 1, 1800, None)?.png),
@@ -356,7 +435,7 @@ impl Pages {
             Self::Archive { file, names } => {
                 let name = names.get(index).ok_or_else(limit)?;
                 let mut archive = ZipArchive::new(file.reopen()?)?;
-                limited(archive.by_name(name)?, 32 << 20, &|| Ok(()))?
+                limited(archive.by_name(name)?, 32 << 20, check)?
             }
             Self::Djvu { file, decoder } => {
                 let dir = TempDir::new()?;
@@ -368,8 +447,8 @@ impl Pages {
                     .arg(format!("-page={}", index + 1))
                     .arg(file.path())
                     .arg(&out);
-                run_job(&mut command, dir.path(), &out, false, &|| Ok(()))?;
-                limited(File::open(out)?, 32 << 20, &|| Ok(()))?
+                run_job(&mut command, dir.path(), &out, false, check)?;
+                limited(File::open(out)?, 32 << 20, check)?
             }
         };
         let reader = image::ImageReader::new(std::io::Cursor::new(&data)).with_guessed_format()?;

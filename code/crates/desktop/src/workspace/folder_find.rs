@@ -49,7 +49,10 @@ impl Workspace {
             let Ok(relative) = tab.doc.path().strip_prefix(index.root()) else {
                 continue;
             };
-            if excluded.excludes_file(relative) {
+            if tab.deferred.is_some()
+                || matches!(&tab.doc, WorkspaceFile::Text(d) if d.projection().is_some_and(|p| matches!(p.as_ref(), titora_core::formats::Projection::PagedText(_))))
+                || excluded.excludes_file(relative)
+            {
                 continue;
             }
             if tab.dirty
@@ -126,6 +129,14 @@ impl Workspace {
         self.narrow_preview = false;
         let tab = &mut self.tabs[i];
         match (&mut tab.doc, location) {
+            (_, Location::TextPage { page }) => {
+                let pane = usize::from(self.edit_groups.is_some_and(|g| g.right));
+                if let Some(view) = &tab.text_pages[pane] {
+                    tab.format_views[pane].source = false;
+                    view.update(c, |v, c| v.show(*page, c));
+                    return;
+                }
+            }
             (WorkspaceFile::Markdown(_), Location::Markdown { range, .. })
             | (WorkspaceFile::Text(_), Location::Text { range, .. }) => {
                 let input = tab.editor.read(c);

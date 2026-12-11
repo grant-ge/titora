@@ -41,10 +41,28 @@ impl Workspace {
         // Give the window a frame to display the loading state before applying restored tabs.
         let entity = cx.entity().downgrade();
         window.on_next_frame(move |window, app| {
-            let _ = entity.update(app, |_, cx| {
+            let _ = entity.update(app, |s, cx| {
+                let requested = s.restoring.as_ref().and_then(|paths| paths.last()).cloned();
                 let prepared = cx.background_executor().spawn(async move {
-                    let session = Session::load(&data)?;
-                    let mut tabs = session.restore_for_editing(store.as_ref());
+                    let mut session = Session::load(&data)?;
+                    // Finder supplies its document before this first-frame callback.
+                    if let Some(path) = requested
+                        .and_then(|p| p.canonicalize().ok())
+                        .filter(|p| p.is_file())
+                    {
+                        if let Some(index) = session.tabs.iter().position(|t| t.path == path) {
+                            session.active = Some(index);
+                        } else {
+                            session.active = Some(session.tabs.len());
+                            session.tabs.push(SavedTab {
+                                path,
+                                draft: None,
+                                grid: None,
+                                text_position: None,
+                            });
+                        }
+                    }
+                    let tabs = session.restore_visible(store.as_ref());
                     let mut saved = session.folders.clone();
                     if saved.is_empty()
                         && let Some(root) = &session.root
@@ -56,20 +74,7 @@ impl Workspace {
                             automatic: false,
                         });
                     }
-                    let mut trees = Vec::new();
-                    for folder in saved {
-                        match Tree::open(&folder.root) {
-                            Ok(mut tree) => {
-                                tabs.warnings
-                                    .extend(tree.restore_expanded(&folder.expanded));
-                                trees.push((tree, folder));
-                            }
-                            Err(error) => tabs
-                                .warnings
-                                .push(format!("{}：{error}", folder.root.display())),
-                        }
-                    }
-                    Ok::<_, io::Error>((session, tabs, trees))
+                    Ok::<_, io::Error>((session, tabs, saved))
                 });
                 cx.spawn_in(window, async move |view, cx| {
                     let result = prepared.await;
@@ -101,14 +106,13 @@ impl Workspace {
         &mut self,
         session: Session,
         mut restored: RestoredTabs,
-        trees: Vec<(Tree, titora_core::SavedFolder)>,
+        folders: Vec<titora_core::SavedFolder>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         self.review_unopened_drafts = session.review_unopened_drafts;
-        for (tree, folder) in trees {
-            let i = self.add_folder(tree, folder.automatic);
-            self.folders[i].collapsed = folder.collapsed;
+        for folder in folders {
+            self.restore_folder(folder, cx);
         }
         let drafts = restored
             .tabs
@@ -123,15 +127,22 @@ impl Workspace {
                 .copied()
                 .unwrap_or(1);
             let views = session.format_views.get(tab.document.path()).copied();
-            if self.owner(tab.document.path()).is_none()
-                && let Some(tree) = tab
-                    .document
-                    .path()
-                    .parent()
-                    .and_then(|p| Tree::open(p).ok())
+            if !matches!(&tab.document, WorkspaceFile::Text(d) if d.is_deferred())
+                && self.owner(tab.document.path()).is_none()
+                && let Some(parent) = tab.document.path().parent()
             {
-                self.add_folder(tree, true);
+                self.open_directory(parent.to_owned(), true, cx);
             }
+            let deferred =
+                matches!(&tab.document, WorkspaceFile::Text(d) if d.is_deferred()).then(|| {
+                    DeferredTab {
+                        grid: tab.grid.clone(),
+                        position: tab.text_position,
+                        page: session.pdf_pages.get(tab.document.path()).copied(),
+                        load: None,
+                        error: None,
+                    }
+                });
             self.tabs.push(Self::make_tab(
                 &self.data,
                 tab.document,
@@ -141,6 +152,7 @@ impl Workspace {
                 window,
                 cx,
             ));
+            self.tabs.last_mut().unwrap().deferred = deferred;
             if let (Some(views), Some(tab)) = (views, self.tabs.last_mut()) {
                 tab.format_views = views;
             }
@@ -225,5 +237,80 @@ impl Workspace {
             self.status = restored.warnings.join(" · ");
         }
         self.focus_document(window, cx);
+    }
+}
+
+pub(super) struct DeferredTab {
+    pub(super) grid: Option<GridBookmark>,
+    pub(super) position: Option<TextBookmark>,
+    pub(super) page: Option<usize>,
+    pub(super) load: Option<Task<()>>,
+    pub(super) error: Option<String>,
+}
+impl Workspace {
+    pub(super) fn materialize(&mut self, index: usize, w: &mut Window, c: &mut Context<Self>) {
+        let Some(tab) = self.tabs.get_mut(index) else {
+            return;
+        };
+        let Some(info) = &mut tab.deferred else {
+            return;
+        };
+        if info.load.is_some() || info.error.is_some() {
+            return;
+        }
+        let path = tab.doc.path().to_owned();
+        let id = tab.identity.clone();
+        let workers = self.opening.workers.clone();
+        let lifetime = Arc::new(());
+        let weak = Arc::downgrade(&lifetime);
+        let task = c.background_executor().spawn(async move {
+            let _permit = workers.acquire().await;
+            WorkspaceFile::open_for_editing(&path, &|| {
+                if weak.strong_count() == 0 {
+                    Err(io::Error::from(io::ErrorKind::Interrupted))
+                } else {
+                    Ok(())
+                }
+            })
+        });
+        info.load = Some(c.spawn_in(w, async move |view, c| {
+            let _lifetime = lifetime;
+            let loaded = task.await;
+            let _ = view.update_in(c, |s, w, c| {
+                let Some(i) = s.tabs.iter().position(|t| Arc::ptr_eq(&t.identity, &id)) else {
+                    return;
+                };
+                let (doc, text) = match loaded {
+                    Ok(result) => result,
+                    Err(e) => {
+                        if let Some(d) = &mut s.tabs[i].deferred {
+                            d.error = Some(e.to_string());
+                        }
+                        c.notify();
+                        return;
+                    }
+                };
+                let info = s.tabs[i].deferred.take().unwrap();
+                let mut ready = Self::make_tab(&s.data, doc, text, None, info.grid, w, c);
+                ready.identity = id;
+                ready.temporary = s.tabs[i].temporary;
+                ready.format_views = s.tabs[i].format_views;
+                if let Some(mark) = info.position {
+                    Self::restore_text_bookmark(&mut ready, mark, w, c);
+                }
+                #[cfg(any(windows, target_os = "macos"))]
+                if let (Some(page), Some(pdf)) = (info.page, &mut ready.pdf) {
+                    pdf.page = pdf.view.update(c, |v, _| {
+                        v.page = page.clamp(1, v.document.page_count());
+                        v.page
+                    });
+                }
+                s.tabs[i] = ready;
+                if s.active == Some(i) && s.quick_open.is_none() && !s.show_settings {
+                    s.focus_document(w, c);
+                }
+                c.notify();
+            });
+        }));
     }
 }

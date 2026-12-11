@@ -1,12 +1,16 @@
 [package]
 name = "titora"
-version = "0.1.143"
+version = "0.1.144"
 edition = "2024"
 publish = false
 
+[features]
+default = ["runtime-shaders"]
+runtime-shaders = ["gpui/runtime_shaders"]
+
 [dependencies]
 titora-core = { path = "../core" }
-gpui = { version = "=0.2.2", features = ["runtime_shaders"] }
+gpui = "=0.2.2"
 gpui-component = "=0.5.1"
 gpui-component-assets = "=0.5.1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "tiff"] }

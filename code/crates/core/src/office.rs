@@ -38,9 +38,7 @@ pub(crate) fn ns_is(ns: &ResolveResult<'_>, uri: &[u8]) -> bool {
 }
 
 fn xml(archive: &mut ZipArchive<File>, name: &str) -> io::Result<String> {
-    let mut text = String::new();
-    archive.by_name(name)?.read_to_string(&mut text)?;
-    Ok(text)
+    xml_checked(archive, name, &|| Ok(()))
 }
 
 fn xml_checked(
@@ -48,7 +46,16 @@ fn xml_checked(
     path: &str,
     check: &dyn Fn() -> io::Result<()>,
 ) -> io::Result<String> {
-    String::from_utf8(read_part_checked(archive.by_name(path)?, check)?).map_err(invalid)
+    const XML_LIMIT: u64 = 128 << 20;
+    let entry = archive.by_name(path)?;
+    if entry.size() > XML_LIMIT {
+        return Err(invalid("Office XML exceeds 128 MiB"));
+    }
+    let bytes = read_part_checked(entry.take(XML_LIMIT + 1), check)?;
+    if bytes.len() as u64 > XML_LIMIT {
+        return Err(invalid("Office XML exceeds 128 MiB"));
+    }
+    String::from_utf8(bytes).map_err(invalid)
 }
 
 pub(crate) fn read_part_checked(
@@ -61,7 +68,12 @@ pub(crate) fn read_part_checked(
         check()?;
         match entry.read(&mut chunk) {
             Ok(0) => break,
-            Ok(len) => bytes.extend_from_slice(&chunk[..len]),
+            Ok(len) => {
+                if bytes.len() + len > 256 << 20 {
+                    return Err(invalid("Document part exceeds 256 MiB"));
+                }
+                bytes.extend_from_slice(&chunk[..len]);
+            }
             Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
             Err(err) => return Err(err),
         }
@@ -209,12 +221,32 @@ impl Package {
         snapshot_directory: Option<&Path>,
     ) -> io::Result<(Self, String)> {
         let path = path.canonicalize()?;
+        const ARCHIVE_LIMIT: u64 = 1 << 30;
+        let source = crate::external::open_regular(&path)?;
+        if source.metadata()?.len() > ARCHIVE_LIMIT {
+            return Err(invalid("Office archive exceeds 1 GiB"));
+        }
         let (snapshot, baseline) = crate::file_snapshot::capture_with_check(
-            File::open(&path)?,
+            source.take(ARCHIVE_LIMIT + 1),
             check,
             snapshot_directory,
         )?;
+        if snapshot.as_file().metadata()?.len() > ARCHIVE_LIMIT {
+            return Err(invalid("Office archive exceeds 1 GiB"));
+        }
         let mut archive = ZipArchive::new(snapshot.reopen()?)?;
+        if archive.len() > 65_536 {
+            return Err(invalid("Too many Office package parts"));
+        }
+        let mut total = 0u64;
+        for i in 0..archive.len() {
+            check()?;
+            let part = archive.by_index_raw(i)?;
+            total = total.saturating_add(part.size());
+            if part.size() > 256 << 20 || total > 2 << 30 {
+                return Err(invalid("Office package exceeds the expansion budget"));
+            }
+        }
         if archive
             .file_names()
             .any(|name| name.to_ascii_lowercase().starts_with("_xmlsignatures/"))

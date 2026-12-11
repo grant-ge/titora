@@ -16,8 +16,20 @@ pub(super) fn run(
     root: PathBuf,
     state: Arc<RwLock<Entries>>,
     stop: Arc<AtomicBool>,
+    signal: mpsc::SyncSender<()>,
     wake: mpsc::Receiver<()>,
 ) {
+    use notify::{RecursiveMode, Watcher};
+    let watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
+        if event.is_err() || event.is_ok_and(|e| !matches!(e.kind, notify::EventKind::Access(_))) {
+            let _ = signal.try_send(());
+        }
+    })
+    .ok()
+    .and_then(|mut watcher| {
+        watcher.watch(&root, RecursiveMode::Recursive).ok()?;
+        Some(watcher)
+    });
     let mut known = BTreeMap::<PathBuf, Memo>::new();
     let mut initial = true;
     loop {
@@ -172,9 +184,14 @@ pub(super) fn run(
             }
         }
         initial = false;
-        if wake.recv_timeout(Duration::from_millis(750))
-            == Err(mpsc::RecvTimeoutError::Disconnected)
-        {
+        // Small trees and disappeared roots are cheap to reconcile; keep the
+        // fallback live if the OS loses a subscription on rename or disconnect.
+        let idle = if watcher.is_some() && known.len() > 32 {
+            Duration::from_secs(60)
+        } else {
+            Duration::from_secs(2)
+        };
+        if wake.recv_timeout(idle) == Err(mpsc::RecvTimeoutError::Disconnected) {
             return;
         }
     }

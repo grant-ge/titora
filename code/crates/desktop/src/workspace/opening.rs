@@ -18,7 +18,7 @@ pub(super) struct PendingOpen {
 pub(super) struct OpenQueue {
     pub(super) pending: BTreeMap<PathBuf, PendingOpen>,
     foreground: Option<PathBuf>,
-    workers: Arc<async_lock::Semaphore>,
+    pub(super) workers: Arc<async_lock::Semaphore>,
 }
 
 impl Default for OpenQueue {
@@ -81,7 +81,10 @@ impl Workspace {
     ) {
         w.on_next_frame(move |w, c| {
             let workspace = view.read(c);
-            if workspace.restoring.is_none() && workspace.opening.pending.is_empty() {
+            if workspace.restoring.is_none()
+                && workspace.opening.pending.is_empty()
+                && !workspace.folder_listings_pending()
+            {
                 ready(view, w, c);
             } else {
                 Self::after_open(view, w, ready);

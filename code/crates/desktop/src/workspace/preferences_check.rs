@@ -152,7 +152,7 @@ impl PreferencesCheck {
         let typography = settings.interface.font == Typeface::Serif
             && control_size(c) == 15.
             && settings.interface.size == 15;
-        let sidebar = s.directory_scroll.bounds();
+        let sidebar = s.directory_scroll.0.borrow().base_handle.bounds();
         let viewport_width = w.viewport_size().width;
         let right_edge_matches =
             (sidebar.origin.x + sidebar.size.width - viewport_width).abs() <= px(1.);

@@ -24,7 +24,8 @@ pub struct Book {
     pub rows: Vec<Paragraph>,
     pub contents: Vec<(String, usize)>,
     pub anchors: HashMap<String, usize>,
-    pub pictures: HashMap<String, Arc<Vec<u8>>>,
+    archive: Option<std::sync::Mutex<ZipArchive<File>>>,
+    pictures: HashMap<String, Arc<Vec<u8>>>,
 }
 #[derive(Default)]
 pub struct Paragraph {
@@ -77,11 +78,40 @@ impl Book {
     pub fn fixed_pages(&self) -> bool {
         self.pages.is_some()
     }
+    pub fn picture(&self, key: &str) -> io::Result<Vec<u8>> {
+        if let Some(bytes) = self.pictures.get(key) {
+            return Ok(bytes.as_ref().clone());
+        }
+        let mut archive = self
+            .archive
+            .as_ref()
+            .ok_or_else(|| invalid("Missing image"))?
+            .lock()
+            .map_err(|_| invalid("Image archive unavailable"))?;
+        let entry = archive.by_name(key)?;
+        if entry.size() > PART_LIMIT as u64 {
+            return Err(limit());
+        }
+        let data = crate::office::read_part_checked(entry.take(PART_LIMIT as u64 + 1), &|| Ok(()))?;
+        drop(archive);
+        if data.len() > PART_LIMIT || !safe_picture(&data) {
+            return Err(limit());
+        }
+        Ok(data)
+    }
     pub fn page_image(&self, index: usize) -> io::Result<Vec<u8>> {
+        self.page_image_checked(index, &|| Ok(()))
+    }
+    pub fn page_image_checked(
+        &self,
+        index: usize,
+        check: &dyn Fn() -> io::Result<()>,
+    ) -> io::Result<Vec<u8>> {
+        check()?;
         self.pages
             .as_ref()
             .ok_or_else(|| invalid("Expected page image"))?
-            .image(index)
+            .image(index, check)
     }
 
     pub fn chapter(&self, row: usize) -> &str {
@@ -400,6 +430,7 @@ fn read_epub(path: &Path, file: File, check: &dyn Fn() -> io::Result<()>) -> io:
         contents: vec![],
         anchors: HashMap::new(),
         pictures: HashMap::new(),
+        archive: None,
     };
     let items: HashMap<_, _> = document
         .descendants()
@@ -550,16 +581,7 @@ fn read_epub(path: &Path, file: File, check: &dyn Fn() -> io::Result<()>) -> io:
     book.contents
         .extend(fallbacks.into_iter().filter(|(_, r)| !indexed.contains(r)));
     book.contents.sort_by_key(|(_, row)| *row);
-    let pictures: HashSet<_> = book.rows.iter().filter_map(|p| p.image.clone()).collect();
-    for key in pictures {
-        if pkg.zip.index_for_name(&key).is_none() {
-            continue;
-        }
-        let bytes = pkg.bytes(&key)?;
-        if safe_picture(&bytes) {
-            book.pictures.insert(key, Arc::new(bytes));
-        }
-    }
+    book.archive = Some(std::sync::Mutex::new(pkg.zip));
     Ok(book)
 }
 

@@ -197,6 +197,7 @@ enum EditorKind {
 }
 
 struct Tab {
+    deferred: Option<startup::DeferredTab>,
     identity: Arc<()>,
     temporary: bool,
     watch: Watcher,
@@ -209,6 +210,7 @@ struct Tab {
     source_peer: Option<edit_groups::SourceView>,
     book: Option<Entity<ebook::Reader>>,
     format_views: [titora_core::formats::ViewPosition; 2],
+    text_pages: [Option<Entity<format_preview::TextPage>>; 2],
     paragraph: Option<usize>,
     word_find: Option<word_find::Find>,
     word_scroll: Option<WordViewport>,
@@ -230,6 +232,7 @@ struct Tab {
     _changes: Subscription,
     _format_controls: Option<Subscription>,
     pending: Option<Task<()>>,
+    text_save: Option<Task<()>>,
 }
 
 impl Tab {
@@ -238,6 +241,9 @@ impl Tab {
     }
 
     fn text_bookmark(&self, cx: &App) -> Option<TextBookmark> {
+        if let Some(info) = &self.deferred {
+            return info.position;
+        }
         let paragraph = match &self.doc {
             WorkspaceFile::Markdown(_) | WorkspaceFile::Text(_) => None,
             WorkspaceFile::Word(doc) => Some(
@@ -346,7 +352,7 @@ pub struct Workspace {
     narrow_tree: bool,
     show_outline: bool,
     outline_focus: FocusHandle,
-    directory_scroll: ScrollHandle,
+    directory_scroll: UniformListScrollHandle,
     folders: Vec<folders::Folder>,
     folder_scope: Option<usize>,
     history: Vec<navigation::Place>,
@@ -450,7 +456,7 @@ impl Workspace {
             narrow_tree: false,
             show_outline: false,
             outline_focus: cx.focus_handle(),
-            directory_scroll: ScrollHandle::new(),
+            directory_scroll: UniformListScrollHandle::new(),
             #[cfg(any(windows, target_os = "macos"))]
             paper: None,
             #[cfg(any(windows, target_os = "macos"))]
@@ -636,7 +642,8 @@ impl Workspace {
                 .iter()
                 .filter(|t| {
                     t.format_views != [titora_core::formats::ViewPosition::default(); 2]
-                        && matches!(&t.doc, WorkspaceFile::Text(d) if d.projection().is_some())
+                        && (t.deferred.is_some()
+                            || matches!(&t.doc, WorkspaceFile::Text(d) if d.projection().is_some()))
                 })
                 .map(|t| (t.doc.path().to_owned(), t.format_views))
                 .collect(),
@@ -647,14 +654,26 @@ impl Workspace {
                     path: tab.doc.path().into(),
                     draft: tab.draft.clone(),
                     text_position: tab.text_bookmark(cx),
-                    grid: tab.grid.as_ref().and_then(|g| g.bookmark(&tab.doc)),
+                    grid: tab
+                        .deferred
+                        .as_ref()
+                        .and_then(|d| d.grid.clone())
+                        .or_else(|| tab.grid.as_ref().and_then(|g| g.bookmark(&tab.doc))),
                 })
                 .collect(),
             #[cfg(any(windows, target_os = "macos"))]
             pdf_pages: self
                 .tabs
                 .iter()
-                .filter_map(|t| Some((t.doc.path().into(), t.pdf.as_ref()?.page)))
+                .filter_map(|t| {
+                    Some((
+                        t.doc.path().into(),
+                        t.deferred
+                            .as_ref()
+                            .and_then(|d| d.page)
+                            .or_else(|| t.pdf.as_ref().map(|p| p.page))?,
+                    ))
+                })
                 .collect(),
             #[cfg(not(any(windows, target_os = "macos")))]
             pdf_pages: Default::default(),
@@ -798,9 +817,9 @@ impl Workspace {
         self.opening.leave(canonical.as_deref().ok());
         self.narrow_tree = false;
         if path.is_dir() {
-            match Tree::open(&path) {
-                Ok(tree) => {
-                    self.add_folder(tree, false);
+            match canonical {
+                Ok(root) => {
+                    self.open_directory(root, false, cx);
                     self.sidebar_collapsed = false;
                     self.show_outline = false;
                     self.focus.focus(window);
@@ -819,7 +838,10 @@ impl Workspace {
                         self.tabs[i].temporary = false;
                     }
                 }
-                Ok(path) if titora_core::formats::background(&path) => {
+                Ok(path)
+                    if titora_core::formats::background(&path)
+                        || fs::metadata(&path).is_ok_and(|m| m.len() >= 512 * 1024) =>
+                {
                     self.open_package(path, temporary, window, cx);
                     // Only a completed open changes the session. Keep its disk write off the request path.
                     cx.notify();
@@ -1052,9 +1074,21 @@ impl Workspace {
             None
         };
         let book = ebook::Reader::for_file(&doc, data, window, cx);
+        let text_pages = std::array::from_fn(|_| {
+            let WorkspaceFile::Text(d) = &doc else {
+                return None;
+            };
+            let projection = d.projection()?;
+            matches!(
+                projection.as_ref(),
+                titora_core::formats::Projection::PagedText(_)
+            )
+            .then(|| cx.new(|_| format_preview::TextPage::new(projection.clone())))
+        });
         let format_controls = matches!(doc, WorkspaceFile::Markdown(_))
             .then(|| Self::observe_format_controls(&editor, window, cx));
         Tab {
+            deferred: None,
             identity: Arc::new(()),
             temporary: false,
             watch: Arc::new(std::sync::Mutex::new(doc.watch_disk())),
@@ -1084,6 +1118,7 @@ impl Workspace {
             source_peer: None,
             book,
             format_views: Default::default(),
+            text_pages,
             paragraph,
             word_find: None,
             grid,
@@ -1096,6 +1131,7 @@ impl Workspace {
             draft,
             _changes: changes,
             _format_controls: format_controls,
+            text_save: None,
             pending: None,
         }
     }
@@ -1222,6 +1258,9 @@ impl Workspace {
                             else {
                                 return;
                             };
+                            if view.stage_text_draft(index, cx) {
+                                return;
+                            }
                             if let Err(err) = view.checkpoint(index, cx) {
                                 view.status = ui_format!(
                                     "草稿写入失败：{err}",
@@ -1458,7 +1497,7 @@ impl Workspace {
         self.remove_tab(index);
         self.prune_folders();
         if let Some(i) = self.active {
-            self.reveal_document(&self.tabs[i].doc.path().to_owned());
+            self.reveal_document(&self.tabs[i].doc.path().to_owned(), cx);
         }
         self.save_session(cx);
         cx.notify();
@@ -1489,6 +1528,48 @@ impl Workspace {
                 g.peer = peer;
             }
         }
+    }
+
+    fn stage_text_draft(&mut self, index: usize, cx: &mut Context<Self>) -> bool {
+        let tab = &self.tabs[index];
+        let (WorkspaceFile::Markdown(doc) | WorkspaceFile::Text(doc)) = &tab.doc else {
+            return false;
+        };
+        let Some(store) = self.store.clone() else {
+            return false;
+        };
+        if !tab.dirty {
+            return true;
+        }
+        let doc = doc.clone();
+        let text = tab.editor.read(cx).committed_value();
+        let owner = tab.watch.clone();
+        let revision = tab.local_edits;
+        let write = cx
+            .background_executor()
+            .spawn(async move { store.prepare_text(&doc, &text) });
+        self.tabs[index].pending = Some(cx.spawn(async move |view, cx| {
+            let result = write.await;
+            let _ = view.update(cx, |s, cx| {
+                let Some(t) = s.tabs.iter_mut().find(|t| {
+                    Arc::ptr_eq(&owner, &t.watch) && t.dirty && t.local_edits == revision
+                }) else {
+                    return;
+                };
+                match result.and_then(|draft| draft.commit(t.draft.as_deref())) {
+                    Ok(path) => {
+                        t.draft = Some(path);
+                        s.local_data.refresh();
+                        s.save_session(cx);
+                    }
+                    Err(e) => {
+                        s.status = ui_format!("草稿写入失败：{e}", "Could not save draft: {e}")
+                    }
+                }
+                cx.notify();
+            });
+        }));
+        true
     }
 
     fn checkpoint(&mut self, index: usize, cx: &App) -> io::Result<()> {
@@ -1609,6 +1690,36 @@ impl Workspace {
                     s.write_tab(index, Some(target.path()), text.as_ref(), cx);
                 },
             );
+        } else if let WorkspaceFile::Text(doc) | WorkspaceFile::Markdown(doc) = &tab.doc {
+            let doc = doc.clone();
+            let owner = tab.watch.clone();
+            let revision = tab.local_edits;
+            let write = cx
+                .background_executor()
+                .spawn(async move { doc.prepare_save(&text) });
+            tab.text_save = Some(cx.spawn(async move |view, cx| {
+                let prepared = write.await;
+                let _ = view.update(cx, |s, cx| {
+                    let Some(i) = s.tabs.iter().position(|t| Arc::ptr_eq(&owner, &t.watch)) else {
+                        return;
+                    };
+                    let t = &mut s.tabs[i];
+                    let (WorkspaceFile::Text(doc) | WorkspaceFile::Markdown(doc)) = &mut t.doc
+                    else {
+                        return;
+                    };
+                    match prepared.and_then(|save| save.commit(doc)) {
+                        Ok(()) if t.local_edits == revision => s.did_save(i, false, cx),
+                        Ok(()) => {
+                            t.watch = Arc::new(std::sync::Mutex::new(t.doc.watch_disk()));
+                            s.stage_text_draft(i, cx);
+                        }
+                        Err(e) => s.status = ui_format!("保存失败：{e}", "Save failed: {e}"),
+                    }
+                    s.save_session(cx);
+                    cx.notify();
+                });
+            }));
         } else {
             self.write_tab(index, None, text.as_ref(), cx);
         }
@@ -1675,7 +1786,7 @@ impl Workspace {
         if copy {
             let path = tab.doc.path().to_owned();
             if self.active == Some(index) {
-                self.reveal_document(&path);
+                self.reveal_document(&path, cx);
                 self.prune_folders();
             }
             self.register_saved_copy(&path);
@@ -1913,15 +2024,7 @@ impl Workspace {
     }
 
     fn directory_body(&self, cx: &mut Context<Self>) -> Stateful<Div> {
-        use gpui_component::{Icon, IconName};
-        let mut pane = div()
-            .id("directory")
-            .px_1()
-            .py_1()
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .track_scroll(&self.directory_scroll);
+        let pane = div().id("directory").flex_1().min_h_0();
         if self.folders.is_empty() {
             return pane.child(
                 div()
@@ -1939,12 +2042,46 @@ impl Workspace {
                     )),
             );
         };
-        let active_folder = self
-            .active
-            .and_then(|i| self.owner(self.tabs[i].doc.path()));
-        let mut row_id = 0;
-        for (fi, folder) in self.folders.iter().enumerate() {
-            let tree = &folder.tree;
+        let mut ends = Vec::with_capacity(self.folders.len());
+        let mut total = 0;
+        for folder in &self.folders {
+            total += 1 + if folder.collapsed {
+                0
+            } else {
+                folder.tree.visible_count()
+            };
+            ends.push(total);
+        }
+        let view = cx.weak_entity();
+        let list = uniform_list("directory-rows", total, move |range, _, cx| {
+            view.update(cx, |s, cx| {
+                range
+                    .filter_map(|index| {
+                        let fi = ends.partition_point(|&end| end <= index);
+                        let start = if fi == 0 { 0 } else { ends[fi - 1] };
+                        s.directory_row(fi, index - start, index, cx)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+        })
+        .size_full()
+        .track_scroll(self.directory_scroll.clone());
+        pane.child(list)
+    }
+
+    fn directory_row(
+        &self,
+        fi: usize,
+        local: usize,
+        row_id: usize,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        use gpui_component::{Icon, IconName};
+        let folder = self.folders.get(fi)?;
+        let tree = &folder.tree;
+        let height = px(self.settings.layout.row_height.into());
+        if local == 0 {
             let root = tree.root.clone();
             let close_root = root.clone();
             let full_path: SharedString = root.display().to_string().into();
@@ -1957,11 +2094,11 @@ impl Workspace {
             } else {
                 name(&root)
             };
-            pane = pane.child(
+            return Some(
                 div()
                     .flex()
                     .items_center()
-                    .when(fi > 0, |r| r.mt_2())
+                    .h(height)
                     .gap_1()
                     .on_mouse_up(
                         MouseButton::Right,
@@ -1972,7 +2109,7 @@ impl Workspace {
                     .child(
                         controls::activate(
                             controls::sidebar_row(("folder-heading", fi), false, true, cx)
-                                .h(px(30.))
+                                .h_full()
                                 .gap_1()
                                 .pl_1()
                                 .child(
@@ -1994,10 +2131,7 @@ impl Workspace {
                                 ),
                             cx,
                             move |s, _, c| {
-                                s.scope_folder(fi);
-                                s.folders[fi].collapsed = !s.folders[fi].collapsed;
-                                s.save_session(c);
-                                c.notify();
+                                s.toggle_root(fi, c);
                             },
                         )
                         .key_context("TitoraCommand")
@@ -2012,7 +2146,8 @@ impl Workspace {
                     .child(
                         controls::activate(
                             controls::sidebar_row(("close-folder", fi), false, true, cx)
-                                .size(px(28.))
+                                .w(px(28.))
+                                .h_full()
                                 .flex_shrink_0()
                                 .justify_center()
                                 .child(
@@ -2028,81 +2163,72 @@ impl Workspace {
                             c.new(|_| gpui_component::tooltip::Tooltip::new(crate::tr("关闭目录")))
                                 .into()
                         }),
-                    ),
+                    )
+                    .into_any_element(),
             );
-            if folder.collapsed {
-                continue;
-            }
-            for (entry, depth, expanded) in tree.visible() {
-                row_id += 1usize;
-                let path = entry.path.clone();
-                let scope = path.clone();
-                let directory = entry.directory;
-                let active = active_folder == Some(fi)
-                    && self
-                        .active
-                        .is_some_and(|index| self.tabs[index].doc.path() == path);
-                let icon = if !directory {
-                    IconName::File
-                } else if expanded {
-                    IconName::FolderOpen
-                } else {
-                    IconName::Folder
-                };
-                let full_path: SharedString = path.display().to_string().into();
-                pane = pane.child(
-                    controls::sidebar_row(("file", row_id), active, true, cx)
-                        .h(px(self.settings.layout.row_height.into()))
-                        .pl(px(8. + 16. * depth as f32))
-                        .pr_2()
-                        .gap_1()
-                        .child(div().w(px(10.)).flex_shrink_0().when(directory, |d| {
-                            d.child(
-                                Icon::new(if expanded {
-                                    IconName::ChevronDown
-                                } else {
-                                    IconName::ChevronRight
-                                })
-                                .size(px(10.))
-                                .text_color(cx.theme().muted_foreground),
-                            )
-                        }))
-                        .child(Icon::new(icon).size(px(14.)).text_color(if active {
-                            cx.theme().sidebar_primary
-                        } else {
-                            cx.theme().muted_foreground
-                        }))
-                        .child(div().flex_1().min_w_0().truncate().child(name(&path)))
-                        .tooltip(move |_, c| {
-                            c.new(|_| gpui_component::tooltip::Tooltip::new(full_path.clone()))
-                                .into()
-                        })
-                        .on_mouse_up(
-                            MouseButton::Right,
-                            cx.listener(move |s, e: &MouseUpEvent, w, c| {
-                                s.show_tree_menu(&scope, e.position, w, c)
-                            }),
-                        )
-                        .on_click(cx.listener(move |this, event: &ClickEvent, w, cx| {
-                            if directory {
-                                this.scope_folder(fi);
-                                if let Some(tree) = this.tree_mut() {
-                                    if let Err(err) = tree.toggle(&path) {
-                                        this.status = err.to_string();
-                                    }
-                                }
-                                this.save_session(cx);
-                                cx.notify();
-                            } else {
-                                let temporary =
-                                    !this.settings.pin_tree_files && event.click_count() == 1;
-                                this.open_path(path.clone(), temporary, w, cx);
-                            }
-                        })),
-                );
-            }
         }
-        pane
+        let (entry, depth, expanded) = tree.visible_at(local - 1)?;
+        let active_folder = self
+            .active
+            .and_then(|i| self.owner(self.tabs[i].doc.path()));
+        let path = entry.path.clone();
+        let scope = path.clone();
+        let directory = entry.directory;
+        let active = active_folder == Some(fi)
+            && self
+                .active
+                .is_some_and(|index| self.tabs[index].doc.path() == path);
+        let icon = if !directory {
+            IconName::File
+        } else if expanded {
+            IconName::FolderOpen
+        } else {
+            IconName::Folder
+        };
+        let full_path: SharedString = path.display().to_string().into();
+        Some(
+            controls::sidebar_row(("file", row_id), active, true, cx)
+                .h(px(self.settings.layout.row_height.into()))
+                .pl(px(8. + 16. * depth as f32))
+                .pr_2()
+                .gap_1()
+                .child(div().w(px(10.)).flex_shrink_0().when(directory, |d| {
+                    d.child(
+                        Icon::new(if expanded {
+                            IconName::ChevronDown
+                        } else {
+                            IconName::ChevronRight
+                        })
+                        .size(px(10.))
+                        .text_color(cx.theme().muted_foreground),
+                    )
+                }))
+                .child(Icon::new(icon).size(px(14.)).text_color(if active {
+                    cx.theme().sidebar_primary
+                } else {
+                    cx.theme().muted_foreground
+                }))
+                .child(div().flex_1().min_w_0().truncate().child(name(&path)))
+                .tooltip(move |_, c| {
+                    c.new(|_| gpui_component::tooltip::Tooltip::new(full_path.clone()))
+                        .into()
+                })
+                .on_mouse_up(
+                    MouseButton::Right,
+                    cx.listener(move |s, e: &MouseUpEvent, w, c| {
+                        s.show_tree_menu(&scope, e.position, w, c)
+                    }),
+                )
+                .on_click(cx.listener(move |this, event: &ClickEvent, w, cx| {
+                    if directory {
+                        this.toggle_directory(fi, path.clone(), cx);
+                    } else {
+                        let temporary = !this.settings.pin_tree_files && event.click_count() == 1;
+                        this.open_path(path.clone(), temporary, w, cx);
+                    }
+                }))
+                .into_any_element(),
+        )
     }
 }
 
@@ -2125,8 +2251,26 @@ impl Render for Workspace {
                 .text_color(cx.theme().foreground)
                 .font_family(font_family(self.settings.interface.font))
                 .text_size(px(self.settings.interface.size as f32))
-                .child(crate::tr("正在恢复上次工作区…"))
+                .child(
+                    self.restoring
+                        .as_ref()
+                        .and_then(|paths| paths.last())
+                        .map_or_else(
+                            || crate::tr("正在恢复上次工作区…").to_string(),
+                            |path| ui_format!("正在打开 {}", "Opening {}", name(path)),
+                        ),
+                )
                 .into_any_element();
+        }
+        for i in [
+            self.active,
+            self.edit_groups.and_then(|g| g.peer),
+            self.pinned,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            self.materialize(i, window, cx);
         }
         let comparing_disk = self.active.is_some_and(|i| {
             self.disk_preview

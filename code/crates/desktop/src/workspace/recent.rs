@@ -391,11 +391,12 @@ impl Workspace {
         let focus = c.focus_handle();
         focus.focus(w);
         let paths: Vec<_> = self.recent.paths().map(Path::to_owned).collect();
-        let book_progress = ebook::Reader::summaries(&self.data, &paths);
+        let data = self.data.clone();
+        let recent_paths = paths.clone();
         let startup_drafts = self.startup_pending.then(|| self.startup_draft_count());
         let interrupted = self._instance.interrupted;
         let picker = c.new(|_| RecentPanel {
-            book_progress,
+            book_progress: Default::default(),
             paths,
             startup_drafts,
             interrupted,
@@ -406,6 +407,18 @@ impl Workspace {
             confirm: false,
             message: None,
         });
+        let summaries = c
+            .background_executor()
+            .spawn(async move { ebook::Reader::summaries(&data, &recent_paths) });
+        let panel = picker.downgrade();
+        c.spawn(async move |_, c| {
+            let progress = summaries.await;
+            let _ = panel.update(c, |panel, c| {
+                panel.book_progress = progress;
+                c.notify();
+            });
+        })
+        .detach();
         let events = c.subscribe_in(&picker, w, |s, _, command: &Command, w, c| {
             match command {
                 Command::Forget(path) => {

@@ -112,6 +112,7 @@ pub struct DiskWatch {
     baseline: [u8; 32],
     file: Option<File>,
     last: Option<(Stamp, bool)>,
+    preview_stamp: Option<Stamp>,
     located: PathBuf,
 }
 impl WorkspaceFile {
@@ -130,6 +131,13 @@ impl WorkspaceFile {
             baseline: self.baseline(),
             file: open_regular(self.path()).ok(),
             last: None,
+            preview_stamp: match self {
+                Self::Text(d) => d.projection().and_then(|p| match p.as_ref() {
+                    crate::formats::Projection::PagedText(model) => Some(model.stamp.clone()),
+                    _ => None,
+                }),
+                _ => None,
+            },
             located: self.path().into(),
         }
     }
@@ -258,7 +266,10 @@ impl DiskWatch {
         {
             *same
         } else {
-            let same = digest(&mut file)? == self.baseline;
+            let same = match &self.preview_stamp {
+                Some(initial) => *initial == stamp,
+                None => digest(&mut file)? == self.baseline,
+            };
             if Stamp::read(&file)? != stamp {
                 return Err(io::Error::other(crate::i18n::tr(
                     "磁盘文件正在写入，等待下一次检查",

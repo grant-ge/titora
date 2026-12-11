@@ -16,6 +16,7 @@ pub struct QuickOpen {
     index: Arc<FileIndex>,
     hits: SearchResults,
     selected: usize,
+    pending: Option<Task<()>>,
     _input_events: Subscription,
     _progress: Task<()>,
 }
@@ -31,6 +32,7 @@ impl QuickOpen {
         let events = cx.subscribe(&input, |picker, _, event: &InputEvent, cx| match event {
             InputEvent::Change => {
                 picker.selected = 0;
+                picker.hits.paths.clear();
                 picker.search(cx);
             }
             InputEvent::PressEnter { .. } => picker.choose(picker.selected, cx),
@@ -42,14 +44,8 @@ impl QuickOpen {
                     .timer(Duration::from_millis(120))
                     .await;
                 let refreshed = picker.update(cx, |picker, cx| {
-                    if picker.index.revision() != picker.hits.revision {
-                        let selected = picker.hits.paths.get(picker.selected).cloned();
+                    if picker.pending.is_none() && picker.index.revision() != picker.hits.revision {
                         picker.search(cx);
-                        if let Some(i) = selected
-                            .and_then(|path| picker.hits.paths.iter().position(|p| *p == path))
-                        {
-                            picker.selected = i;
-                        }
                     }
                 });
                 if refreshed.is_err() {
@@ -57,21 +53,40 @@ impl QuickOpen {
                 }
             }
         });
-        let hits = index.search("", 12);
-        Self {
+        let mut picker = Self {
             input,
             index,
-            hits,
+            hits: SearchResults::default(),
+            pending: None,
             selected: 0,
             _input_events: events,
             _progress: progress,
-        }
+        };
+        picker.search(cx);
+        picker
     }
 
     fn search(&mut self, cx: &mut Context<Self>) {
         let query = self.input.read(cx).value();
-        self.hits = self.index.search(query.as_ref(), 12);
-        self.selected = self.selected.min(self.hits.paths.len().saturating_sub(1));
+        let index = self.index.clone();
+        let executor = cx.background_executor().clone();
+        self.pending = Some(cx.spawn(async move |picker, cx| {
+            executor.timer(Duration::from_millis(35)).await;
+            let hits = executor
+                .spawn(async move { index.search(query.as_ref(), 12) })
+                .await;
+            let _ = picker.update(cx, |p, cx| {
+                p.selected = p
+                    .hits
+                    .paths
+                    .get(p.selected)
+                    .and_then(|path| hits.paths.iter().position(|hit| hit == path))
+                    .unwrap_or(0);
+                p.hits = hits;
+                p.pending = None;
+                cx.notify();
+            });
+        }));
         cx.notify();
     }
 

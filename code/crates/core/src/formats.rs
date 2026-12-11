@@ -90,6 +90,7 @@ pub fn open_extensions() -> Vec<String> {
 }
 
 pub enum Projection {
+    PagedText(crate::document::PagedText),
     Table(crate::table_preview::TablePreview),
     Slides(Slides),
     Book(std::sync::Arc<crate::ebook::Book>),

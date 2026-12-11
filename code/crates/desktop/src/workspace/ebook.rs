@@ -120,7 +120,10 @@ pub(super) struct Reader {
     pagination: Option<Pagination>,
     page_requests: HashMap<usize, Task<()>>,
     page_images: HashMap<usize, (Arc<Image>, f32)>,
-    images: HashMap<String, Arc<Image>>,
+    images: HashMap<String, (Arc<Image>, u64)>,
+    image_order: std::collections::VecDeque<String>,
+    image_requests: HashMap<String, Task<()>>,
+    missing_images: std::collections::HashSet<String>,
     pending: Option<Task<()>>,
     _input: Subscription,
 }
@@ -203,13 +206,19 @@ impl Reader {
                         s.results = Arc::default();
                         if !query.is_empty() {
                             let model = s.model.clone();
+                            let lifetime = Arc::new(());
+                            let cancelled = Arc::downgrade(&lifetime);
                             let executor = c.background_executor().clone();
                             s.search = Some(c.spawn(async move |view, c| {
+                                let _lifetime = lifetime;
                                 executor.timer(Duration::from_millis(120)).await;
                                 let hits = executor
                                     .spawn(async move {
                                         let mut hits = Vec::new();
                                         for (row, p) in model.rows.iter().enumerate() {
+                                            if row % 64 == 0 && cancelled.strong_count() == 0 {
+                                                break;
+                                            }
                                             let folded = p.text.to_lowercase();
                                             if let Some(pos) = folded.find(&query) {
                                                 let chars = folded[..pos]
@@ -247,7 +256,7 @@ impl Reader {
                 for (_, (image, _)) in s.page_images.drain() {
                     image.remove_asset(c);
                 }
-                for (_, image) in s.images.drain() {
+                for (_, (image, _)) in s.images.drain() {
                     image.remove_asset(c);
                 }
                 if s.pending.is_some() {
@@ -288,6 +297,9 @@ impl Reader {
                 page_requests: HashMap::new(),
                 page_images: HashMap::new(),
                 images: HashMap::new(),
+                image_order: Default::default(),
+                image_requests: Default::default(),
+                missing_images: Default::default(),
                 pending: None,
                 _input: subscription,
             };
@@ -1156,30 +1168,14 @@ impl Render for Reader {
                     r.bg(paper_color.blend(ink.opacity(0.07)))
                 });
             if let Some(key) = &p.image
-                && let Some(bytes) = model.pictures.get(key)
+                && let Ok(Some(image)) = owner.update(cx, |s, c| s.picture(key, c))
             {
-                if let Ok(Some(image)) = owner.update(cx, |s, _| {
-                    Some(
-                        s.images
-                            .entry(key.clone())
-                            .or_insert_with(|| {
-                                let fmt = if bytes.starts_with(b"\x89PNG") {
-                                    gpui::ImageFormat::Png
-                                } else {
-                                    gpui::ImageFormat::Jpeg
-                                };
-                                Arc::new(Image::from_bytes(fmt, bytes.as_ref().clone()))
-                            })
-                            .clone(),
-                    )
-                }) {
-                    row = row.child(
-                        img(image)
-                            .w_full()
-                            .h(px(240.))
-                            .object_fit(ObjectFit::Contain),
-                    );
-                }
+                row = row.child(
+                    img(image)
+                        .w_full()
+                        .h(px(240.))
+                        .object_fit(ObjectFit::Contain),
+                );
             }
             if !p.text.is_empty() {
                 row = row.child(Self::selectable(i, 0, &p.text, selection, v, cx));

@@ -21,8 +21,66 @@ pub fn is_text_preview(path: &Path) -> bool {
     crate::formats::has_adapter(path, crate::formats::Adapter::Source)
 }
 
+pub(crate) const MARKDOWN_EDIT_LIMIT: u64 = 32 << 20;
 const TEXT_LIMIT: usize = 8 * 1024 * 1024;
 
+/// Keep only one small window of a large UTF-8 document in each viewer.
+pub struct PagedText {
+    file: std::sync::Mutex<fs::File>,
+    pub(crate) stamp: crate::external::Stamp,
+    length: u64,
+}
+impl PagedText {
+    const WINDOW: u64 = 16 * 1024;
+    pub(crate) fn page_for_byte(offset: u64) -> usize {
+        (offset / Self::WINDOW) as usize
+    }
+    pub fn count(&self) -> usize {
+        self.length.div_ceil(Self::WINDOW) as usize
+    }
+
+    pub fn page(&self, index: usize) -> io::Result<String> {
+        use std::io::{Seek, SeekFrom};
+        if index >= self.count() {
+            return Err(io::Error::other("Page out of range"));
+        }
+        let mut file = self
+            .file
+            .lock()
+            .map_err(|_| io::Error::other("File lock unavailable"))?;
+        let changed = || {
+            io::Error::other(crate::ui_format!(
+                "文件已变化，请重新打开",
+                "File changed. Reopen it to continue."
+            ))
+        };
+        if crate::external::Stamp::read(&file)? != self.stamp {
+            return Err(changed());
+        }
+        let offset = index as u64 * Self::WINDOW;
+        file.seek(SeekFrom::Start(offset))?;
+        let mut bytes = vec![0; (self.length - offset).min(Self::WINDOW + 3) as usize];
+        file.read_exact(&mut bytes)?;
+        if crate::external::Stamp::read(&file)? != self.stamp {
+            return Err(changed());
+        }
+        let mut begin = 0;
+        if offset != 0 {
+            while begin < 3 && bytes.get(begin).is_some_and(|b| b & 0xc0 == 0x80) {
+                begin += 1;
+            }
+        }
+        let mut end = bytes.len().min(Self::WINDOW as usize);
+        while end < bytes.len() && bytes[end] & 0xc0 == 0x80 {
+            end += 1;
+        }
+        let text = std::str::from_utf8(&bytes[begin..end]).map_err(crate::office::invalid)?;
+        if text.contains('\0') {
+            return Err(crate::office::invalid("Binary content"));
+        }
+        Ok(text.to_owned())
+    }
+}
 fn check_size(bytes: u64) -> io::Result<()> {
     if bytes > TEXT_LIMIT as u64 {
         return Err(io::Error::new(
@@ -44,6 +102,7 @@ pub(crate) enum TextKind {
     Ebook,
     Plugin,
     UnregisteredText,
+    Deferred,
 }
 
 impl TextKind {
@@ -128,15 +187,44 @@ impl Document {
             ));
         }
         let file = crate::external::open_regular(&path)?;
-        let mut bytes = Vec::new();
-        if kind == TextKind::Markdown {
-            let mut file = file;
-            file.read_to_end(&mut bytes)?;
+        let length = file.metadata()?.len();
+        if (kind == TextKind::Markdown && length > MARKDOWN_EDIT_LIMIT)
+            || (kind == TextKind::Plain && length > TEXT_LIMIT as u64)
+        {
+            let model = PagedText {
+                stamp: crate::external::Stamp::read(&file)?,
+                file: file.into(),
+                length,
+            };
+            let first = model.page(0)?;
+            return Ok((
+                Self {
+                    path,
+                    digest: Sha256::digest(first.as_bytes()).into(),
+                    kind: TextKind::Preview,
+                    projection: Some(std::sync::Arc::new(crate::formats::Projection::PagedText(
+                        model,
+                    ))),
+                    plugin_view: None,
+                    bom: false,
+                    crlf: false,
+                },
+                first,
+            ));
+        }
+        let limit = if kind == TextKind::Markdown {
+            MARKDOWN_EDIT_LIMIT
         } else {
-            check_size(file.metadata()?.len())?;
-            let mut reader = file.take(TEXT_LIMIT as u64 + 1);
-            reader.read_to_end(&mut bytes)?;
-            check_size(bytes.len() as u64)?;
+            check_size(length)?;
+            TEXT_LIMIT as u64
+        };
+        let mut bytes = Vec::new();
+        file.take(limit + 1).read_to_end(&mut bytes)?;
+        if bytes.len() as u64 > limit {
+            return Err(io::Error::other(crate::ui_format!(
+                "读取时文件变大，请重开",
+                "File grew while opening. Reopen it."
+            )));
         }
         let digest = Sha256::digest(&bytes).into();
         let raw = if kind == TextKind::UnregisteredText {
@@ -199,6 +287,20 @@ impl Document {
         }
     }
 
+    pub(crate) fn deferred(path: PathBuf) -> Self {
+        Self {
+            path,
+            digest: [0; 32],
+            kind: TextKind::Deferred,
+            projection: None,
+            plugin_view: None,
+            bom: false,
+            crlf: false,
+        }
+    }
+    pub fn is_deferred(&self) -> bool {
+        self.kind == TextKind::Deferred
+    }
     pub fn projection(&self) -> Option<&std::sync::Arc<crate::formats::Projection>> {
         self.projection.as_ref()
     }
@@ -310,6 +412,10 @@ impl Document {
     }
 
     pub fn save(&mut self, text: &str) -> io::Result<()> {
+        self.prepare_save(text)?.commit(self)
+    }
+
+    pub fn prepare_save(&self, text: &str) -> io::Result<PreparedSave> {
         let (file, next) = self.stage(&self.path, text)?;
         let permissions = fs::metadata(&self.path)?.permissions();
         if permissions.readonly() {
@@ -318,15 +424,21 @@ impl Document {
         file.as_file().set_permissions(permissions)?;
         file.as_file().sync_all()?;
         let mut disk = crate::external::open_regular(&self.path)?;
-        if crate::file_snapshot::digest(&mut disk)? != self.digest {
+        let stamp = crate::external::Stamp::read(&disk)?;
+        if crate::file_snapshot::digest(&mut disk)? != self.digest
+            || crate::external::Stamp::read(&disk)? != stamp
+        {
             return Err(io::Error::other(crate::i18n::tr(
                 "磁盘文件已被修改，请另存副本",
             )));
         }
-        drop(disk);
-        file.persist(&self.path)?;
-        self.digest = next;
-        Ok(())
+        Ok(PreparedSave {
+            file,
+            next,
+            stamp,
+            path: self.path.clone(),
+            baseline: self.digest,
+        })
     }
 
     /// Create a new file without overwriting a concurrent or pre-existing destination.
@@ -341,6 +453,30 @@ impl Document {
             digest,
             ..self.clone()
         })
+    }
+}
+
+pub struct PreparedSave {
+    file: NamedTempFile,
+    next: [u8; 32],
+    baseline: [u8; 32],
+    stamp: crate::external::Stamp,
+    path: PathBuf,
+}
+impl PreparedSave {
+    pub fn commit(self, doc: &mut Document) -> io::Result<()> {
+        if doc.path != self.path
+            || doc.digest != self.baseline
+            || crate::external::Stamp::read(&crate::external::open_regular(&self.path)?)?
+                != self.stamp
+        {
+            return Err(io::Error::other(crate::i18n::tr(
+                "磁盘文件已被修改，请另存副本",
+            )));
+        }
+        self.file.persist(&self.path)?;
+        doc.digest = self.next;
+        Ok(())
     }
 }
 

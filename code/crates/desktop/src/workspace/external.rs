@@ -20,7 +20,11 @@ impl Workspace {
                     if changed {
                         c.notify();
                     }
-                    s.tabs.iter().map(|t| t.watch.clone()).collect::<Vec<_>>()
+                    s.tabs
+                        .iter()
+                        .filter(|t| t.deferred.is_none())
+                        .map(|t| t.watch.clone())
+                        .collect::<Vec<_>>()
                 }) else {
                     break;
                 };
@@ -128,7 +132,7 @@ impl Workspace {
             }
         }
         if self.active == Some(i) {
-            self.reveal_document(&new);
+            self.reveal_document(&new, c);
             self.prune_folders();
         }
 

@@ -213,7 +213,7 @@ impl Reader {
             .child(text)
     }
 
-    fn render_line(&mut self, line: &Line, c: &Context<Self>) -> Div {
+    fn render_line(&mut self, line: &Line, c: &mut Context<Self>) -> Div {
         let (paper, ink) = self.record.palette.colors(c);
         let p = &self.model.rows[line.row];
         let mut block = div()
@@ -241,13 +241,9 @@ impl Reader {
                 ));
             }
             Content::Picture => {
-                if let Some(key) = &p.image
-                    && let Some(bytes) = self.model.pictures.get(key)
+                if let Some(key) = p.image.clone()
+                    && let Some(image) = self.picture(&key, c)
                 {
-                    let image = self
-                        .images
-                        .entry(key.clone())
-                        .or_insert_with(|| image_bytes(bytes.as_ref().clone()));
                     block = block.child(
                         img(image.clone())
                             .size_full()
@@ -276,6 +272,62 @@ impl Reader {
         block
     }
 
+    pub(super) fn picture(&mut self, key: &str, c: &mut Context<Self>) -> Option<Arc<Image>> {
+        if let Some((image, _)) = self.images.get(key) {
+            self.image_order.retain(|k| k != key);
+            self.image_order.push_back(key.into());
+            return Some(image.clone());
+        }
+        if self.image_requests.contains_key(key)
+            || self.missing_images.contains(key)
+            || self.image_requests.len() >= 4
+        {
+            return None;
+        }
+        let model = self.model.clone();
+        let name = key.to_owned();
+        let task = c.background_executor().spawn(async move {
+            let bytes = model.picture(&name)?;
+            let (w, h) = image::ImageReader::new(std::io::Cursor::new(&bytes))
+                .with_guessed_format()?
+                .into_dimensions()
+                .map_err(io::Error::other)?;
+            Ok::<_, io::Error>((image_bytes(bytes), u64::from(w) * u64::from(h) * 4))
+        });
+        let name = key.to_owned();
+        self.image_requests.insert(
+            key.into(),
+            c.spawn(async move |view, c| {
+                let result = task.await;
+                let _ = view.update(c, |s, c| {
+                    s.image_requests.remove(&name);
+                    match result {
+                        Ok((image, cost)) => {
+                            let mut total =
+                                s.images.values().map(|(_, bytes)| bytes).sum::<u64>() + cost;
+                            while total > 96 << 20 || s.images.len() >= 48 {
+                                let Some(oldest) = s.image_order.pop_front() else {
+                                    break;
+                                };
+                                if let Some((old, bytes)) = s.images.remove(&oldest) {
+                                    total -= bytes;
+                                    old.remove_asset(c);
+                                }
+                            }
+                            s.image_order.push_back(name.clone());
+                            s.images.insert(name, (image, cost));
+                        }
+                        Err(_) => {
+                            s.missing_images.insert(name);
+                        }
+                    }
+                    c.notify();
+                });
+            }),
+        );
+        None
+    }
+
     fn load_images(&mut self, rows: &[usize], c: &mut Context<Self>) {
         self.page_requests.retain(|i, _| rows.contains(i));
         self.page_images.retain(|i, (image, _)| {
@@ -291,8 +343,16 @@ impl Reader {
                 continue;
             }
             let model = self.model.clone();
+            let lifetime = Arc::new(());
+            let cancelled = Arc::downgrade(&lifetime);
             let task = c.background_executor().spawn(async move {
-                let data = model.page_image(i)?;
+                let data = model.page_image_checked(i, &|| {
+                    if cancelled.strong_count() == 0 {
+                        Err(io::Error::from(io::ErrorKind::Interrupted))
+                    } else {
+                        Ok(())
+                    }
+                })?;
                 let (width, height) = image::ImageReader::new(std::io::Cursor::new(&data))
                     .with_guessed_format()?
                     .into_dimensions()
@@ -302,6 +362,7 @@ impl Reader {
             self.page_requests.insert(
                 i,
                 c.spawn(async move |view, c| {
+                    let _lifetime = lifetime;
                     let result = task.await;
                     let _ = view.update(c, |s, c| {
                         if s.page_requests.contains_key(&i) {

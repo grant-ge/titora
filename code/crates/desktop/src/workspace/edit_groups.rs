@@ -329,7 +329,7 @@ impl Workspace {
         let path = self.tabs[index].doc.path().to_owned();
         self.opening.leave(Some(&path));
         if self.active == Some(index) {
-            self.reveal_document(&path);
+            self.reveal_document(&path, c);
             return;
         }
         if !self.leave_shared_view(w, c) {
@@ -349,7 +349,7 @@ impl Workspace {
         }
         self.remember_departure(c);
         self.active = Some(index);
-        self.reveal_document(&path);
+        self.reveal_document(&path, c);
     }
 
     pub(super) fn toggle_edit_groups(&mut self, w: &mut Window, c: &mut Context<Self>) {
@@ -534,7 +534,11 @@ impl Workspace {
                 &tab.editor
             };
             let mut projection = None;
-            if titora_core::is_plain_text(tab.doc.path()) && !right && groups.is_none() {
+            if titora_core::is_plain_text(tab.doc.path())
+                && !tab.read_only_source()
+                && !right
+                && groups.is_none()
+            {
                 let label = if tab.book.is_some() {
                     ui_format!("返回编辑", "Edit text")
                 } else {

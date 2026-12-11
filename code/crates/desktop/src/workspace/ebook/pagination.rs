@@ -62,6 +62,7 @@ pub(super) struct Pagination {
     pub section: Range<usize>,
     pub pages: Vec<Vec<Line>>,
     next_row: usize,
+    next_byte: usize,
     used: f32,
 }
 
@@ -70,6 +71,7 @@ impl Pagination {
         Self {
             metrics,
             next_row: section.start,
+            next_byte: 0,
             section,
             pages: vec![vec![]],
             used: 0.,
@@ -96,26 +98,27 @@ impl Pagination {
         w: &Window,
     ) {
         while self.next_row < self.section.end {
-            if self.next_row > row {
+            if self.next_row > row || (self.next_row == row && self.next_byte > offset) {
                 let first = spread_start(self.page_at(row, offset), columns, false);
                 if self.pages.len() > first + columns {
                     break;
                 }
             }
             let i = self.next_row;
-            self.next_row += 1;
+            let from = self.next_byte;
             let p = &book.rows[i];
             let size = f32::from(self.metrics.size);
             let height = size * f32::from(self.metrics.leading) / 100.;
             let max_height = self.metrics.height as f32;
-            let mut before = size * 0.45;
-            if p.heading
+            let mut before = if from == 0 { size * 0.45 } else { 0. };
+            if from == 0
+                && p.heading
                 && !self.pages.last().unwrap().is_empty()
                 && self.used + before + height * 2. > max_height
             {
                 self.new_page();
             }
-            if p.image.is_some() {
+            if from == 0 && p.image.is_some() {
                 self.add(
                     i,
                     0,
@@ -127,14 +130,28 @@ impl Pagination {
             }
             let base = usize::from(p.image.is_some());
             if !p.text.is_empty() {
-                let mut run = w.text_style().to_run(p.text.len());
+                // Keep a pathological paragraph from monopolizing a frame. Prefer a
+                // word boundary and retain original UTF-8 offsets across chunks.
+                let mut end = p.text.floor_char_boundary((from + 8192).min(p.text.len()));
+                if end < p.text.len() {
+                    let tail = p.text.ceil_char_boundary(end.saturating_sub(512).max(from));
+                    if let Some((at, ch)) = p.text[tail..end]
+                        .char_indices()
+                        .rev()
+                        .find(|(_, ch)| ch.is_whitespace())
+                    {
+                        end = tail + at + ch.len_utf8();
+                    }
+                }
+                let chunk = &p.text[from..end];
+                let mut run = w.text_style().to_run(chunk.len());
                 run.font = self.metrics.font.clone();
                 if p.heading {
                     run.font.weight = FontWeight::SEMIBOLD;
                 }
                 let font_size = if p.heading { size + 5. } else { size };
                 let wrapped = w.text_system().shape_text(
-                    p.text.clone().into(),
+                    chunk.to_owned().into(),
                     px(font_size),
                     &[run],
                     Some(px(self.metrics.width as f32)),
@@ -157,16 +174,28 @@ impl Pagination {
                 }
                 // Source paragraphs normally contain no hard newlines. Preserve
                 // every source byte even if a backend cannot shape a paragraph.
-                ends.push(p.text.len());
+                ends.push(chunk.len());
                 let mut start = 0;
                 for end in ends {
-                    if end > start && end <= p.text.len() && p.text.is_char_boundary(end) {
-                        self.add(i, base + start, Content::Text(start..end), height, before);
+                    if end > start && end <= chunk.len() && chunk.is_char_boundary(end) {
+                        self.add(
+                            i,
+                            base + from + start,
+                            Content::Text(from + start..from + end),
+                            height,
+                            before,
+                        );
                         before = 0.;
                         start = end;
                     }
                 }
+                if end < p.text.len() {
+                    self.next_byte = end;
+                    continue;
+                }
             }
+            self.next_byte = 0;
+            self.next_row += 1;
             for (j, (_, target)) in p.links.iter().enumerate() {
                 if book.anchors.contains_key(target) {
                     self.add(

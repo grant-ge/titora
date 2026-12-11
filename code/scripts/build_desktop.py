@@ -4474,7 +4474,13 @@ def build_package(target, flags, output, runtime, *, windows_signing=None, minim
     result = output / f"titora-{version}-{target}{suffix}.{ext}"
     if windows_signing and result.exists():
         raise FileExistsError(f"输出已经存在 · {result}")
-    test = ["cargo", "test", "--locked", *flags, "--target", target]
+    shader_flags = []
+    if target == MAC and subprocess.run(
+        ["xcrun", "-sdk", "macosx", "metal", "--version"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ).returncode == 0:
+        shader_flags = ["--no-default-features"]
+    test = ["cargo", "test", "--locked", *flags, *shader_flags, "--target", target]
     if payload_only:
         test.append("--release")
     run(*test, "--workspace")
@@ -4487,7 +4493,7 @@ def build_package(target, flags, output, runtime, *, windows_signing=None, minim
                      "page_local_flags_keep_occurrence_counts_and_positions"):
             run(*test, "-p", "titora-core",
                 "--lib", f"pdfium_text::tests::{case}", "--", "--ignored", "--exact")
-    build_args = ["cargo", "build", "--release", "--locked", *flags, "-p", "titora", "--target", target]
+    build_args = ["cargo", "build", "--release", "--locked", *flags, *shader_flags, "-p", "titora", "--target", target]
     markdown_inputs = None
     if target == WIN:
         messages = run(*build_args, "--message-format=json-render-diagnostics", capture=True, encoding="utf-8")

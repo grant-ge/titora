@@ -22,7 +22,7 @@ pub struct FileIndex {
     root: PathBuf,
     state: Arc<RwLock<Entries>>,
     cancelled: Arc<AtomicBool>,
-    wake: mpsc::Sender<()>,
+    wake: mpsc::SyncSender<()>,
 }
 
 #[derive(Default)]
@@ -50,23 +50,23 @@ impl FileIndex {
         fs::read_dir(&root)?;
         let state = Arc::new(RwLock::new(Entries::default()));
         let cancelled = Arc::new(AtomicBool::new(false));
-        let (wake, receiver) = mpsc::channel();
+        let (wake, receiver) = mpsc::sync_channel(1);
         let index = Self {
             markdown_cache: Arc::default(),
             scratch: Arc::default(),
             root: root.clone(),
             state: state.clone(),
             cancelled: cancelled.clone(),
-            wake,
+            wake: wake.clone(),
         };
         thread::Builder::new()
             .name("titora-file-index".into())
-            .spawn(move || monitor::run(root, state, cancelled, receiver))?;
+            .spawn(move || monitor::run(root, state, cancelled, wake, receiver))?;
         Ok(index)
     }
 
     pub fn refresh(&self) {
-        let _ = self.wake.send(());
+        let _ = self.wake.try_send(());
     }
 
     pub fn root(&self) -> &Path {
@@ -166,6 +166,7 @@ impl FileIndex {
 impl Drop for FileIndex {
     fn drop(&mut self) {
         self.cancelled.store(true, Ordering::Relaxed);
+        let _ = self.wake.try_send(());
     }
 }
 

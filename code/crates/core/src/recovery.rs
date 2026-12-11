@@ -18,6 +18,22 @@ pub struct Draft {
 #[derive(Clone)]
 pub struct DraftStore(PathBuf);
 
+pub struct PreparedDraft(NamedTempFile);
+impl PreparedDraft {
+    pub fn commit(self, existing: Option<&Path>) -> io::Result<PathBuf> {
+        if let Some(path) = existing {
+            self.0.persist(path)?;
+            Ok(path.into())
+        } else {
+            let mut name = self.0.path().file_name().unwrap().to_owned();
+            name.push(".draft");
+            let path = self.0.path().with_file_name(name);
+            self.0.persist_noclobber(&path)?;
+            Ok(path)
+        }
+    }
+}
+
 impl DraftStore {
     pub fn new(directory: PathBuf) -> io::Result<Self> {
         fs::create_dir_all(&directory)?;
@@ -31,6 +47,10 @@ impl DraftStore {
         document: &Document,
         text: &str,
     ) -> io::Result<PathBuf> {
+        self.prepare_text(document, text)?.commit(existing)
+    }
+
+    pub fn prepare_text(&self, document: &Document, text: &str) -> io::Result<PreparedDraft> {
         document.require_editable()?;
         let mut file = NamedTempFile::new_in(&self.0)?;
         #[derive(Serialize)]
@@ -41,16 +61,7 @@ impl DraftStore {
         serde_json::to_writer(file.as_file_mut(), &Snapshot { document, text })?;
         file.flush()?;
         file.as_file().sync_all()?;
-        if let Some(path) = existing {
-            file.persist(path)?;
-            Ok(path.into())
-        } else {
-            let mut name = file.path().file_name().unwrap().to_owned();
-            name.push(".draft");
-            let path = self.0.join(name);
-            file.persist_noclobber(&path)?;
-            Ok(path)
-        }
+        Ok(PreparedDraft(file))
     }
 
     /// Store the immutable Office package once per draft. Subsequent checkpoints

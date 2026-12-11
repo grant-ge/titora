@@ -24,6 +24,25 @@ impl Workspace {
         let WorkspaceFile::Text(doc) = &tab.doc else {
             return None;
         };
+        if let Some(info) = &tab.deferred {
+            let bar = if let Some(error) = &info.error {
+                div().child(error.clone()).child(self.format_button(
+                    ("retry-load", index),
+                    ui_format!("重试", "Retry"),
+                    cx,
+                    move |s, w, c| {
+                        if let Some(d) = &mut s.tabs[index].deferred {
+                            d.error = None;
+                            d.load = None;
+                        }
+                        s.materialize(index, w, c);
+                    },
+                ))
+            } else {
+                div().child(ui_format!("正在读取 {}", "Opening {}", name(doc.path())))
+            };
+            return Some((bar, Some(div().into_any_element())));
+        }
         let projection = doc.projection()?.clone();
         let pane = usize::from(right);
         let position = tab.format_views[pane];
@@ -41,8 +60,14 @@ impl Workspace {
             let label = ui_format!("电子书全文", "Full book text");
             return Some((div().px_3().child(label), None));
         }
+        if matches!(&*projection, Projection::PagedText(_)) {
+            return Some((
+                div(),
+                Some(tab.text_pages[pane].as_ref()?.clone().into_any_element()),
+            ));
+        }
         let alt = match (&*projection, position.source) {
-            (Projection::Book(_), _) => unreachable!(),
+            (Projection::Book(_) | Projection::PagedText(_), _) => unreachable!(),
             (Projection::Slides(_), true) => ui_format!("分页文字", "Slide text"),
             (Projection::Table(_), true) => ui_format!("表格", "Table"),
             (Projection::Slides(_), false) => ui_format!("全文", "All text"),
@@ -211,5 +236,87 @@ impl Workspace {
             _ => None,
         };
         Some((bar, body))
+    }
+}
+
+pub(super) struct TextPage {
+    model: Arc<Projection>,
+    number: usize,
+    text: SharedString,
+    load: Option<Task<()>>,
+    scroll: ScrollHandle,
+}
+impl TextPage {
+    pub(super) fn new(model: Arc<Projection>) -> Self {
+        Self {
+            model,
+            number: 0,
+            text: SharedString::default(),
+            load: None,
+            scroll: Default::default(),
+        }
+    }
+    pub(super) fn show(&mut self, page: usize, c: &mut Context<Self>) {
+        self.number = page;
+        let model = self.model.clone();
+        let task = c.background_executor().spawn(async move {
+            let Projection::PagedText(source) = model.as_ref() else {
+                unreachable!()
+            };
+            source.page(page).unwrap_or_else(|e| e.to_string())
+        });
+        self.load = Some(c.spawn(async move |view, c| {
+            let text = task.await;
+            let _ = view.update(c, |s, c| {
+                s.text = text.into();
+                s.scroll.set_offset(Default::default());
+                c.notify();
+            });
+        }));
+        self.text = SharedString::default();
+        c.notify();
+    }
+}
+impl Render for TextPage {
+    fn render(&mut self, _: &mut Window, c: &mut Context<Self>) -> impl IntoElement {
+        if self.load.is_none() {
+            self.show(0, c);
+        }
+        let Projection::PagedText(source) = self.model.as_ref() else {
+            unreachable!()
+        };
+        let n = self.number;
+        let count = source.count();
+        let mut bar = div().flex().items_center().gap_2().px_3().child(ui_format!(
+            "大文件只读 · {} / {}",
+            "Large file · read only · {} / {}",
+            n + 1,
+            count
+        ));
+        for (label, target) in [
+            ("‹", n.checked_sub(1)),
+            ("›", (n + 1 < count).then_some(n + 1)),
+        ] {
+            if let Some(target) = target {
+                bar = bar.child(
+                    div()
+                        .id(label)
+                        .cursor_pointer()
+                        .px_2()
+                        .child(label)
+                        .on_click(c.listener(move |s, _, _, c| s.show(target, c))),
+                );
+            }
+        }
+        div().size_full().flex().flex_col().child(bar).child(
+            div()
+                .id("paged-text")
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .track_scroll(&self.scroll)
+                .p_4()
+                .child(self.text.clone()),
+        )
     }
 }

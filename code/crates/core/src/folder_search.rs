@@ -18,6 +18,9 @@ pub(crate) fn supported(path: &Path) -> bool {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Location {
+    TextPage {
+        page: usize,
+    },
     Markdown {
         line: usize,
         range: Range<usize>,
@@ -45,6 +48,7 @@ pub enum Location {
 impl Location {
     pub fn label(&self) -> String {
         match self {
+            Self::TextPage { page } => crate::ui_format!("第 {} 页", "Page {}", page + 1),
             Self::Markdown { line, .. } | Self::Text { line, .. } => {
                 crate::ui_format!("第 {line} 行", "Line {line}")
             }
@@ -76,6 +80,7 @@ pub struct Matches {
 }
 
 pub enum SearchDocument {
+    Pages(std::sync::Arc<crate::formats::Projection>),
     Markdown(std::sync::LazyLock<String, Box<dyn FnOnce() -> String + Send>>),
     Text(std::sync::LazyLock<String, Box<dyn FnOnce() -> String + Send>>),
     Word(WordFindIndex),
@@ -89,6 +94,12 @@ impl SearchDocument {
         file: &WorkspaceFile,
         source: impl FnOnce() -> String + Send + 'static,
     ) -> Self {
+        if let WorkspaceFile::Text(doc) | WorkspaceFile::Markdown(doc) = file
+            && let Some(model) = doc.projection()
+            && matches!(model.as_ref(), crate::formats::Projection::PagedText(_))
+        {
+            return Self::Pages(model.clone());
+        }
         match file {
             WorkspaceFile::Markdown(_) => {
                 Self::Markdown(std::sync::LazyLock::new(Box::new(source)))
@@ -172,6 +183,9 @@ impl Query<'_> {
     fn markdown_file(&mut self, path: &Path, relative: &Path) -> io::Result<()> {
         use std::io::{BufRead, Read};
         let file = crate::external::open_regular(path)?;
+        if file.metadata()?.len() > crate::document::MARKDOWN_EDIT_LIMIT {
+            return self.document(relative, &mut SearchDocument::open(path, self.monitor)?);
+        }
         let cache = self.monitor.markdown_cache();
         let stamp = cache
             .and_then(|_| crate::external::Stamp::read(&file).ok())
@@ -198,6 +212,9 @@ impl Query<'_> {
                     .by_ref()
                     .take(64 * 1024)
                     .read_until(b'\n', &mut bytes)?;
+                if bytes.len() as u64 > crate::document::MARKDOWN_EDIT_LIMIT {
+                    return Err(io::Error::other("Text changed during search"));
+                }
                 if read < 64 * 1024 || bytes.ends_with(b"\n") {
                     break;
                 }
@@ -250,6 +267,33 @@ impl Query<'_> {
     fn document(&mut self, path: &Path, file: &mut SearchDocument) -> io::Result<()> {
         let plain = matches!(file, SearchDocument::Text(_));
         match file {
+            SearchDocument::Pages(model) => {
+                let crate::formats::Projection::PagedText(source) = model.as_ref() else {
+                    return Err(io::Error::other("Expected paged text"));
+                };
+                let mut window = String::new();
+                let mut offset = 0u64;
+                for page in 0..source.count() {
+                    self.check()?;
+                    let carry = window.len();
+                    let next = source.page(page)?;
+                    window.push_str(&next);
+                    self.text(path, &window, |range| Location::TextPage {
+                        page: crate::document::PagedText::page_for_byte(
+                            offset - carry as u64 + range.start as u64,
+                        ),
+                    });
+                    if self.found.truncated {
+                        break;
+                    }
+                    offset += next.len() as u64;
+                    let mut start = window.len().saturating_sub(self.needle.len() - 1);
+                    while !window.is_char_boundary(start) {
+                        start += 1;
+                    }
+                    window.drain(..start);
+                }
+            }
             SearchDocument::Markdown(text) | SearchDocument::Text(text) => {
                 let mut offset = 0;
                 for (i, line) in text.split('\n').enumerate() {

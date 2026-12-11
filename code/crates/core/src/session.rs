@@ -122,7 +122,15 @@ impl Session {
 
     /// Restore session documents and warm the sheet caches needed to rebuild the window.
     pub fn restore_for_editing(&self, store: Option<&DraftStore>) -> RestoredTabs {
-        let mut restored = self.restore_tabs(store);
+        self.prepare_restored(self.restore_tabs(store))
+    }
+
+    /// Keep the visible split and all recoverable edits ready. Clean background tabs
+    /// retain their file locations and view bookmarks until selected.
+    pub fn restore_visible(&self, store: Option<&DraftStore>) -> RestoredTabs {
+        self.prepare_restored(self.restore_selected(store, true))
+    }
+    fn prepare_restored(&self, mut restored: RestoredTabs) -> RestoredTabs {
         for (index, tab) in restored.tabs.iter_mut().enumerate() {
             let WorkspaceFile::Excel(book) = &mut tab.document else {
                 continue;
@@ -147,6 +155,10 @@ impl Session {
     }
 
     pub fn restore_tabs(&self, store: Option<&DraftStore>) -> RestoredTabs {
+        self.restore_selected(store, false)
+    }
+
+    fn restore_selected(&self, store: Option<&DraftStore>, lazy: bool) -> RestoredTabs {
         let mut result = RestoredTabs::default();
         let mut drafts = BTreeMap::new();
         if let Some(store) = store {
@@ -195,7 +207,13 @@ impl Session {
             let mut tab = if let Some(draft) = slot.and_then(|id| drafts.remove(&id)) {
                 draft
             } else {
+                let visible = [self.active.or(Some(0)), self.pinned, self.editing_peer]
+                    .contains(&Some(old_index));
                 let opened = match self.plugin_bindings.get(&saved.path) {
+                    None if lazy && !visible && saved.path.is_file() => Ok((
+                        WorkspaceFile::Text(crate::Document::deferred(saved.path.clone())),
+                        String::new(),
+                    )),
                     Some(binding) if crate::formats::resolve(&saved.path).is_none() => {
                         crate::plugins::open_bound(&saved.path, Some(binding), &|| Ok(()))
                     }

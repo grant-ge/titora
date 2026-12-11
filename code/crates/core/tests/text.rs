@@ -200,3 +200,65 @@ fn tree_created_txt_and_preview_moves_keep_their_edit_permissions() -> io::Resul
     assert_eq!(fs::read_to_string(changed_kind)?, "{}");
     Ok(())
 }
+
+#[test]
+fn large_text_pages_preserve_utf8_and_refuse_stale_content() -> io::Result<()> {
+    use titora_core::formats::Projection;
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("large.txt");
+    let text = "x".repeat(16383) + &"🌿中".repeat(1_210_000);
+    fs::write(&path, text.as_bytes())?;
+    let (mut opened, first) = WorkspaceFile::open(&path)?;
+    let WorkspaceFile::Text(doc) = &opened else {
+        panic!("expected read-only view")
+    };
+    assert!(doc.is_read_only());
+    let Projection::PagedText(pages) = doc.projection().unwrap().as_ref() else {
+        panic!("expected paged text")
+    };
+    assert!(first.ends_with('🌿'));
+    let mut all = String::new();
+    for i in 0..pages.count() {
+        all.push_str(&pages.page(i)?);
+    }
+    assert_eq!(all, text);
+    fs::write(&path, "replacement")?;
+    assert!(pages.page(0).is_err());
+    assert!(opened.save(&first).is_err());
+    Ok(())
+}
+
+#[test]
+fn staged_text_save_checks_the_disk_again_at_commit() -> io::Result<()> {
+    let temp = tempfile::tempdir()?;
+    let file = temp.path().join("edit.md");
+    fs::write(&file, "one")?;
+    let (mut doc, _) = titora_core::Document::open(&file)?;
+    let prepared = doc.prepare_save("two")?;
+    fs::write(&file, "concurrent edit")?;
+    assert!(prepared.commit(&mut doc).is_err());
+    assert_eq!(fs::read_to_string(file)?, "concurrent edit");
+    Ok(())
+}
+
+#[test]
+fn paged_folder_search_finds_terms_across_windows() -> io::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("long.txt");
+    let offset = 8 * 1024 * 1024 - 2;
+    fs::write(&path, "a".repeat(offset) + "跨页needle")?;
+    for (needle, page) in [("跨页", 511), ("needle", 512)] {
+        let found = search(
+            dir.path(),
+            &["long.txt".into()],
+            &mut BTreeMap::new(),
+            needle,
+            5,
+            || false,
+        )?;
+        assert_eq!(found.skipped, 0);
+        assert_eq!(found.hits.len(), 1);
+        assert_eq!(found.hits[0].location, Location::TextPage { page });
+    }
+    Ok(())
+}

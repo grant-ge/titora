@@ -12,8 +12,16 @@ pub struct Entry {
     pub directory: bool,
 }
 
+struct RowSpan {
+    start: usize,
+    depth: usize,
+    entries: Arc<[Entry]>,
+    range: std::ops::Range<usize>,
+}
+
 pub struct Tree {
     pub root: PathBuf,
+    rows: std::sync::OnceLock<Vec<RowSpan>>,
     handles: BTreeMap<PathBuf, DirectoryHandle>,
     expanded: BTreeMap<PathBuf, Arc<[Entry]>>,
 }
@@ -21,16 +29,42 @@ pub struct Tree {
 impl Tree {
     pub fn open(root: &Path) -> io::Result<Self> {
         let root = root.canonicalize()?;
-        let mut tree = Self {
-            root: root.clone(),
-            handles: BTreeMap::new(),
-            expanded: BTreeMap::new(),
-        };
+        let mut tree = Self::pending(root.clone());
         tree.toggle(&root)?;
         Ok(tree)
     }
 
+    pub fn pending(root: PathBuf) -> Self {
+        Self {
+            root,
+            rows: Default::default(),
+            handles: Default::default(),
+            expanded: Default::default(),
+        }
+    }
+    pub fn is_expanded(&self, path: &Path) -> bool {
+        self.expanded.contains_key(path)
+    }
+
+    pub fn install_listing(&mut self, mut listing: Self) {
+        let branch = &listing.root;
+        if branch != &self.root
+            && !branch.parent().is_some_and(|p| {
+                self.expanded.get(p).is_some_and(|rows| {
+                    rows.iter()
+                        .any(|entry| entry.directory && &entry.path == branch)
+                })
+            })
+        {
+            return;
+        }
+        self.rows.take();
+        self.handles.append(&mut listing.handles);
+        self.expanded.append(&mut listing.expanded);
+    }
+
     pub fn toggle(&mut self, path: &Path) -> io::Result<()> {
+        self.rows.take();
         if self.expanded.remove(path).is_some() {
             self.handles.remove(path);
             return Ok(());
@@ -122,6 +156,7 @@ impl Tree {
     pub fn refresh_directory(&mut self, directory: &Path) -> io::Result<()> {
         if let Some(children) = self.expanded.get_mut(directory) {
             *children = read_children(directory)?.into();
+            self.rows.take();
         }
         Ok(())
     }
@@ -176,7 +211,84 @@ impl Tree {
                 self.handles.insert(path.clone(), handle);
             }
         }
+        if changed {
+            self.rows.take();
+        }
         changed
+    }
+    // A flat 100,000-file folder occupies one span. Expanded branches split
+    // the parent's immutable listing without duplicating filenames.
+    fn spans(&self) -> &[RowSpan] {
+        self.rows.get_or_init(|| {
+            let mut spans = Vec::new();
+            let mut start = 0;
+            let Some(root) = self.expanded.get(&self.root) else {
+                return spans;
+            };
+            let mut stack = vec![(root, 0, 0)];
+            while let Some((entries, from, depth)) = stack.pop() {
+                if from == entries.len() {
+                    continue;
+                }
+                let branch = if self.expanded.len() > 1 {
+                    entries[from..]
+                        .iter()
+                        .take_while(|entry| entry.directory)
+                        .enumerate()
+                        .find_map(|(i, entry)| {
+                            self.expanded
+                                .get(&entry.path)
+                                .map(|children| (from + i, children))
+                        })
+                } else {
+                    None
+                };
+                let end = branch.map_or(entries.len(), |(index, _)| index + 1);
+                spans.push(RowSpan {
+                    start,
+                    depth,
+                    entries: entries.clone(),
+                    range: from..end,
+                });
+                start += end - from;
+                if let Some((_, children)) = branch {
+                    stack.push((entries, end, depth));
+                    stack.push((children, 0, depth + 1));
+                }
+            }
+            spans
+        })
+    }
+    pub fn visible_count(&self) -> usize {
+        self.spans().last().map_or(0, |s| s.start + s.range.len())
+    }
+    pub fn visible_at(&self, row: usize) -> Option<(&Entry, usize, bool)> {
+        let spans = self.spans();
+        let span = spans.get(spans.partition_point(|s| s.start <= row).checked_sub(1)?)?;
+        let index = span.range.start + (row - span.start);
+        if index >= span.range.end {
+            return None;
+        }
+        let entry = &span.entries[index];
+        Some((entry, span.depth, self.is_expanded(&entry.path)))
+    }
+    pub fn visible_file_index(&self, path: &Path) -> Option<usize> {
+        self.spans().iter().find_map(|span| {
+            let rows = &span.entries[span.range.clone()];
+            if rows.first()?.path.parent() != path.parent() {
+                return None;
+            }
+            let i = rows
+                .binary_search_by(|e| {
+                    if e.directory {
+                        std::cmp::Ordering::Less
+                    } else {
+                        e.path.as_path().cmp(path)
+                    }
+                })
+                .ok()?;
+            Some(span.start + i)
+        })
     }
     pub fn visible(&self) -> Vec<(&Entry, usize, bool)> {
         let mut rows = Vec::new();

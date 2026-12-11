@@ -4,6 +4,8 @@ use titora_core::SavedFolder;
 pub(super) struct Folder {
     pub tree: Tree,
     index: Option<Arc<FileIndex>>,
+    listings: HashMap<PathBuf, Task<()>>,
+    restore_expanded: Option<Vec<PathBuf>>,
     revision: u64,
     pub collapsed: bool,
     pub automatic: bool,
@@ -18,7 +20,10 @@ impl Folder {
     pub fn saved(&self) -> SavedFolder {
         SavedFolder {
             root: self.tree.root.clone(),
-            expanded: self.tree.expanded_paths(),
+            expanded: self
+                .restore_expanded
+                .clone()
+                .unwrap_or_else(|| self.tree.expanded_paths()),
             collapsed: self.collapsed,
             automatic: self.automatic,
         }
@@ -85,16 +90,6 @@ impl Workspace {
             .map(|(i, _)| i)
     }
 
-    pub(super) fn add_folder(&mut self, tree: Tree, automatic: bool) -> usize {
-        let i = self.register_folder(tree, automatic);
-        self.scope_folder(i);
-        self.folders[i].collapsed = false;
-        if !automatic {
-            self.scope_index();
-        }
-        i
-    }
-
     pub(super) fn register_folder(&mut self, tree: Tree, automatic: bool) -> usize {
         if let Some(i) = self.folders.iter().position(|f| f.tree.root == tree.root) {
             self.folders[i].automatic &= automatic;
@@ -103,6 +98,8 @@ impl Workspace {
             self.folders.push(Folder {
                 tree,
                 index: None,
+                listings: Default::default(),
+                restore_expanded: None,
                 revision: 0,
                 collapsed: false,
                 automatic,
@@ -120,35 +117,166 @@ impl Workspace {
         }
     }
 
-    pub(super) fn reveal_document(&mut self, path: &Path) {
+    pub(super) fn folder_listings_pending(&self) -> bool {
+        self.folders.iter().any(|f| !f.listings.is_empty())
+    }
+    pub(super) fn open_directory(
+        &mut self,
+        root: PathBuf,
+        automatic: bool,
+        cx: &mut Context<Self>,
+    ) -> usize {
+        let i = self.register_folder(Tree::pending(root.clone()), automatic);
+        self.scope_folder(i);
+        self.folders[i].collapsed = false;
+        if !self.folders[i].tree.is_expanded(&root) {
+            self.load_directory(i, root, cx);
+        } else if !automatic {
+            self.scope_index();
+        }
+        i
+    }
+    pub(super) fn toggle_directory(&mut self, i: usize, path: PathBuf, c: &mut Context<Self>) {
+        self.scope_folder(i);
+        if self.folders[i].listings.remove(&path).is_some() {
+            c.notify();
+            return;
+        }
+        if self.folders[i].tree.is_expanded(&path) {
+            self.folders[i]
+                .listings
+                .retain(|p, _| !p.starts_with(&path));
+            if let Err(e) = self.folders[i].tree.toggle(&path) {
+                self.status = e.to_string();
+            }
+            self.save_session(c);
+        } else {
+            self.load_directory(i, path, c);
+        }
+        c.notify();
+    }
+    pub(super) fn restore_folder(&mut self, folder: SavedFolder, c: &mut Context<Self>) {
+        let root = folder.root;
+        let i = self.register_folder(Tree::pending(root.clone()), folder.automatic);
+        self.folders[i].collapsed = folder.collapsed;
+        self.folders[i].restore_expanded = Some(folder.expanded);
+        self.folder_scope.get_or_insert(i);
+        if !folder.collapsed {
+            self.load_directory(i, root, c);
+        }
+    }
+    pub(super) fn toggle_root(&mut self, i: usize, c: &mut Context<Self>) {
+        self.scope_folder(i);
+        self.folders[i].collapsed = !self.folders[i].collapsed;
+        let folder = &self.folders[i];
+        if !folder.collapsed && !folder.tree.is_expanded(&folder.tree.root) {
+            self.load_directory(i, folder.tree.root.clone(), c);
+        }
+        self.save_session(c);
+        c.notify();
+    }
+
+    fn load_directory(&mut self, i: usize, path: PathBuf, c: &mut Context<Self>) {
+        if self.folders[i].listings.contains_key(&path) {
+            return;
+        }
+        let root = self.folders[i].tree.root.clone();
+        let dir = path.clone();
+        let expanded = (path == root)
+            .then(|| self.folders[i].restore_expanded.clone())
+            .flatten();
+        let task = c.background_executor().spawn(async move {
+            let mut tree = Tree::open(&dir)?;
+            let warnings = expanded.map_or_else(Vec::new, |saved| tree.restore_expanded(&saved));
+            Ok::<_, io::Error>((tree, warnings))
+        });
+        self.folders[i].listings.insert(
+            path.clone(),
+            c.spawn(async move |view, c| {
+                let result = task.await;
+                let _ = view.update(c, |s, c| {
+                    let Some(i) = s.folders.iter().position(|f| f.tree.root == root) else {
+                        return;
+                    };
+                    s.folders[i].listings.remove(&path);
+                    match result {
+                        Ok((tree, warnings)) if tree.root == path => {
+                            if path == root {
+                                s.folders[i].restore_expanded = None;
+                            }
+                            if !warnings.is_empty() {
+                                s.status = warnings.join(" · ");
+                            }
+                            s.folders[i].tree.install_listing(tree);
+                            if path == root
+                                && !s.folders[i].automatic
+                                && s.folders[i].index.is_none()
+                            {
+                                match FileIndex::start(&root) {
+                                    Ok(index) => s.folders[i].index = Some(Arc::new(index)),
+                                    Err(e) => s.status = e.to_string(),
+                                }
+                            }
+                            if let Some(active) = s.active.map(|n| s.tabs[n].doc.path().to_owned())
+                                && s.owner(&active) == Some(i)
+                                && !s.folders[i].collapsed
+                                && s.folder_scope == Some(i)
+                            {
+                                s.scroll_to_document(i, &active);
+                            }
+                            // Opening or restoring the root already owns its session update.
+                            // Only an explicit expansion creates new persisted child state.
+                            if path != root {
+                                s.save_session(c);
+                            }
+                        }
+                        Ok(_) => (),
+                        Err(e) => s.status = format!("{} · {e}", path.display()),
+                    }
+                    c.notify();
+                });
+            }),
+        );
+    }
+    pub(super) fn reveal_document(&mut self, path: &Path, cx: &mut Context<Self>) {
         let i = match self.owner(path) {
             Some(i) => i,
             None => {
-                let Some(tree) = path.parent().and_then(|p| Tree::open(p).ok()) else {
+                let Some(parent) = path.parent() else {
                     return;
                 };
-                self.add_folder(tree, true)
+                self.open_directory(parent.to_owned(), true, cx)
             }
         };
         self.scope_folder(i);
         self.folders[i].collapsed = false;
+        if self.folders[i]
+            .listings
+            .contains_key(&self.folders[i].tree.root)
+        {
+            return;
+        }
         if let Err(e) = self.folders[i].tree.reveal(path) {
             self.status = e.to_string();
         }
+        self.scroll_to_document(i, path);
+    }
+
+    fn scroll_to_document(&self, i: usize, path: &Path) {
         let mut row = 0;
         for (j, folder) in self.folders.iter().enumerate() {
             row += 1;
             if folder.collapsed {
                 continue;
             }
-            let entries = folder.tree.visible();
             if j == i {
-                if let Some(offset) = entries.iter().position(|(entry, _, _)| entry.path == path) {
-                    self.directory_scroll.scroll_to_item(row + offset);
+                if let Some(offset) = folder.tree.visible_file_index(path) {
+                    self.directory_scroll
+                        .scroll_to_item(row + offset, ScrollStrategy::Top);
                 }
                 break;
             }
-            row += entries.len();
+            row += folder.tree.visible_count();
         }
     }
 
@@ -327,7 +455,7 @@ impl Workspace {
         self.remove_folder(folder);
         if removed_scope && let Some(i) = self.active {
             let path = self.tabs[i].doc.path().to_owned();
-            self.reveal_document(&path);
+            self.reveal_document(&path, c);
         }
         self.focus_document(w, c);
         self.save_session(c);

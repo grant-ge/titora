@@ -146,14 +146,38 @@ impl RestoreCheck {
         if !tabs_match || s.pinned != Some(0) || s.active != Some(focused) {
             return Err(io::Error::other("工作区标签顺序、固定或活动文档错误"));
         }
-        if s.tree().map(|tree| tree.root.as_path()) != self.paths[3].parent().and_then(Path::parent)
+        let saved_root = self.paths[3].parent().and_then(Path::parent);
+        let active_root = self
+            .incoming
+            .as_deref()
+            .and_then(Path::parent)
+            .or(saved_root);
+        if s.tree().map(|tree| tree.root.as_path()) != active_root
+            || !s.folders.iter().any(|f| {
+                Some(f.tree.root.as_path()) == saved_root
+                    && f.tree.is_expanded(self.paths[3].parent().unwrap())
+            })
             || !s.status.contains("已移走.docx")
             || !s.tabs[2].temporary
-            || s.tabs[2].pdf.as_ref().map(|pdf| pdf.page) != Some(3)
+            || s.tabs[2]
+                .pdf
+                .as_ref()
+                .map(|pdf| pdf.page)
+                .or_else(|| s.tabs[2].deferred.as_ref()?.page)
+                != Some(3)
             || s.tabs[1]
                 .grid
                 .as_ref()
                 .and_then(|grid| grid.selected.as_deref())
+                .or_else(|| {
+                    s.tabs[1]
+                        .deferred
+                        .as_ref()?
+                        .grid
+                        .as_ref()?
+                        .selected
+                        .as_deref()
+                })
                 != Some("P24")
         {
             return Err(io::Error::other(

@@ -6023,7 +6023,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "titora"
-version = "0.1.143"
+version = "0.1.144"
 dependencies = [
  "async-channel 2.5.0",
  "async-lock",
@@ -6055,7 +6055,9 @@ dependencies = [
  "encoding_rs",
  "flate2",
  "image",
+ "libc",
  "markdown",
+ "notify",
  "percent-encoding",
  "png 0.17.16",
  "quick-xml 0.39.4",
