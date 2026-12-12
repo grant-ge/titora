@@ -8,11 +8,13 @@ Titora is a local document workspace for editing Word and Markdown files, checki
 
 ## Install on Apple Silicon
 
-Open `Titora-0.1.144-macOS-arm64-signed.dmg`, drag **Titora** to **Applications**, eject the disk image and open Titora from Applications. The notarized installer is 255.7 MiB and includes calibre and DjVuLibre for offline reading. [Installer checksum and verification results (Chinese)](docs/性能与稳定性改造-0.1.144.md#发行体积)
+Open `Titora-0.1.146-macOS-arm64-signed.dmg`, drag **Titora** to **Applications**, eject the disk image and open Titora from Applications. The notarized installer is 255.7 MiB and includes calibre and DjVuLibre for offline reading. [0.1.146 release notes, signature and checksum (Chinese)](docs/macOS发布-0.1.146.md)
 
 ## Work with multiple folders
 
 Open several folders in one window. The sidebar lists each folder and follows the active tab. Choose **Close Folder** to close the tabs that belong to that folder. If any have unsaved changes, Titora lists them together so you can save all, discard the changes or cancel. Other folders stay open.
+
+Press ⌘P to find a file, use the arrow keys to select it and press Return to open it. In a wide window, hover over a tab and click × to close just that document. The status bar shows **Unsaved** as soon as you edit a saved file.
 
 ## Supported formats
 
@@ -35,7 +37,11 @@ On macOS, install the [SubRip format plugin](code/plugins/README.md) to read and
 
 The desktop preview includes English and Simplified Chinese under **Settings → Appearance → Interface language**.
 
-In builds from the current source, hover over either outer margin in paginated book view to reveal a round arrow. Click anywhere in that margin to turn the page. Move the pointer back to the text to hide the arrow.
+## Read books and large files
+
+**Books** — Hover over a margin to reveal a round arrow. Click anywhere in that margin to turn the page. Move back to the text to hide the arrow. Only available directions appear on the first and last pages. Press F6 to show the controls and Esc to hide them.
+
+**Large read-only text files** — Use Left and Right to change pages. Page Up and Page Down scroll within the page before crossing to the next one. Click the page number or press ⌘G to jump. Press ⌘F to search and Return to find the next match.
 
 ## Build from source
 

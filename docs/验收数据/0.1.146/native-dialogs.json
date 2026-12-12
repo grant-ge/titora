@@ -1,0 +1,1 @@
+{"status":"passed","panels":["open-file","open-folder","save-as","close-document","close-window"],"backgroundCloseCancel":true,"asyncUpdateWhileVisible":true,"cancelPreservedDocument":true,"narrowPreviewAction":true,"narrowToolbarButtons":true,"folderNavigation":true,"closeFolderCancelSaveDiscard":true,"folderSaveFailurePreservedTabs":true}

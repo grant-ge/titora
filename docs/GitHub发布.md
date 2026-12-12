@@ -15,12 +15,12 @@ gh run list --repo grant-ge/titora --workflow desktop-candidates.yml
 
 ## 签名与实机复核
 
-- **macOS Apple Silicon**。用同一候选 PKG 生成 Developer ID 签名包，提交 Apple 公证，附加公证票据，检查 Gatekeeper。用签名后的包做干净系统安装与升级，记录最终 SHA-256。
+- **macOS Apple Silicon**。用 Developer ID 签署应用及最终 DMG，提交 Apple 公证，附加公证票据，检查 Gatekeeper。用签名后的包做干净系统安装与升级，记录最终 SHA-256。
 - **Windows x64**。从同一提交按已选定的支持下限构建正式 MSIX。使用已授权的代码签名证书和时间戳，核验包发布者与旁加载所需的 VCLibs。干净机器使用同一套包验收安装、升级和 Microsoft Word、Excel 往返。
 
 按[原生工程包复核](原生工程包复核.md)执行签名和检查。签名凭据由发布维护者保管。将来把签名迁到 GitHub Actions 时，使用受控的发布环境和 GitHub Secrets，限制为已审核的发行标签。
 
-0.1.144 的 Apple 芯片交付件为签名 DMG。公证、装订和 Gatekeeper 检查针对最终映像执行。建立草稿时，按实际交付平台列出资产，校验清单使用装订后的摘要。[DMG 制作与复核](原生工程包复核.md#apple-芯片版-dmg) · [0.1.144 验收记录](性能与稳定性改造-0.1.144.md#发行体积)
+0.1.146 的 Apple 芯片交付件为签名 DMG。公证、装订和 Gatekeeper 检查针对最终映像执行。建立草稿时，按实际交付平台列出资产，校验清单使用装订后的摘要。[DMG 制作与复核](原生工程包复核.md#apple-芯片版-dmg) · [0.1.146 验收记录](macOS发布-0.1.146.md)
 
 ## 建立 Release 草稿
 
