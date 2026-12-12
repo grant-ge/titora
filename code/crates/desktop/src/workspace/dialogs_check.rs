@@ -80,6 +80,9 @@ impl DialogsCheck {
                         assert!(!s.preview, "再次执行视图菜单命令应收起预览");
                         w.resize(size(px(1140.), px(760.)));
                     }).map_err(io::Error::other)?;
+                    verify_background_close(&probe, &text_file, c).await?;
+                    // Wait for the active editor's key context to be mounted again.
+                    c.background_executor().timer(Duration::from_millis(200)).await;
                     for stage in 0..5 {
                         probe.update_in(c, |s, w, c| {
                             s.focus_document(w, c);
@@ -136,7 +139,7 @@ impl DialogsCheck {
                 }.await;
                 let report = match result {
                     Ok(()) => json!({"status":"passed", "panels":["open-file","open-folder","save-as","close-document","close-window"],
-                                    "asyncUpdateWhileVisible":true, "cancelPreservedDocument":true, "narrowPreviewAction":true, "narrowToolbarButtons":true, "folderNavigation":true, "closeFolderCancelSaveDiscard":true, "folderSaveFailurePreservedTabs":true}),
+                                    "backgroundCloseCancel":true, "asyncUpdateWhileVisible":true, "cancelPreservedDocument":true, "narrowPreviewAction":true, "narrowToolbarButtons":true, "folderNavigation":true, "closeFolderCancelSaveDiscard":true, "folderSaveFailurePreservedTabs":true}),
                     Err(error) => json!({"status":"failed","error":error.to_string()}),
                 };
                 let _ = fs::write(self.directory.join("native-dialogs.json"), report.to_string());
@@ -161,6 +164,47 @@ unsafe fn sheet_parent() -> Option<(*mut AnyObject, *mut AnyObject)> {
         }
         None
     }
+}
+
+// A real sheet must target the dirty first tab without activating it. Move
+// first so the hover-only button has a frame to register its hitbox.
+async fn verify_background_close(
+    view: &Entity<Workspace>,
+    other: &Path,
+    c: &mut AsyncWindowContext,
+) -> io::Result<()> {
+    view.update_in(c, |s, w, c| {
+        s.open(other.to_owned(), w, c);
+        s.focus_document(w, c);
+    })
+    .map_err(io::Error::other)?;
+    c.background_executor()
+        .timer(Duration::from_millis(200))
+        .await;
+    // First tab is 对话框回归.md with a dirty indicator and a Back button.
+    let position = point(px(281.), px(18.));
+    c.update(|_, _| super::composition_check::native_hover(position))
+        .map_err(io::Error::other)??;
+    c.background_executor()
+        .timer(Duration::from_millis(100))
+        .await;
+    c.update(|w, _| super::composition_check::native_click(position, false, w))
+        .map_err(io::Error::other)??;
+    answer_close_dialog(1002, c).await?;
+    view.update_in(c, |s, w, c| {
+        if s.tabs.len() != 2
+            || !s.tabs[0].dirty
+            || s.active != Some(1)
+            || !s.tabs[1].editor.focus_handle(c).is_focused(w)
+        {
+            return Err(io::Error::other(
+                "取消关闭后台标签后，活动文件、编辑焦点或修改状态改变",
+            ));
+        }
+        s.close_document(w, c);
+        Ok(())
+    })
+    .map_err(io::Error::other)?
 }
 
 async fn verify_folders(view: &Entity<Workspace>, c: &mut AsyncWindowContext) -> io::Result<()> {
@@ -267,7 +311,7 @@ async fn verify_folders(view: &Entity<Workspace>, c: &mut AsyncWindowContext) ->
         }
         view.update_in(c, |s, w, c| s.close_folder(project.clone(), w, c))
             .map_err(io::Error::other)?;
-        answer_folder_dialog(if stage == 0 { 1002 } else { 1000 }, c).await?;
+        answer_close_dialog(if stage == 0 { 1002 } else { 1000 }, c).await?;
         view.update(c, |s, _| -> io::Result<()> {
             let open = |p: &Path| s.tabs.iter().any(|t| t.doc.path() == p);
             if open(&note) != (stage < 2)
@@ -297,7 +341,7 @@ async fn verify_folders(view: &Entity<Workspace>, c: &mut AsyncWindowContext) ->
     .map_err(io::Error::other)?;
     view.update_in(c, |s, w, c| s.close_folder(nested.clone(), w, c))
         .map_err(io::Error::other)?;
-    answer_folder_dialog(1001, c).await?;
+    answer_close_dialog(1001, c).await?;
     if fs::read_to_string(&inner)? != "original"
         || view
             .update(c, |s, _| s.tabs.iter().any(|t| t.doc.path() == inner))
@@ -308,7 +352,7 @@ async fn verify_folders(view: &Entity<Workspace>, c: &mut AsyncWindowContext) ->
     Ok(())
 }
 
-async fn answer_folder_dialog(code: isize, c: &mut AsyncWindowContext) -> io::Result<()> {
+async fn answer_close_dialog(code: isize, c: &mut AsyncWindowContext) -> io::Result<()> {
     for _ in 0..100 {
         let ended = c
             .update(|_, _| unsafe {
@@ -329,5 +373,5 @@ async fn answer_folder_dialog(code: isize, c: &mut AsyncWindowContext) -> io::Re
             .timer(Duration::from_millis(40))
             .await;
     }
-    Err(io::Error::other("关闭目录没有出现统一确认框"))
+    Err(io::Error::other("没有出现关闭确认框"))
 }

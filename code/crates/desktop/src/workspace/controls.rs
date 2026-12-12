@@ -9,6 +9,21 @@ pub(super) enum Tone {
     Primary,
 }
 
+pub(super) fn button_base(id: impl Into<ElementId>, content: impl IntoElement) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex_shrink_0()
+        .h(px(28.))
+        .px_2()
+        .flex()
+        .items_center()
+        .justify_center()
+        .whitespace_nowrap()
+        .rounded_md()
+        .border_1()
+        .child(content)
+}
+
 pub(super) fn face(
     id: impl Into<ElementId>,
     content: impl IntoElement,
@@ -44,18 +59,7 @@ pub(super) fn face(
         Tone::Quiet => (t.secondary_foreground, t.accent_foreground),
         _ => (fg, fg),
     };
-    let base = div()
-        .id(id)
-        .flex_shrink_0()
-        .h(px(28.))
-        .px_2()
-        .flex()
-        .items_center()
-        .justify_center()
-        .whitespace_nowrap()
-        .rounded_md()
-        .border_1()
-        .child(content);
+    let base = button_base(id, content);
     if !enabled {
         return base
             .bg(t.muted)

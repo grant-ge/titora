@@ -217,12 +217,9 @@ impl Workspace {
                                     Err(e) => s.status = e.to_string(),
                                 }
                             }
-                            if let Some(active) = s.active.map(|n| s.tabs[n].doc.path().to_owned())
-                                && s.owner(&active) == Some(i)
-                                && !s.folders[i].collapsed
-                                && s.folder_scope == Some(i)
-                            {
-                                s.scroll_to_document(i, &active);
+                            // A root loaded above the active file shifts its absolute row too.
+                            if path == root {
+                                s.scroll_to_active_file();
                             }
                             // Opening or restoring the root already owns its session update.
                             // Only an explicit expansion creates new persisted child state.
@@ -262,6 +259,15 @@ impl Workspace {
         self.scroll_to_document(i, path);
     }
 
+    pub(super) fn scroll_to_active_file(&self) {
+        if let Some(index) = self.active {
+            let path = self.tabs[index].doc.path();
+            if let Some(i) = self.owner(path) {
+                self.scroll_to_document(i, path);
+            }
+        }
+    }
+
     fn scroll_to_document(&self, i: usize, path: &Path) {
         let mut row = 0;
         for (j, folder) in self.folders.iter().enumerate() {
@@ -272,7 +278,7 @@ impl Workspace {
             if j == i {
                 if let Some(offset) = folder.tree.visible_file_index(path) {
                     self.directory_scroll
-                        .scroll_to_item(row + offset, ScrollStrategy::Top);
+                        .scroll_to_item(row + offset, ScrollStrategy::Center);
                 }
                 break;
             }

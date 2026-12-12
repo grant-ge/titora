@@ -1314,6 +1314,21 @@ pub(super) fn native_double_click(position: Point<Pixels>, w: &Window) -> io::Re
 
 #[cfg(target_os = "macos")]
 fn appkit_click(position: Point<Pixels>, shift: bool, count: isize) -> io::Result<()> {
+    appkit_pointer(position, shift, count, &[1, 2])
+}
+
+#[cfg(target_os = "macos")]
+pub(super) fn native_hover(position: Point<Pixels>) -> io::Result<()> {
+    appkit_pointer(position, false, 0, &[5])
+}
+
+#[cfg(target_os = "macos")]
+fn appkit_pointer(
+    position: Point<Pixels>,
+    shift: bool,
+    count: isize,
+    kinds: &[usize],
+) -> io::Result<()> {
     use objc2::{class, msg_send, runtime::AnyObject};
     use objc2_foundation::{NSPoint, NSRect};
     // Queue an AppKit event so the preview receives it after this GPUI frame.
@@ -1332,7 +1347,7 @@ fn appkit_click(position: Point<Pixels>, shift: bool, count: isize) -> io::Resul
         let number: isize = msg_send![window, windowNumber];
         let nil: *mut AnyObject = std::ptr::null_mut();
         let modifiers = usize::from(shift) << 17;
-        for kind in [1usize, 2usize] {
+        for &kind in kinds {
             let event: *mut AnyObject = msg_send![class!(NSEvent), mouseEventWithType: kind, location: location, modifierFlags: modifiers, timestamp: 0.0f64, windowNumber: number, context: nil, eventNumber: 1isize, clickCount: count, pressure: 0.0f32];
             if event.is_null() {
                 return Err(io::Error::other("无法创建鼠标事件"));

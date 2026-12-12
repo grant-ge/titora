@@ -451,6 +451,9 @@ impl Reader {
         c.notify();
     }
     fn turn_page(&mut self, direction: i32, w: &mut Window, c: &mut Context<Self>) {
+        if !self.can_turn(direction) {
+            return;
+        }
         self.focus.focus(w);
         self.panel = None;
         self.selection = None;
@@ -523,13 +526,46 @@ impl Reader {
         c: &Context<Self>,
         act: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
-        let (_, ink) = self.record.palette.colors(c);
-        controls::activate(
-            controls::face(id, label.into(), Tone::Quiet, true, c).text_color(ink),
-            c,
-            act,
-        )
-        .key_context("TitoraCommand")
+        let (paper, ink) = self.record.palette.colors(c);
+        self.paper_button(id, label.into(), paper, ink, c, act)
+    }
+
+    fn paper_button(
+        &self,
+        id: impl Into<ElementId>,
+        label: SharedString,
+        paper: Hsla,
+        ink: Hsla,
+        c: &Context<Self>,
+        act: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) -> Stateful<Div> {
+        let face = controls::button_base(id, label)
+            .cursor_pointer()
+            .border_color(paper)
+            .bg(paper)
+            .text_color(ink)
+            .hover(move |s| s.bg(paper.blend(ink.opacity(0.08))).text_color(ink))
+            .active(move |s| s.bg(paper.blend(ink.opacity(0.13))).text_color(ink));
+        controls::activate(face, c, act)
+            .focus(move |s| s.border_color(ink).bg(paper).text_color(ink))
+            .key_context("TitoraCommand")
+    }
+
+    fn page_button(&self, direction: i32, c: &Context<Self>) -> Stateful<Div> {
+        let (id, label) = if direction < 0 {
+            ("reader-previous-page", ui_format!("‹ 上一页", "‹ Previous"))
+        } else {
+            ("reader-next-page", ui_format!("下一页 ›", "Next ›"))
+        };
+        if self.can_turn(direction) {
+            self.button(id, label, c, move |s, w, c| s.turn_page(direction, w, c))
+        } else {
+            let (paper, ink) = self.record.palette.colors(c);
+            controls::face(id, label, Tone::Quiet, false, c)
+                .bg(paper)
+                .border_color(paper)
+                .text_color(paper.blend(ink.opacity(0.45)))
+        }
     }
     fn start_quote(&mut self, row: usize, w: &mut Window, c: &mut Context<Self>) {
         self.chosen = Some(row);
@@ -1296,12 +1332,7 @@ impl Render for Reader {
                         .gap_2()
                         .px_2()
                         .py_1()
-                        .child(self.button(
-                            "reader-previous-page",
-                            ui_format!("‹ 上一页", "‹ Previous"),
-                            c,
-                            |s, w, c| s.turn_page(-1, w, c),
-                        ))
+                        .child(self.page_button(-1, c))
                         .child(
                             div()
                                 .flex_1()
@@ -1313,12 +1344,7 @@ impl Render for Reader {
                                 .text_color(ink)
                                 .child(progress),
                         )
-                        .child(self.button(
-                            "reader-next-page",
-                            ui_format!("下一页 ›", "Next ›"),
-                            c,
-                            |s, w, c| s.turn_page(1, w, c),
-                        )),
+                        .child(self.page_button(1, c)),
                 )
             });
         root.bg(paper_color)

@@ -104,14 +104,28 @@ impl Reader {
         start..toc.get(next).map_or(self.model.rows.len(), |entry| entry.1)
     }
 
-    pub(super) fn turn_spread(&mut self, direction: i32, w: &mut Window, c: &mut Context<Self>) {
+    pub(super) fn can_turn(&self, direction: i32) -> bool {
+        if !self.scrolling() {
+            return self.spread_target(direction).is_some();
+        }
+        if direction < 0 {
+            let top = self.scroll.logical_scroll_top();
+            top.item_ix > 0 || top.offset_in_item > px(0.)
+        } else {
+            self.scroll
+                .bounds_for_item(self.model.rows.len() - 1)
+                .is_none_or(|last| last.bottom() > self.scroll.viewport_bounds().bottom())
+        }
+    }
+
+    fn spread_target(&self, direction: i32) -> Option<(usize, usize)> {
         let columns = self.columns();
-        let target = if self.model.fixed_pages() {
+        if self.model.fixed_pages() {
             let cover = self.record.cover_alone;
             let first = spread_start(self.record.row, columns, cover);
             let step = if cover && first == 0 { 1 } else { columns };
             if direction < 0 {
-                Some((first.saturating_sub(columns), 0))
+                (first > 0).then_some((first.saturating_sub(columns), 0))
             } else {
                 (first + step < self.model.rows.len()).then_some((first + step, 0))
             }
@@ -144,8 +158,11 @@ impl Reader {
             }
         } else {
             None
-        };
-        if let Some((row, offset)) = target {
+        }
+    }
+
+    pub(super) fn turn_spread(&mut self, direction: i32, w: &mut Window, c: &mut Context<Self>) {
+        if let Some((row, offset)) = self.spread_target(direction) {
             self.jump_to(row, offset, false, w, c);
             self.chosen = None;
         }
@@ -521,6 +538,10 @@ impl Reader {
             } else {
                 "book-right-edge"
             };
+            let area = div().id(id).w(px(EDGE)).flex_shrink_0().h_full();
+            if !self.can_turn(direction) {
+                return area;
+            }
             let icon = if left {
                 IconName::ChevronLeft
             } else {
@@ -537,12 +558,7 @@ impl Reader {
                     v.invisible().group_hover(id, |v| v.visible())
                 })
                 .child(Icon::new(icon).size(px(20.)).text_color(ink));
-            div()
-                .id(id)
-                .group(id)
-                .w(px(EDGE))
-                .flex_shrink_0()
-                .h_full()
+            area.group(id)
                 .cursor_pointer()
                 .flex()
                 .items_center()

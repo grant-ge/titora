@@ -31,6 +31,46 @@ pub(super) fn spread_start(index: usize, columns: usize, cover: bool) -> usize {
     offset + (index - offset) / 2 * 2
 }
 
+// Repair soft wraps only. Keep explicit paragraph breaks, shaping clusters and
+// source byte positions intact, including when a line moves to the next page.
+fn forbidden_break(text: &str, at: usize) -> bool {
+    text[at..].starts_with(|ch| "、。，．！？：；）》」』】〕］｝〉”’…％".contains(ch))
+        || text[..at].ends_with(|ch| "（《「『【〔［｛〈“‘".contains(ch))
+}
+
+// Positions are shaped glyph starts plus one sentinel at the full line width.
+// Reflow following lines too, since backing up a break consumes space on the next.
+fn corrected_wraps(text: &str, positions: &[(usize, f32)], width: f32) -> Vec<usize> {
+    let allowed: Vec<_> = unicode_linebreak::linebreaks(text)
+        .map(|(at, _)| at)
+        .filter(|&at| !forbidden_break(text, at))
+        .collect();
+    let mut ends = Vec::new();
+    let mut start = 0;
+    while start + 1 < positions.len() {
+        let limit = positions[start].1 + width;
+        let last = positions
+            .partition_point(|&(_, x)| x <= limit)
+            .saturating_sub(1)
+            .max(start + 1);
+        if last + 1 == positions.len() {
+            break;
+        }
+        let end = (start + 1..=last)
+            .rev()
+            .find(|&k| allowed.binary_search(&positions[k].0).is_ok())
+            .or_else(|| {
+                (start + 1..=last)
+                    .rev()
+                    .find(|&k| !forbidden_break(text, positions[k].0))
+            })
+            .unwrap_or(last);
+        ends.push(positions[end].0);
+        start = end;
+    }
+    ends
+}
+
 #[derive(Clone)]
 pub(super) enum Content {
     Text(Range<usize>),
@@ -142,6 +182,15 @@ impl Pagination {
                     {
                         end = tail + at + ch.len_utf8();
                     }
+                    if forbidden_break(&p.text, end)
+                        && let Some(at) = p.text[tail..end]
+                            .char_indices()
+                            .rev()
+                            .map(|(at, _)| tail + at)
+                            .find(|&at| at > from && !forbidden_break(&p.text, at))
+                    {
+                        end = at;
+                    }
                 }
                 let chunk = &p.text[from..end];
                 let mut run = w.text_style().to_run(chunk.len());
@@ -161,11 +210,33 @@ impl Pagination {
                 if let Ok(lines) = wrapped {
                     let mut start = 0;
                     for line in lines {
-                        for boundary in line.wrap_boundaries() {
-                            ends.push(
-                                start
-                                    + line.runs()[boundary.run_ix].glyphs[boundary.glyph_ix].index,
-                            );
+                        let wraps = line
+                            .wrap_boundaries()
+                            .iter()
+                            .map(|b| line.runs()[b.run_ix].glyphs[b.glyph_ix].index);
+                        let text = line.text.as_ref();
+                        if wraps.clone().any(|at| forbidden_break(text, at)) {
+                            let mut positions: Vec<_> = line
+                                .runs()
+                                .iter()
+                                .flat_map(|r| &r.glyphs)
+                                .map(|g| (g.index, f32::from(g.position.x)))
+                                .collect();
+                            positions.dedup_by_key(|g| g.0);
+                            positions.push((line.len(), line.unwrapped_layout.width.into()));
+                            // Visual-order RTL runs cannot be measured by subtracting x.
+                            if positions
+                                .windows(2)
+                                .all(|p| p[0].0 < p[1].0 && p[0].1 <= p[1].1)
+                            {
+                                let repaired =
+                                    corrected_wraps(text, &positions, self.metrics.width as f32);
+                                ends.extend(repaired.into_iter().map(|at| start + at));
+                            } else {
+                                ends.extend(wraps.map(|at| start + at));
+                            }
+                        } else {
+                            ends.extend(wraps.map(|at| start + at));
                         }
                         start += line.len();
                         ends.push(start);
@@ -240,6 +311,34 @@ impl Pagination {
 #[cfg(test)]
 mod tests {
     use super::{Content, Layout, Metrics, Pagination, spread_start};
+
+    #[test]
+    fn punctuation_reflows_without_overflow_or_byte_loss() {
+        let text = "记录水位、风向和迁徙鸟群。（清晨）“观测”记录。";
+        let positions: Vec<_> = text
+            .char_indices()
+            .map(|(at, _)| at)
+            .chain([text.len()])
+            .enumerate()
+            .map(|(i, at)| (at, i as f32))
+            .collect();
+        for width in 1..=12 {
+            let mut start = 0;
+            let mut restored = String::new();
+            for end in super::corrected_wraps(text, &positions, width as f32)
+                .into_iter()
+                .chain([text.len()])
+            {
+                assert!(start < end && text[start..end].chars().count() <= width);
+                if width >= 4 {
+                    assert!(!super::forbidden_break(text, end));
+                }
+                restored.push_str(&text[start..end]);
+                start = end;
+            }
+            assert_eq!(restored, text);
+        }
+    }
 
     #[test]
     fn page_offsets_cover_a_long_multibyte_paragraph_in_both_directions() {

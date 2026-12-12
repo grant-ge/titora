@@ -16,6 +16,8 @@ pub struct QuickOpen {
     index: Arc<FileIndex>,
     hits: SearchResults,
     selected: usize,
+    scroll: ScrollHandle,
+    height: Pixels,
     pending: Option<Task<()>>,
     _input_events: Subscription,
     _progress: Task<()>,
@@ -59,6 +61,8 @@ impl QuickOpen {
             hits: SearchResults::default(),
             pending: None,
             selected: 0,
+            scroll: ScrollHandle::new(),
+            height: px(0.),
             _input_events: events,
             _progress: progress,
         };
@@ -83,6 +87,7 @@ impl QuickOpen {
                     .and_then(|path| hits.paths.iter().position(|hit| hit == path))
                     .unwrap_or(0);
                 p.hits = hits;
+                p.scroll.scroll_to_item(p.selected);
                 p.pending = None;
                 cx.notify();
             });
@@ -98,9 +103,16 @@ impl QuickOpen {
 }
 
 impl Render for QuickOpen {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let size = crate::settings::control_size(cx);
-        let mut panel = div()
+        let height = window.viewport_size().height;
+        if height != self.height {
+            self.height = height;
+            self.scroll.scroll_to_item(self.selected);
+        }
+        // The overlay starts 44 pt below the window title.
+        let panel = div()
+            .max_h((height - px(56.)).max(px(0.)))
             .bg(cx.theme().background)
             .border_1()
             .border_color(cx.theme().border)
@@ -141,12 +153,18 @@ impl Render for QuickOpen {
                             (picker.selected + 1).min(picker.hits.paths.len().saturating_sub(1))
                     }
                 }
+                picker.scroll.scroll_to_item(picker.selected);
                 cx.stop_propagation();
                 window.prevent_default();
                 cx.notify();
             }));
+        let mut results = div()
+            .id("quick-results")
+            .min_h_0()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll);
         for (i, path) in self.hits.paths.iter().enumerate() {
-            panel = panel.child(
+            results = results.child(
                 div()
                     .id(("result", i))
                     .h(px(28.))
@@ -166,7 +184,7 @@ impl Render for QuickOpen {
                                 .text_color(cx.theme().secondary_foreground)
                         })
                     })
-                    .child(path.display().to_string())
+                    .child(div().truncate().child(path.display().to_string()))
                     .on_click(cx.listener(move |picker, _, _, cx| picker.choose(i, cx))),
             );
         }
@@ -192,7 +210,7 @@ impl Render for QuickOpen {
                 self.hits.skipped
             ));
         }
-        panel.child(
+        panel.child(results).child(
             div()
                 .px_2()
                 .py_1()

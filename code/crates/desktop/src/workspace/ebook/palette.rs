@@ -44,16 +44,14 @@ impl Palette {
             } else {
                 label
             };
-            row = row.child(
-                reader
-                    .button(id, title, c, move |s, _, c| {
+            row =
+                row.child(
+                    reader.paper_button(id, title.into(), paper, ink, c, move |s, _, c| {
                         s.record.palette = palette;
                         s.schedule(c);
                         c.notify();
-                    })
-                    .bg(paper)
-                    .text_color(ink),
-            );
+                    }),
+                );
         }
         row
     }

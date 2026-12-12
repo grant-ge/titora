@@ -203,6 +203,7 @@ struct Tab {
     watch: Watcher,
     external: Option<DiskReport>,
     local_edits: u64,
+    saved_revision: Option<u64>,
     outline: Option<outline::State>,
     disk_request: u64,
     doc: WorkspaceFile,
@@ -331,6 +332,7 @@ pub struct Workspace {
     restoring: Option<Vec<PathBuf>>,
     review_unopened_drafts: bool,
     closing: bool,
+    focus_after_close: bool,
     message_dialog: MessageDialog,
     recent: titora_core::RecentFiles,
     settings: Settings,
@@ -353,6 +355,7 @@ pub struct Workspace {
     show_outline: bool,
     outline_focus: FocusHandle,
     directory_scroll: UniformListScrollHandle,
+    directory_height: Pixels,
     folders: Vec<folders::Folder>,
     folder_scope: Option<usize>,
     history: Vec<navigation::Place>,
@@ -435,6 +438,7 @@ impl Workspace {
             restoring: None,
             review_unopened_drafts: false,
             closing: false,
+            focus_after_close: false,
             message_dialog: MessageDialog::new().set_parent(window),
             recent,
             settings,
@@ -457,6 +461,7 @@ impl Workspace {
             show_outline: false,
             outline_focus: cx.focus_handle(),
             directory_scroll: UniformListScrollHandle::new(),
+            directory_height: px(0.),
             #[cfg(any(windows, target_os = "macos"))]
             paper: None,
             #[cfg(any(windows, target_os = "macos"))]
@@ -757,6 +762,15 @@ impl Workspace {
 
     fn focus_document(&self, window: &mut Window, cx: &App) {
         let focus = match self.active.and_then(|i| self.tabs.get(i)) {
+            Some(tab) if tab.text_pages[0].is_some() => {
+                let pane = usize::from(self.edit_groups.is_some_and(|g| g.right));
+                tab.text_pages[pane]
+                    .as_ref()
+                    .unwrap()
+                    .read(cx)
+                    .focus
+                    .clone()
+            }
             Some(tab) if tab.book.is_some() => tab.book.as_ref().unwrap().read(cx).focus.clone(),
             Some(Tab {
                 grid: Some(grid), ..
@@ -1083,7 +1097,7 @@ impl Workspace {
                 projection.as_ref(),
                 titora_core::formats::Projection::PagedText(_)
             )
-            .then(|| cx.new(|_| format_preview::TextPage::new(projection.clone())))
+            .then(|| cx.new(|c| format_preview::TextPage::new(projection.clone(), c)))
         });
         let format_controls = matches!(doc, WorkspaceFile::Markdown(_))
             .then(|| Self::observe_format_controls(&editor, window, cx));
@@ -1094,6 +1108,7 @@ impl Workspace {
             watch: Arc::new(std::sync::Mutex::new(doc.watch_disk())),
             external: None,
             local_edits: 0,
+            saved_revision: None,
             outline: None,
             disk_request: 0,
             #[cfg(any(windows, target_os = "macos"))]
@@ -1421,13 +1436,18 @@ impl Workspace {
 
     fn close_active(&mut self, cx: &mut Context<Self>) {
         let Some(index) = self.active else { return };
+        self.close_tab(index, cx);
+    }
+
+    fn close_tab(&mut self, index: usize, cx: &mut Context<Self>) {
         if let Err(err) = self.tabs[index].check_formula_entry(cx) {
             self.status = err.to_string();
             cx.notify();
             return;
         }
         if self.tabs[index].dirty {
-            let id = self.tabs[index].editor.entity_id();
+            let identity = self.tabs[index].identity.clone();
+            let revision = self.tabs[index].local_edits;
             let response = self
                 .message_dialog
                 .clone()
@@ -1444,7 +1464,21 @@ impl Workspace {
                 ))
                 .show();
             dialogs::run(cx, response, move |s, result, cx| {
-                let Some(index) = s.tab_index(id) else { return };
+                let Some(index) = s
+                    .tabs
+                    .iter()
+                    .position(|t| Arc::ptr_eq(&identity, &t.identity))
+                else {
+                    return;
+                };
+                if s.tabs[index].local_edits != revision {
+                    s.status = ui_format!(
+                        "文档已有新修改，请重新确认关闭",
+                        "Document changed. Confirm closing again."
+                    );
+                    cx.notify();
+                    return;
+                }
                 match result {
                     MessageDialogResult::Custom(ref text) if text == crate::tr("保存") => {
                         let text = s.tabs[index].editor.read(cx).committed_value();
@@ -1469,7 +1503,11 @@ impl Workspace {
                     _ => return,
                 }
                 if !s.tabs[index].dirty {
+                    // The sheet returns after close_document has already finished.
+                    let active = s.active == Some(index);
+                    let count = s.tabs.len();
                     s.finish_close(index, cx);
+                    s.focus_after_close = active && s.tabs.len() < count;
                 }
             });
             return;
@@ -1478,13 +1516,13 @@ impl Workspace {
     }
 
     fn finish_close(&mut self, index: usize, cx: &mut Context<Self>) {
-        if let Some(path) = &self.tabs[index].draft {
-            if let Err(err) = DraftStore::remove(path) {
-                self.tabs[index].dirty = true;
-                self.status = ui_format!("草稿清理失败：{err}", "Could not clean up draft: {err}");
-                cx.notify();
-                return;
-            }
+        if let Some(path) = &self.tabs[index].draft
+            && let Err(err) = DraftStore::remove(path)
+        {
+            self.tabs[index].dirty = true;
+            self.status = ui_format!("草稿清理失败：{err}", "Could not clean up draft: {err}");
+            cx.notify();
+            return;
         }
         #[cfg(any(windows, target_os = "macos"))]
         if self.tabs[index].pdf_copy.is_some() {
@@ -1494,10 +1532,12 @@ impl Workspace {
             &mut self.recently_closed,
             navigation::Place::capture(&self.tabs[index], cx),
         );
+        let was_active = self.active == Some(index);
         self.remove_tab(index);
         self.prune_folders();
-        if let Some(i) = self.active {
-            self.reveal_document(&self.tabs[i].doc.path().to_owned(), cx);
+        if was_active && let Some(i) = self.active {
+            let path = self.tabs[i].doc.path().to_owned();
+            self.reveal_document(&path, cx);
         }
         self.save_session(cx);
         cx.notify();
@@ -1771,14 +1811,18 @@ impl Workspace {
         tab.temporary = false;
         tab.dirty = false;
         tab.recovered_checkpoint = None;
-        self.status = crate::tr("已保存").into();
+        tab.saved_revision = Some(tab.local_edits);
+        if self.active == Some(index) {
+            self.status.clear();
+        }
         if let Some(path) = tab.draft.as_ref() {
             match DraftStore::remove(path) {
                 Ok(()) => tab.draft = None,
                 Err(err) => {
                     self.status = ui_format!(
-                        "已保存，旧草稿清理失败：{err}",
-                        "Saved, but could not remove the old draft: {err}"
+                        "{} 的旧草稿清理失败：{err}",
+                        "Could not remove the old draft for {}: {err}",
+                        name(tab.doc.path())
                     )
                 }
             }
@@ -2272,6 +2316,9 @@ impl Render for Workspace {
         {
             self.materialize(i, window, cx);
         }
+        if std::mem::take(&mut self.focus_after_close) {
+            self.focus_document(window, cx);
+        }
         let comparing_disk = self.active.is_some_and(|i| {
             self.disk_preview
                 .as_ref()
@@ -2343,6 +2390,10 @@ impl Render for Workspace {
         #[cfg(not(any(windows, target_os = "macos")))]
         let can_print = false;
         let compact = window.viewport_size().width < px(720.);
+        if self.directory_height != window.viewport_size().height {
+            self.directory_height = window.viewport_size().height;
+            self.scroll_to_active_file();
+        }
         let focus = self.focus.clone();
         use gpui_component::{
             Icon, IconName, Sizable,
@@ -2594,51 +2645,92 @@ impl Render for Workspace {
                 let full_path: SharedString = path.display().to_string().into();
                 let hover = cx.theme().secondary;
                 let hover_text = cx.theme().secondary_foreground;
-                tabs =
-                    tabs.child(
-                        div()
-                            .id(("tab", i))
-                            .px_3()
-                            .h(px(32.))
-                            .when(single, |v| v.min_w_0())
-                            .when(!single, |v| v.flex_shrink_0())
-                            .flex()
-                            .items_center()
-                            .gap_1()
-                            .when(i == index && !single, |v| {
-                                v.bg(hover).border_b_2().border_color(cx.theme().primary)
-                            })
-                            .hover(move |v| v.bg(hover).text_color(hover_text))
-                            .cursor_pointer()
-                            .tooltip(move |_, c| {
-                                c.new(|_| gpui_component::tooltip::Tooltip::new(full_path.clone()))
-                                    .into()
-                            })
-                            .child(div().max_w(px(210.)).truncate().child(label))
-                            .when(tab.temporary, |v| v.child(crate::tr("· 预览")))
-                            .when(tab.external.is_some(), |v| v.child(crate::tr("· 磁盘变化")))
-                            .when(tab.dirty, |v| v.child("•"))
-                            .when(!single, |tab| {
-                                tab.tab_index(0).key_context("TitoraToolbar").on_action(
-                                    cx.listener(move |s, _: &crate::ActivateControl, w, c| {
+                tabs = tabs.child(
+                    div()
+                        .id(("tab", i))
+                        .group("document-tab")
+                        .px_3()
+                        .h(px(32.))
+                        .when(single, |v| v.min_w_0())
+                        .when(!single, |v| v.flex_shrink_0())
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .when(i == index && !single, |v| {
+                            v.bg(hover).border_b_2().border_color(cx.theme().primary)
+                        })
+                        .hover(move |v| v.bg(hover).text_color(hover_text))
+                        .cursor_pointer()
+                        .tooltip(move |_, c| {
+                            c.new(|_| gpui_component::tooltip::Tooltip::new(full_path.clone()))
+                                .into()
+                        })
+                        .child(div().max_w(px(210.)).truncate().child(label))
+                        .when(tab.temporary, |v| v.child(crate::tr("· 预览")))
+                        .when(tab.external.is_some(), |v| v.child(crate::tr("· 磁盘变化")))
+                        .when(tab.dirty, |v| v.child("•"))
+                        .when(!single && !compact && document_commands_available, |v| {
+                            let identity = tab.identity.clone();
+                            v.child(
+                                div()
+                                    .id(("close-tab", i))
+                                    .size(px(20.))
+                                    .flex_shrink_0()
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded_sm()
+                                    .invisible()
+                                    .group_hover("document-tab", |b| b.visible())
+                                    .hover(move |b| b.bg(hover_text.opacity(0.12)))
+                                    .child(
+                                        gpui_component::Icon::new(gpui_component::IconName::Close)
+                                            .size(px(13.)),
+                                    )
+                                    .on_mouse_down(MouseButton::Left, |_, w, c| {
+                                        w.prevent_default();
+                                        c.stop_propagation();
+                                    })
+                                    .on_click(cx.listener(move |s, _, w, c| {
+                                        c.stop_propagation();
+                                        let Some(i) = s
+                                            .tabs
+                                            .iter()
+                                            .position(|t| Arc::ptr_eq(&identity, &t.identity))
+                                        else {
+                                            return;
+                                        };
+                                        if Some(i) == s.active {
+                                            s.close_document(w, c);
+                                        } else {
+                                            s.close_tab(i, c);
+                                        }
+                                    })),
+                            )
+                        })
+                        .when(!single, |tab| {
+                            tab.tab_index(0)
+                                .key_context("TitoraToolbar")
+                                .on_action(cx.listener(
+                                    move |s, _: &crate::ActivateControl, w, c| {
                                         s.select_document(i, w, c);
                                         s.focus_document(w, c);
                                         s.save_session(c);
                                         c.notify();
-                                    }),
-                                )
-                            })
-                            .on_click(cx.listener(move |s, e: &ClickEvent, w, cx| {
-                                if e.click_count() >= 2 {
-                                    s.tabs[i].temporary = false;
-                                }
-                                s.opening.leave(None);
-                                s.select_document(i, w, cx);
-                                s.focus_document(w, cx);
-                                s.save_session(cx);
-                                cx.notify();
-                            })),
-                    );
+                                    },
+                                ))
+                        })
+                        .on_click(cx.listener(move |s, e: &ClickEvent, w, cx| {
+                            if e.click_count() >= 2 {
+                                s.tabs[i].temporary = false;
+                            }
+                            s.opening.leave(None);
+                            s.select_document(i, w, cx);
+                            s.focus_document(w, cx);
+                            s.save_session(cx);
+                            cx.notify();
+                        })),
+                );
             }
             if compact && !single {
                 let documents: Vec<_> = self
@@ -3365,9 +3457,24 @@ impl Render for Workspace {
                                 move |s, _, cx| s.cancel_open(&path, cx),
                             ))
                         })
-                        .child(self.status.clone())
+                        .when_some(self.active, |row, i| {
+                            let tab = &self.tabs[i];
+                            if tab.dirty {
+                                row.child(ui_format!("未保存", "Unsaved"))
+                            } else if tab.external.is_none()
+                                && tab.saved_revision == Some(tab.local_edits)
+                                && self.status.is_empty()
+                            {
+                                row.child(crate::tr("已保存"))
+                            } else {
+                                row
+                            }
+                        })
+                        .when(!self.status.is_empty(), |row| {
+                            row.child(div().min_w_0().truncate().child(self.status.clone()))
+                        })
                         .child(div().flex_1())
-                        .child(path),
+                        .child(div().min_w_0().truncate().child(path)),
                 )
             })
             .children(immersive)
