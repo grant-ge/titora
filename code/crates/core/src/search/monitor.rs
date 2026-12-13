@@ -5,6 +5,62 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+// Bound concurrent disk walks across roots. Waiting and idle watchers do not
+// hold permits, and cancellation never waits for the worker on the UI thread.
+static ACTIVE: std::sync::Mutex<usize> = std::sync::Mutex::new(0);
+static READY: std::sync::Condvar = std::sync::Condvar::new();
+struct ScanPermit;
+impl ScanPermit {
+    fn acquire(stop: &AtomicBool) -> Option<Self> {
+        let mut n = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+        while *n >= 2 && !stop.load(Ordering::Acquire) {
+            n = READY
+                .wait_timeout(n, Duration::from_millis(50))
+                .unwrap_or_else(|e| e.into_inner())
+                .0;
+        }
+        if stop.load(Ordering::Acquire) {
+            return None;
+        }
+        *n += 1;
+        Some(Self)
+    }
+}
+impl Drop for ScanPermit {
+    fn drop(&mut self) {
+        *ACTIVE.lock().unwrap_or_else(|e| e.into_inner()) -= 1;
+        READY.notify_one();
+    }
+}
+
+#[derive(Default)]
+struct Changes {
+    all: bool,
+    dirs: BTreeSet<PathBuf>,
+}
+impl Changes {
+    fn note(&mut self, event: notify::Result<notify::Event>) {
+        let Ok(event) = event else {
+            self.all = true;
+            return;
+        };
+        if event.need_rescan() || event.paths.is_empty() {
+            self.all = true;
+            return;
+        }
+        for path in event.paths {
+            if self.dirs.len() >= 512 {
+                self.all = true;
+                break;
+            }
+            if let Some(parent) = path.parent() {
+                self.dirs.insert(parent.to_owned());
+            }
+            self.dirs.insert(path);
+        }
+    }
+}
+
 struct Memo {
     modified: Option<SystemTime>,
     created: Option<SystemTime>,
@@ -20,8 +76,11 @@ pub(super) fn run(
     wake: mpsc::Receiver<()>,
 ) {
     use notify::{RecursiveMode, Watcher};
+    let changes = Arc::new(std::sync::Mutex::new(Changes::default()));
+    let queued = changes.clone();
     let watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
-        if event.is_err() || event.is_ok_and(|e| !matches!(e.kind, notify::EventKind::Access(_))) {
+        if !matches!(&event,Ok(e) if matches!(e.kind,notify::EventKind::Access(_))) {
+            queued.lock().unwrap_or_else(|e| e.into_inner()).note(event);
             let _ = signal.try_send(());
         }
     })
@@ -32,7 +91,19 @@ pub(super) fn run(
     });
     let mut known = BTreeMap::<PathBuf, Memo>::new();
     let mut initial = true;
+    let mut last_audit = Instant::now();
     loop {
+        let Some(permit) = ScanPermit::acquire(&stop) else {
+            return;
+        };
+        let dirty = std::mem::take(&mut *changes.lock().unwrap_or_else(|e| e.into_inner()));
+        let full = initial
+            || dirty.all
+            || dirty.dirs.is_empty()
+            || last_audit.elapsed() >= Duration::from_secs(60);
+        if full {
+            last_audit = Instant::now();
+        }
         let mut pending = VecDeque::from([root.clone()]);
         let mut seen = BTreeSet::new();
         let mut skipped = 0;
@@ -40,6 +111,16 @@ pub(super) fn run(
         while let Some(dir) = pending.pop_front() {
             if stop.load(Ordering::Relaxed) {
                 return;
+            }
+            let touched = dirty.dirs.contains(&dir);
+            if !full
+                && !touched
+                && let Some(memo) = known.get(&dir)
+                && Instant::now() < memo.audit
+            {
+                seen.insert(dir);
+                pending.extend(memo.subdirs.iter().cloned());
+                continue;
             }
             let metadata = match fs::symlink_metadata(&dir) {
                 Ok(m) if m.is_dir() => m,
@@ -57,6 +138,8 @@ pub(super) fn run(
             let modified = metadata.modified().ok();
             let created = metadata.created().ok();
             if let Some(memo) = known.get(&dir)
+                && !touched
+                && !dirty.all
                 && modified.is_some()
                 && memo.modified == modified
                 && memo.created == created
@@ -115,6 +198,9 @@ pub(super) fn run(
                 }
                 continue;
             }
+            if stop.load(Ordering::Acquire) {
+                return;
+            }
             listing.sort_by(|a, b| {
                 b.directory
                     .cmp(&a.directory)
@@ -140,6 +226,9 @@ pub(super) fn run(
                     audit,
                 },
             );
+            if stop.load(Ordering::Acquire) {
+                return;
+            }
             if initial {
                 publish(&mut state.write().unwrap(), &root, dir, listing, searchable);
             } else {
@@ -183,6 +272,7 @@ pub(super) fn run(
                 data.revision += 1;
             }
         }
+        drop(permit);
         initial = false;
         // Small trees and disappeared roots are cheap to reconcile; keep the
         // fallback live if the OS loses a subscription on rename or disconnect.

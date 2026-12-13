@@ -44,31 +44,32 @@ impl SourceCheck {
         })
     }
     pub(crate) fn run(mut self, view: Entity<Workspace>, w: &mut Window) {
-        w.on_next_frame(move |w, c| match self.advance(&view, w, c) {
-            Ok(false) => {
-                self.step += 1;
-                self.run(view, w);
-                return;
-            }
-            result => {
-                let report = result.map_or_else(
-                    |e| format!("第 {} 步 · {e}\n", self.step),
-                    |_| "OK\n".into(),
-                );
-                if let Err(e) = fs::write(
-                    self.directory.join(if self.reopen {
-                        "source-reopen.txt"
-                    } else {
-                        "source.txt"
-                    }),
-                    report,
-                ) {
-                    eprintln!("{e}");
+        Workspace::after_text_save_frame(view, w, move |view, w, c| {
+            match self.advance(&view, w, c) {
+                Ok(false) => {
+                    self.step += 1;
+                    self.run(view, w);
+                    return;
                 }
-                c.quit();
+                result => {
+                    let report = result.map_or_else(
+                        |e| format!("第 {} 步 · {e}\n", self.step),
+                        |_| "OK\n".into(),
+                    );
+                    if let Err(e) = fs::write(
+                        self.directory.join(if self.reopen {
+                            "source-reopen.txt"
+                        } else {
+                            "source.txt"
+                        }),
+                        report,
+                    ) {
+                        eprintln!("{e}");
+                    }
+                    c.quit();
+                }
             }
         });
-        w.refresh();
     }
     fn advance(&self, view: &Entity<Workspace>, w: &mut Window, c: &mut App) -> io::Result<bool> {
         let ws = view.read(c);
@@ -129,9 +130,12 @@ impl SourceCheck {
                     && peer.read(c).source_scroll_offset().y < px(-400.),
                 "重开后两栏的滚动位置不符",
             )?;
+            if self.step == 0 {
+                view.update(c, |s, c| s.save(false, c));
+                return Ok(false);
+            }
             let target = self.directory.join("恢复副本.md");
             view.update(c, |s, c| {
-                s.save(false, c);
                 require(s.tabs[i].dirty, "冲突未阻止写回")?;
                 s.write_tab(i, Some(&target), &draft, c);
                 require(

@@ -330,12 +330,11 @@ impl RecoveryCheck {
                 .find(|h| h.page == 2)
                 .ok_or_else(|| io::Error::other("缺少第 2 页的检索结果"))?;
             if fs::read_to_string(s.tabs[md].doc.path())? == "# 外部修订\n\n数量 99\n" {
-                s.active = Some(md);
-                s.save(false, c);
+                let text = s.tabs[md].editor.read(c).committed_value();
+                s.write_tab(md, None, text.as_ref(), c);
                 if !s.tabs[md].dirty || s.tabs[md].draft.is_none() {
                     return Err(io::Error::other("外部修改未触发保存冲突"));
                 }
-                s.active = Some(pdf);
             }
             self.copy(s, md, "恢复初稿.md", c)?;
             view.update(c, |v, c| v.mark_hit(hit, "交付复核", c));

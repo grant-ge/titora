@@ -4,6 +4,8 @@ use titora_core::SavedFolder;
 pub(super) struct Folder {
     pub tree: Tree,
     index: Option<Arc<FileIndex>>,
+    generation: Arc<()>,
+    reveal: Option<PathBuf>,
     listings: HashMap<PathBuf, Task<()>>,
     restore_expanded: Option<Vec<PathBuf>>,
     revision: u64,
@@ -30,16 +32,23 @@ impl Folder {
     }
 
     pub fn refresh(&mut self, expansion_changed: &mut bool) -> bool {
+        if self.collapsed {
+            return false;
+        }
         let Some(index) = &self.index else {
             return false;
         };
-        let revision = index.revision();
+        let Some(revision) = index.try_revision() else {
+            return false;
+        };
         if revision == self.revision {
             return false;
         }
-        self.revision = revision;
         let expanded = self.tree.expanded_paths();
-        let changed = index.sync_tree(&mut self.tree);
+        let Some(changed) = index.try_sync_tree(&mut self.tree) else {
+            return false;
+        };
+        self.revision = revision;
         if changed {
             *expansion_changed |= self.tree.expanded_paths() != expanded;
         }
@@ -62,6 +71,7 @@ impl Workspace {
         Some(&self.folders.get(self.folder_scope?)?.tree)
     }
 
+    #[cfg(feature = "native-checks")]
     pub(super) fn tree_mut(&mut self) -> Option<&mut Tree> {
         Some(&mut self.folders.get_mut(self.folder_scope?)?.tree)
     }
@@ -98,6 +108,8 @@ impl Workspace {
             self.folders.push(Folder {
                 tree,
                 index: None,
+                generation: Arc::new(()),
+                reveal: None,
                 listings: Default::default(),
                 restore_expanded: None,
                 revision: 0,
@@ -117,6 +129,7 @@ impl Workspace {
         }
     }
 
+    #[cfg(feature = "native-checks")]
     pub(super) fn folder_listings_pending(&self) -> bool {
         self.folders.iter().any(|f| !f.listings.is_empty())
     }
@@ -138,6 +151,7 @@ impl Workspace {
     }
     pub(super) fn toggle_directory(&mut self, i: usize, path: PathBuf, c: &mut Context<Self>) {
         self.scope_folder(i);
+        self.folders[i].reveal = None;
         if self.folders[i].listings.remove(&path).is_some() {
             c.notify();
             return;
@@ -168,34 +182,64 @@ impl Workspace {
     pub(super) fn toggle_root(&mut self, i: usize, c: &mut Context<Self>) {
         self.scope_folder(i);
         self.folders[i].collapsed = !self.folders[i].collapsed;
-        let folder = &self.folders[i];
-        if !folder.collapsed && !folder.tree.is_expanded(&folder.tree.root) {
-            self.load_directory(i, folder.tree.root.clone(), c);
+        let folder = &mut self.folders[i];
+        if folder.collapsed {
+            folder.reveal = None;
+            folder.listings.clear();
+            if folder.restore_expanded.is_none() {
+                folder.restore_expanded = Some(folder.tree.expanded_paths());
+            }
+            folder.tree = Tree::pending(folder.tree.root.clone());
+        } else if !folder.tree.is_expanded(&folder.tree.root) {
+            let root = folder.tree.root.clone();
+            self.load_directory(i, root, c);
         }
         self.save_session(c);
         c.notify();
     }
 
-    fn load_directory(&mut self, i: usize, path: PathBuf, c: &mut Context<Self>) {
+    pub(super) fn load_directory(&mut self, i: usize, path: PathBuf, c: &mut Context<Self>) {
         if self.folders[i].listings.contains_key(&path) {
             return;
         }
         let root = self.folders[i].tree.root.clone();
         let dir = path.clone();
-        let expanded = (path == root)
-            .then(|| self.folders[i].restore_expanded.clone())
-            .flatten();
+        let generation = self.folders[i].generation.clone();
+        let expanded = if path == root {
+            self.folders[i].restore_expanded.clone()
+        } else {
+            self.folders[i]
+                .tree
+                .remembered_children(&path)
+                .map(<[_]>::to_vec)
+        };
+        let lifetime = Arc::new(());
+        let token = Arc::downgrade(&lifetime);
         let task = c.background_executor().spawn(async move {
-            let mut tree = Tree::open(&dir)?;
-            let warnings = expanded.map_or_else(Vec::new, |saved| tree.restore_expanded(&saved));
+            let check = || {
+                if token.strong_count() == 0 {
+                    Err(io::ErrorKind::Interrupted.into())
+                } else {
+                    Ok(())
+                }
+            };
+            let mut tree = Tree::open_checked(&dir, &check)?;
+            let warnings =
+                expanded.map_or_else(Vec::new, |saved| tree.restore_checked(&saved, &check));
+            check()?;
             Ok::<_, io::Error>((tree, warnings))
         });
         self.folders[i].listings.insert(
             path.clone(),
             c.spawn(async move |view, c| {
+                let _lifetime = lifetime;
                 let result = task.await;
                 let _ = view.update(c, |s, c| {
-                    let Some(i) = s.folders.iter().position(|f| f.tree.root == root) else {
+                    let Some(i) = s
+                        .folders
+                        .iter()
+                        .position(|f| Arc::ptr_eq(&generation, &f.generation))
+                    else {
                         return;
                     };
                     s.folders[i].listings.remove(&path);
@@ -216,6 +260,9 @@ impl Workspace {
                                     Ok(index) => s.folders[i].index = Some(Arc::new(index)),
                                     Err(e) => s.status = e.to_string(),
                                 }
+                            }
+                            if let Some(target) = s.folders[i].reveal.clone() {
+                                s.continue_reveal(i, target, Some(&path), c);
                             }
                             // A root loaded above the active file shifts its absolute row too.
                             if path == root {
@@ -247,16 +294,29 @@ impl Workspace {
         };
         self.scope_folder(i);
         self.folders[i].collapsed = false;
-        if self.folders[i]
-            .listings
-            .contains_key(&self.folders[i].tree.root)
+        self.continue_reveal(i, path.to_owned(), None, cx);
+    }
+
+    fn continue_reveal(
+        &mut self,
+        i: usize,
+        target: PathBuf,
+        completed: Option<&Path>,
+        c: &mut Context<Self>,
+    ) {
+        // A deleted file or a moved directory can stay missing after a refresh.
+        // Stop instead of reissuing the same I/O on each frame.
+        if let Some(path) = self.folders[i].tree.missing_listing(&target)
+            && Some(path.as_path()) != completed
         {
-            return;
+            self.folders[i].reveal = Some(target);
+            self.load_directory(i, path, c);
+        } else {
+            self.folders[i].reveal = None;
+            if self.folder_scope == Some(i) {
+                self.scroll_to_document(i, &target);
+            }
         }
-        if let Err(e) = self.folders[i].tree.reveal(path) {
-            self.status = e.to_string();
-        }
-        self.scroll_to_document(i, path);
     }
 
     pub(super) fn scroll_to_active_file(&self) {
@@ -287,7 +347,10 @@ impl Workspace {
     }
 
     pub(super) fn remove_folder(&mut self, i: usize) {
-        self.folders.remove(i);
+        let folder = self.folders.remove(i);
+        if let Some(index) = folder.index {
+            index.cancel();
+        }
         self.folder_scope = self.folder_scope.and_then(|scope| {
             if self.folders.is_empty() {
                 None
@@ -337,7 +400,7 @@ impl Workspace {
                 return;
             }
             if t.dirty {
-                dirty.push((t.doc.path().to_owned(), t.local_edits));
+                dirty.push((t.doc.path().to_owned(), t.document_id(), t.local_edits));
             }
         }
         if dirty.is_empty() {
@@ -346,7 +409,7 @@ impl Workspace {
         }
         let names = dirty
             .iter()
-            .map(|(p, _)| p.strip_prefix(&root).unwrap_or(p).display().to_string())
+            .map(|(p, _, _)| p.strip_prefix(&root).unwrap_or(p).display().to_string())
             .collect::<Vec<_>>()
             .join("\n");
         let dialog = self
@@ -364,7 +427,15 @@ impl Workspace {
                 crate::tr("取消").into(),
             ))
             .show();
+        let generation = self.folders[i].generation.clone();
         dialogs::run_in(w, c, dialog, move |s, result, w, c| {
+            if !s
+                .folders
+                .iter()
+                .any(|f| Arc::ptr_eq(&generation, &f.generation))
+            {
+                return;
+            }
             let save = match result {
                 MessageDialogResult::Yes => true,
                 MessageDialogResult::No => false,
@@ -383,7 +454,7 @@ impl Workspace {
     fn finish_close_folder(
         &mut self,
         root: &Path,
-        confirmed: &[(PathBuf, u64)],
+        confirmed: &[(PathBuf, DocumentId, u64)],
         save: bool,
         w: &mut Window,
         c: &mut Context<Self>,
@@ -396,8 +467,10 @@ impl Workspace {
             .collect();
         for &i in &indices {
             if self.tabs[i].dirty
-                && !confirmed.iter().any(|(p, rev)| {
-                    p == self.tabs[i].doc.path() && *rev == self.tabs[i].local_edits
+                && !confirmed.iter().any(|(p, id, rev)| {
+                    p == self.tabs[i].doc.path()
+                        && *id == self.tabs[i].document_id()
+                        && *rev == self.tabs[i].local_edits
                 })
             {
                 self.close_folder(root.to_owned(), w, c);
@@ -417,22 +490,95 @@ impl Workspace {
                     c.notify();
                     return;
                 }
+                if let WorkspaceFile::Text(doc) | WorkspaceFile::Markdown(doc) = &self.tabs[i].doc {
+                    // Stage one file at a time. A close/reopen or edit in the meantime
+                    // invalidates the pending publish without touching its destination.
+                    let id = self.tabs[i].document_id();
+                    let revision = self.tabs[i].local_edits;
+                    let mut snapshot = doc.clone();
+                    let slot = self.tabs[i].draft.clone();
+                    let dir = root.to_owned();
+                    let generation = self.folders[folder].generation.clone();
+                    let confirmed = confirmed.to_vec();
+                    let stage = resources::prepare_write(c.background_executor(), move || {
+                        let body = if snapshot.is_deferred() {
+                            let path = slot
+                                .as_deref()
+                                .ok_or_else(|| io::Error::other(crate::tr("恢复目录不可用")))?;
+                            let (restored, body) = DraftStore::read_linked(path, snapshot.path())?;
+                            let (WorkspaceFile::Text(d) | WorkspaceFile::Markdown(d)) = restored
+                            else {
+                                return Err(io::ErrorKind::InvalidData.into());
+                            };
+                            snapshot = d;
+                            body.into()
+                        } else {
+                            text
+                        };
+                        let prepared = snapshot.prepare_save(&body)?;
+                        Ok::<_, io::Error>((snapshot, prepared))
+                    });
+                    self.tabs[i].text_save = Some(c.spawn_in(w, async move |view, c| {
+                        let result = stage.await;
+                        let _ = view.update_in(c, |s, w, c| {
+                            let Some(i) = s.tabs.iter().position(|t| t.document_id() == id) else {
+                                return;
+                            };
+                            s.tabs[i].text_save = None;
+                            let Some(folder) = s.owner(s.tabs[i].doc.path()) else {
+                                return;
+                            };
+                            if !Arc::ptr_eq(&s.folders[folder].generation, &generation) {
+                                return;
+                            }
+                            if s.tabs[i].local_edits != revision || !s.tabs[i].dirty {
+                                s.status = ui_format!(
+                                    "文档已有新修改，请重新确认关闭",
+                                    "Document changed. Confirm closing again."
+                                );
+                                c.notify();
+                                return;
+                            }
+                            match result.and_then(|(mut doc, prepared)| {
+                                prepared
+                                    .commit_recoverable(&mut doc, s.tabs[i].draft.as_deref())?;
+                                Ok(doc)
+                            }) {
+                                Ok(doc) => {
+                                    let tab = &mut s.tabs[i];
+                                    if tab.deferred.is_none()
+                                        && let WorkspaceFile::Text(d) | WorkspaceFile::Markdown(d) =
+                                            &mut tab.doc
+                                    {
+                                        *d = doc;
+                                    }
+                                    s.did_save(i, false, c);
+                                    s.finish_close_folder(&dir, &confirmed, true, w, c);
+                                }
+                                Err(e) => {
+                                    s.status = ui_format!("保存失败：{e}", "Save failed: {e}");
+                                    s.save_session(c);
+                                    c.notify();
+                                }
+                            }
+                        });
+                    }));
+                    return;
+                }
                 self.write_tab(i, None, text.as_ref(), c);
                 if self.tabs[i].dirty {
                     return;
                 }
             }
         }
-        // Complete fallible draft cleanup before removing any tabs.
-        for &i in &indices {
-            if let Some(draft) = &self.tabs[i].draft {
-                if let Err(e) = DraftStore::remove(draft) {
-                    self.status = e.to_string();
-                    c.notify();
-                    return;
-                }
-                self.tabs[i].draft = None;
-            }
+        let drafts = indices
+            .iter()
+            .filter_map(|&i| self.tabs[i].draft.as_deref())
+            .collect::<Vec<_>>();
+        if let Err(e) = DraftStore::retire(&drafts) {
+            self.status = e.to_string();
+            c.notify();
+            return;
         }
         let pending: Vec<_> = self
             .opening

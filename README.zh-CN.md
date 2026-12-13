@@ -60,6 +60,7 @@ python3 scripts/build_desktop.py package --offline
 
 - [产品需求](docs/产品需求.md) · [交互原型](code/demo/index.html) · [桌面视觉规范](docs/桌面视觉规范.md)
 - [构建、安装和验收](docs/原生工程包复核.md) · [GitHub 构建与发行](docs/GitHub发布.md) · [迭代计划](docs/迭代计划.md)
+- [架构与资源生命周期审查](docs/技术架构与资源生命周期审查-0.1.146.md) · [开发版改造、性能复测与待查问题](docs/稳定性与资源治理实施记录.md)
 - [启动、大目录性能实测与已知限制](docs/性能与稳定性改造-0.1.144.md)
 
 修改 Rust 代码后，在 `code/` 下运行 `cargo fmt --all -- --check`。提交变更时请注明验证过的格式、平台和操作。

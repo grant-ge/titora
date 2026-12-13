@@ -1,4 +1,5 @@
 use super::*;
+#[cfg(feature = "native-checks")]
 mod native_check;
 use gpui_component::button::Button;
 use std::ops::RangeInclusive;

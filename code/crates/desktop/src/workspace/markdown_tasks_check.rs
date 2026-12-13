@@ -47,7 +47,7 @@ impl MarkdownTasksCheck {
     }
 
     pub(crate) fn run(mut self, view: Entity<Workspace>, w: &mut Window) {
-        w.on_next_frame(move |w, c| {
+        Workspace::after_text_save_frame(view, w, move |view, w, c| {
             let result = if Instant::now() > self.deadline {
                 Err(io::Error::other(format!(
                     "等待任务交互超时，点击次数 {} · {}",
@@ -80,7 +80,6 @@ impl MarkdownTasksCheck {
                 }
             }
         });
-        w.refresh();
     }
 
     fn advance(

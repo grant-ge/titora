@@ -34,7 +34,7 @@ impl ImagePasteCheck {
     }
 
     pub(crate) fn run(mut self, view: Entity<Workspace>, w: &mut Window) {
-        w.on_next_frame(move |w, c| {
+        Workspace::after_text_save_frame(view, w, move |view, w, c| {
             let result = self.advance(&view, w, c);
             match result {
                 Ok(true) => self.run(view, w),
@@ -52,7 +52,6 @@ impl ImagePasteCheck {
                 }
             }
         });
-        w.refresh();
     }
 
     fn advance(

@@ -538,21 +538,22 @@ impl CompositionCheck {
     }
 
     pub(crate) fn run(mut self, view: Entity<Workspace>, window: &mut Window) {
-        window.on_next_frame(move |w, cx| match self.advance(&view, w, cx) {
-            Ok(true) => return self.run(view, w),
-            result => {
-                let message = match result {
-                    Ok(false) => "OK\n".to_owned(),
-                    Err(e) => format!("第 {} 步失败 · {e}\n", self.step + 1),
-                    _ => unreachable!(),
-                };
-                if let Err(e) = fs::write(self.directory.join("composition.txt"), message) {
-                    eprintln!("记录中文输入结果失败：{e}");
+        Workspace::after_text_save_frame(view, window, move |view, w, cx| {
+            match self.advance(&view, w, cx) {
+                Ok(true) => return self.run(view, w),
+                result => {
+                    let message = match result {
+                        Ok(false) => "OK\n".to_owned(),
+                        Err(e) => format!("第 {} 步失败 · {e}\n", self.step + 1),
+                        _ => unreachable!(),
+                    };
+                    if let Err(e) = fs::write(self.directory.join("composition.txt"), message) {
+                        eprintln!("记录中文输入结果失败：{e}");
+                    }
+                    cx.quit();
                 }
-                cx.quit();
             }
         });
-        window.refresh();
     }
 
     fn advance(

@@ -46,7 +46,12 @@ impl QuickOpen {
                     .timer(Duration::from_millis(120))
                     .await;
                 let refreshed = picker.update(cx, |picker, cx| {
-                    if picker.pending.is_none() && picker.index.revision() != picker.hits.revision {
+                    if picker.pending.is_none()
+                        && picker
+                            .index
+                            .try_revision()
+                            .is_some_and(|r| r != picker.hits.revision)
+                    {
                         picker.search(cx);
                     }
                 });

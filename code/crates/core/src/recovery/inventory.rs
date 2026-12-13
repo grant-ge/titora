@@ -57,11 +57,13 @@ fn original_path(path: &Path) -> io::Result<PathBuf> {
 
 impl DraftStore {
     pub fn inventory(&self, open: &BTreeMap<PathBuf, PathBuf>) -> io::Result<DraftInventory> {
+        let retired = self.retired_slots()?;
         let mut groups = BTreeMap::<PathBuf, Vec<PathBuf>>::new();
         for entry in fs::read_dir(&self.0)? {
             let entry = entry?;
             let path = entry.path();
             if let Some(id) = owner(&path)
+                && !retired.contains(&id)
                 && entry.file_type()?.is_file()
             {
                 groups.entry(id).or_default().push(path);

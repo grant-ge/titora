@@ -40,7 +40,7 @@ impl GroupsCheck {
     }
 
     pub(crate) fn run(mut self, view: Entity<Workspace>, w: &mut Window) {
-        w.on_next_frame(move |w, c| {
+        Workspace::after_text_save_frame(view, w, move |view, w, c| {
             if let Some(deadline) = self.click_deadline {
                 // AppKit and Win32 queue the physical click independently of GPUI frame callbacks.
                 let ws = view.read(c);
@@ -88,7 +88,6 @@ impl GroupsCheck {
                 }
             }
         });
-        w.refresh();
     }
 
     fn advance(&self, view: &Entity<Workspace>, w: &mut Window, c: &mut App) -> io::Result<bool> {

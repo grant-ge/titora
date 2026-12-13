@@ -54,6 +54,7 @@ impl PdfViewer {
         .into();
         c.notify();
     }
+    #[cfg(feature = "native-checks")]
     pub(in crate::workspace) fn start_note(
         &mut self,
         text: &str,
@@ -220,6 +221,7 @@ impl PdfViewer {
         }
         panel.child(list).into_any_element()
     }
+    #[cfg(feature = "native-checks")]
     pub(in crate::workspace) fn annotation_bounds(&self) -> Option<Bounds<Pixels>> {
         self.editing.surface.get()
     }

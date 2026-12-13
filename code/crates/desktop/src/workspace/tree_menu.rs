@@ -391,7 +391,7 @@ impl Workspace {
             // Keep editors and drafts at their original paths even when the trash is inside the workspace.
             for tab in &mut self.tabs {
                 if tab.doc.path().starts_with(old) {
-                    tab.watch = Arc::new(std::sync::Mutex::new(tab.doc.watch_disk()));
+                    tab.advance_document();
                 }
             }
         }

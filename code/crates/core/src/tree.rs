@@ -23,14 +23,21 @@ pub struct Tree {
     pub root: PathBuf,
     rows: std::sync::OnceLock<Vec<RowSpan>>,
     handles: BTreeMap<PathBuf, DirectoryHandle>,
+    // Keep expansion preferences but no handles or entry lists below collapsed nodes.
+    dormant: BTreeMap<PathBuf, Vec<PathBuf>>,
     expanded: BTreeMap<PathBuf, Arc<[Entry]>>,
 }
 
 impl Tree {
     pub fn open(root: &Path) -> io::Result<Self> {
+        Self::open_checked(root, &|| Ok(()))
+    }
+
+    pub fn open_checked(root: &Path, check: &dyn Fn() -> io::Result<()>) -> io::Result<Self> {
+        check()?;
         let root = root.canonicalize()?;
         let mut tree = Self::pending(root.clone());
-        tree.toggle(&root)?;
+        tree.toggle_checked(&root, check)?;
         Ok(tree)
     }
 
@@ -39,6 +46,7 @@ impl Tree {
             root,
             rows: Default::default(),
             handles: Default::default(),
+            dormant: Default::default(),
             expanded: Default::default(),
         }
     }
@@ -59,24 +67,57 @@ impl Tree {
             return;
         }
         self.rows.take();
+        self.dormant.remove(branch);
         self.handles.append(&mut listing.handles);
         self.expanded.append(&mut listing.expanded);
     }
 
     pub fn toggle(&mut self, path: &Path) -> io::Result<()> {
+        self.toggle_checked(path, &|| Ok(()))
+    }
+    fn toggle_checked(
+        &mut self,
+        path: &Path,
+        check: &dyn Fn() -> io::Result<()>,
+    ) -> io::Result<()> {
+        check()?;
         self.rows.take();
         if self.expanded.remove(path).is_some() {
-            self.handles.remove(path);
+            let mut hidden = Vec::new();
+            self.expanded.retain(|key, _| {
+                if let Ok(sub) = key.strip_prefix(path) {
+                    hidden.push(sub.to_owned());
+                    false
+                } else {
+                    true
+                }
+            });
+            self.handles.retain(|key, _| !key.starts_with(path));
+            if !hidden.is_empty() {
+                self.dormant.insert(path.into(), hidden);
+            }
             return Ok(());
         }
         if !path.starts_with(&self.root) || !path.canonicalize()?.starts_with(&self.root) {
             return Err(io::Error::other(crate::i18n::tr("目录已移出工作区")));
         }
-        let entries = read_children(path)?;
+        let entries = read_children(path, check)?;
         if let Ok(handle) = DirectoryHandle::open(path) {
             self.handles.insert(path.into(), handle);
         }
         self.expanded.insert(path.into(), entries.into());
+        if let Some(saved) = self.dormant.remove(path) {
+            let saved = saved
+                .into_iter()
+                .filter_map(|sub| {
+                    path.join(sub)
+                        .strip_prefix(&self.root)
+                        .ok()
+                        .map(Path::to_owned)
+                })
+                .collect::<Vec<_>>();
+            self.restore_expanded(&saved);
+        }
         Ok(())
     }
 
@@ -85,6 +126,32 @@ impl Tree {
             self.refresh_directory(path)
         } else {
             self.toggle(path)
+        }
+    }
+
+    /// Find the next listing needed for a reveal without touching the filesystem.
+    pub fn missing_listing(&self, file: &Path) -> Option<PathBuf> {
+        let parent = file.parent()?;
+        let relative = parent.strip_prefix(&self.root).ok()?;
+        let mut path = self.root.clone();
+        for part in relative.components() {
+            let Some(rows) = self.expanded.get(&path) else {
+                return Some(path);
+            };
+            let child = path.join(part);
+            if !rows.iter().any(|r| r.directory && r.path == child) {
+                return Some(path);
+            }
+            path = child;
+        }
+        if self
+            .expanded
+            .get(parent)
+            .is_some_and(|rows| rows.iter().any(|e| e.path == file))
+        {
+            None
+        } else {
+            Some(path)
         }
     }
 
@@ -112,6 +179,10 @@ impl Tree {
         Ok(())
     }
 
+    pub fn remembered_children(&self, path: &Path) -> Option<&[PathBuf]> {
+        self.dormant.get(path).map(Vec::as_slice)
+    }
+
     pub fn expanded_paths(&self) -> Vec<PathBuf> {
         self.expanded
             .keys()
@@ -123,11 +194,21 @@ impl Tree {
 
     /// Re-expand surviving directories in parent-first order, within this tree.
     pub fn restore_expanded(&mut self, saved: &[PathBuf]) -> Vec<String> {
+        self.restore_checked(saved, &|| Ok(()))
+    }
+    pub fn restore_checked(
+        &mut self,
+        saved: &[PathBuf],
+        check: &dyn Fn() -> io::Result<()>,
+    ) -> Vec<String> {
         let mut errors = Vec::new();
         let mut paths = saved.to_vec();
         paths.sort();
         paths.dedup();
         for relative in paths {
+            if check().is_err() {
+                break;
+            }
             let path = self.root.join(relative);
             if path
                 .parent()
@@ -138,7 +219,7 @@ impl Tree {
                         .any(|child| child.directory && child.path == path)
                 })
                 && !self.expanded.contains_key(&path)
-                && let Err(error) = self.toggle(&path)
+                && let Err(error) = self.toggle_checked(&path, check)
             {
                 errors.push(format!("{}：{error}", path.display()));
             }
@@ -155,15 +236,23 @@ impl Tree {
     }
     pub fn refresh_directory(&mut self, directory: &Path) -> io::Result<()> {
         if let Some(children) = self.expanded.get_mut(directory) {
-            *children = read_children(directory)?.into();
+            *children = read_children(directory, &|| Ok(()))?.into();
             self.rows.take();
         }
         Ok(())
     }
 
+    pub(crate) fn catalog_paths(&self) -> Vec<PathBuf> {
+        // Resolve possible moves outside the catalog lock.
+        self.expanded
+            .keys()
+            .cloned()
+            .chain(self.handles.values().filter_map(|h| h.location()))
+            .collect()
+    }
+
     pub(crate) fn reconcile(&mut self, catalog: &BTreeMap<PathBuf, Arc<[Entry]>>) -> bool {
         let mut changed = false;
-        // Reattach expanded branches to the same directory after a move, including their descendants.
         let moves: Vec<_> = self
             .handles
             .iter()
@@ -313,7 +402,7 @@ impl Tree {
     }
 }
 
-fn read_children(path: &Path) -> io::Result<Vec<Entry>> {
+fn read_children(path: &Path, check: &dyn Fn() -> io::Result<()>) -> io::Result<Vec<Entry>> {
     if !fs::symlink_metadata(path)?.is_dir() {
         return Err(io::Error::other(crate::i18n::tr(
             "目录已移动或不再是普通目录",
@@ -321,16 +410,20 @@ fn read_children(path: &Path) -> io::Result<Vec<Entry>> {
     }
     let mut entries = Vec::new();
     for item in fs::read_dir(path)? {
+        check()?;
         let item = item?;
         entries.push(Entry {
             path: item.path(),
             directory: item.file_type()?.is_dir(),
         });
     }
-    entries.sort_by(|a, b| {
+    check()?;
+    // All entries have the same parent. Native string comparison preserves
+    // sibling order without parsing the common path components on every comparison.
+    entries.sort_unstable_by(|a, b| {
         b.directory
             .cmp(&a.directory)
-            .then_with(|| a.path.cmp(&b.path))
+            .then_with(|| a.path.as_os_str().cmp(b.path.as_os_str()))
     });
     Ok(entries)
 }

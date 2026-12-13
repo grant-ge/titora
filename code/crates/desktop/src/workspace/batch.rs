@@ -6,10 +6,14 @@ use titora_core::batch::{
 };
 
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod native_check;
+#[cfg(feature = "native-checks")]
 mod word_markdown_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use native_check::BatchCheck;
+#[cfg(feature = "native-checks")]
 pub(crate) use word_markdown_check::WordMarkdownCheck;
 
 const PAGE: usize = 16;

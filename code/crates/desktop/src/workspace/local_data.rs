@@ -1,4 +1,5 @@
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(super) mod check;
 use super::*;
 use std::collections::BTreeMap;
@@ -164,6 +165,12 @@ impl Workspace {
                         .filter(|t| t.draft.as_ref() == Some(&item.slot))
                     {
                         tab.pending = None;
+                        if let Some(placeholder) = &mut tab.deferred {
+                            placeholder.load = None;
+                            placeholder.error = None;
+                            tab.dirty = false;
+                            tab.generation = tab.generation.wrapping_add(1);
+                        }
                         tab.draft = None;
                         tab.recovered_checkpoint = None;
                     }

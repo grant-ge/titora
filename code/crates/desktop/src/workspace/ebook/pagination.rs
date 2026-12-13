@@ -97,7 +97,20 @@ pub(super) struct Metrics {
     pub font: gpui::Font,
 }
 
+// Resume only at completed shaping chunks. Starting mid-line changes line
+// breaks for CJK, ligatures and mixed-direction text.
+struct Checkpoint {
+    page: usize,
+    row: usize,
+    byte: usize,
+    partial: Vec<Line>,
+    used: f32,
+}
+
 pub(super) struct Pagination {
+    pub busy: bool,
+    trimmed: usize,
+    checkpoints: Vec<Checkpoint>,
     pub metrics: Metrics,
     pub section: Range<usize>,
     pub pages: Vec<Vec<Line>>,
@@ -109,6 +122,9 @@ pub(super) struct Pagination {
 impl Pagination {
     pub(super) fn new(metrics: Metrics, section: Range<usize>) -> Self {
         Self {
+            busy: false,
+            trimmed: 0,
+            checkpoints: Vec::new(),
             metrics,
             next_row: section.start,
             next_byte: 0,
@@ -127,6 +143,51 @@ impl Pagination {
             .saturating_sub(1)
     }
 
+    fn remember(&mut self) {
+        let page = self.pages.len() - 1;
+        if page >= self.checkpoints.last().map_or(0, |p| p.page) + 32 {
+            self.checkpoints.push(Checkpoint {
+                page,
+                row: self.next_row,
+                byte: self.next_byte,
+                used: self.used,
+                partial: self.pages[page].clone(),
+            });
+        }
+    }
+
+    fn trim_before(&mut self, first: usize) {
+        // Retain the first line as a navigation anchor and discard old line runs.
+        let until = first.saturating_sub(32);
+        while self.trimmed < until {
+            let page = &mut self.pages[self.trimmed];
+            page.truncate(1);
+            page.shrink_to_fit();
+            self.trimmed += 1;
+        }
+    }
+
+    fn rewind_if_needed(&mut self, first: usize) {
+        if first >= self.trimmed {
+            return;
+        }
+        self.checkpoints.retain(|p| p.page <= first);
+        if let Some(p) = self.checkpoints.last() {
+            self.pages.truncate(p.page);
+            self.pages.push(p.partial.clone());
+            self.trimmed = p.page;
+            self.next_row = p.row;
+            self.next_byte = p.byte;
+            self.used = p.used;
+        } else {
+            self.pages = vec![vec![]];
+            self.trimmed = 0;
+            self.next_row = self.section.start;
+            self.next_byte = 0;
+            self.used = 0.;
+        }
+    }
+
     // Shape only enough of this chapter to finish the visible spread and find
     // the next page. Already visited pages can be turned back to immediately.
     pub(super) fn prepare(
@@ -137,13 +198,26 @@ impl Pagination {
         columns: usize,
         w: &Window,
     ) {
+        let first = spread_start(self.page_at(row, offset), columns, false);
+        self.rewind_if_needed(first);
+        self.busy = false;
+        let started = std::time::Instant::now();
+        let mut chunks = 0;
         while self.next_row < self.section.end {
+            self.remember();
             if self.next_row > row || (self.next_row == row && self.next_byte > offset) {
                 let first = spread_start(self.page_at(row, offset), columns, false);
                 if self.pages.len() > first + columns {
                     break;
                 }
             }
+            if chunks > 0
+                && (chunks >= 128 || started.elapsed() >= std::time::Duration::from_millis(4))
+            {
+                self.busy = true;
+                break;
+            }
+            chunks += 1;
             let i = self.next_row;
             let from = self.next_byte;
             let p = &book.rows[i];
@@ -283,6 +357,7 @@ impl Pagination {
                 self.add(i, 0, Content::Empty, height, before);
             }
         }
+        self.trim_before(spread_start(self.page_at(row, offset), columns, false));
     }
 
     fn new_page(&mut self) {
@@ -379,6 +454,37 @@ mod tests {
             spread_start(pages.page_at(0, 2 * "河岸上。".len()), 2, false),
             0
         );
+    }
+
+    #[test]
+    fn revisiting_a_pruned_page_resumes_at_prior_chunk() {
+        let mut p = Pagination::new(
+            Metrics {
+                width: 600,
+                height: 60,
+                size: 18,
+                leading: 150,
+                font: gpui::font("serif"),
+            },
+            0..300,
+        );
+        for row in 0..260 {
+            p.add(row, 0, Content::Text(0..8), 30., 0.);
+            p.next_row = row + 1;
+            p.remember();
+        }
+        p.trim_before(125);
+        assert_eq!(p.pages[48].len(), 1);
+        assert_eq!(p.page_at(97, 0), 48);
+        p.rewind_if_needed(48);
+        assert_eq!((p.next_row, p.pages.len(), p.used), (65, 33, 30.));
+        for row in p.next_row..100 {
+            p.add(row, 0, Content::Text(0..8), 30., 0.);
+        }
+        assert_eq!(p.pages[48][1].row, 97);
+        p.rewind_if_needed(0);
+        assert_eq!(p.next_row, 0);
+        assert!(p.checkpoints.is_empty());
     }
 
     #[test]

@@ -26,6 +26,7 @@ pub(super) struct PdfViewer {
     scroll_page: usize,
     pending_scroll: Option<Point<Pixels>>,
     paper: bool,
+    pub(super) budget: u64,
     editing: editing::Editing,
     text: text::TextTools,
     outline: outline::Outline,
@@ -141,6 +142,7 @@ impl PdfViewer {
             scroll_page: 1,
             pending_scroll: None,
             paper: false,
+            budget: 96 << 20,
             editing: editing::Editing::new(window, cx),
             outline: Default::default(),
             show_pages: false,
@@ -174,8 +176,15 @@ impl PdfViewer {
             self.ensure_render(c);
         }
     }
+    #[cfg(feature = "native-checks")]
     pub(super) fn bitmap_png(&self) -> Option<&[u8]> {
         self.image.as_ref().map(|image| image.bytes.as_slice())
+    }
+    pub(super) fn set_budget(&mut self, bytes: u64, c: &mut Context<Self>) {
+        self.budget = bytes;
+        if bytes == 0 && (self.image.is_some() || self.render_cancel.is_some()) {
+            self.invalidate(c);
+        }
     }
     fn cancel_render(&self) {
         if let Some(cancel) = &self.render_cancel {
@@ -199,7 +208,10 @@ impl PdfViewer {
         cx.notify();
     }
     fn ensure_render(&mut self, cx: &mut Context<Self>) {
-        if self.render_cancel.is_some() || self.requested == Some(self.generation) {
+        if self.budget == 0
+            || self.render_cancel.is_some()
+            || self.requested == Some(self.generation)
+        {
             return;
         }
         let cancel = Arc::new(AtomicBool::new(false));
@@ -210,8 +222,10 @@ impl PdfViewer {
         let page = self.page;
         #[cfg(target_os = "macos")]
         let hit = self.highlight().copied();
-        let edge = usize::from(self.zoom) * 720;
+        let edge = (usize::from(self.zoom) * 720).min(((self.budget / 4) as f64).sqrt() as usize);
+        let queue = resources::raster_queue(cx);
         let task = cx.background_executor().spawn(async move {
+            let _permit = queue.acquire().await;
             #[cfg(target_os = "macos")]
             {
                 document.render_cancellable(page, edge, hit, &cancel)

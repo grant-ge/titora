@@ -1,10 +1,14 @@
 mod colors;
 mod filter;
+#[cfg(feature = "native-checks")]
 mod freeze_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod multi_criteria_check;
+#[cfg(feature = "native-checks")]
 pub(crate) use freeze_check::FreezeCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use multi_criteria_check::MultiCriteriaCheck;
 mod viewport;
 use super::*;
@@ -1289,9 +1293,9 @@ impl Workspace {
                     crate::tr("行列与窗格"),
                 )
                 .dropdown_menu_with_anchor(Corner::TopRight, pane_items);
-                tools = tools
-                    .child(data_menu)
-                    .child(freeze_check::measure_menu(pane_menu, cx));
+                #[cfg(feature = "native-checks")]
+                let pane_menu = freeze_check::measure_menu(pane_menu, cx);
+                tools = tools.child(data_menu).child(pane_menu);
             }
             // Keep commands above filter details and the formula line.
             pane = pane.child(tools);
@@ -1358,6 +1362,7 @@ impl Workspace {
                     ),
                 };
                 #[cfg(any(target_os = "macos", windows))]
+                #[cfg(feature = "native-checks")]
                 let note = super::grid_check::csv_note(note, cx);
                 pane = pane.child(div().px_2().py_1().child(note).child(controls));
             }
@@ -1686,6 +1691,7 @@ impl Workspace {
                 .when(active, |v| v.font_weight(FontWeight::SEMIBOLD))
                 .child(label.clone());
             #[cfg(any(target_os = "macos", windows))]
+            #[cfg(feature = "native-checks")]
             if cx.has_global::<super::grid_check::PaintedCells>()
                 && matches!(label.as_str(), "3" | "5" | "C" | "D")
             {
@@ -1720,13 +1726,17 @@ impl Workspace {
                     .when(r == row_axis.fixed(), |cell| cell.border_b_2())
                     .when(k == col_axis.fixed(), |cell| cell.border_r_2());
                 let mut background = paper;
+                #[cfg(feature = "native-checks")]
                 let mut foreground = ink;
                 match book.display_cell(sheet, &addr) {
                     Ok(value) => {
                         let (fill, text) =
                             colors::cell_colors(value.fill, value.foreground, paper, ink);
                         background = fill;
-                        foreground = text;
+                        #[cfg(feature = "native-checks")]
+                        {
+                            foreground = text;
+                        }
                         item = item.bg(fill).text_color(text);
                         if value.numeric {
                             item = item.text_right();
@@ -1741,10 +1751,14 @@ impl Workspace {
                 }
                 let selected = grid.range.is_some_and(|range| range.contains(r, k));
                 let active = selected && grid.cursor == (r, k);
+                #[cfg(feature = "native-checks")]
                 let mut outline = border;
                 if selected {
                     let marker = colors::contrasting(accent, background, 3.0);
-                    outline = marker;
+                    #[cfg(feature = "native-checks")]
+                    {
+                        outline = marker;
+                    }
                     item = item.border_color(marker);
                     if active {
                         item = item
@@ -1753,6 +1767,7 @@ impl Workspace {
                     }
                 }
                 #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(feature = "native-checks")]
                 if cx.has_global::<super::grid_check::PaintedCells>()
                     && matches!(addr.as_str(), "B3" | "C3" | "D3" | "B5" | "C5" | "D5")
                 {

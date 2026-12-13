@@ -218,7 +218,7 @@ impl Document {
             check_size(length)?;
             TEXT_LIMIT as u64
         };
-        let mut bytes = Vec::new();
+        let mut bytes = Vec::with_capacity(length as usize + 1);
         file.take(limit + 1).read_to_end(&mut bytes)?;
         if bytes.len() as u64 > limit {
             return Err(io::Error::other(crate::ui_format!(
@@ -227,25 +227,35 @@ impl Document {
             )));
         }
         let digest = Sha256::digest(&bytes).into();
-        let raw = if kind == TextKind::UnregisteredText {
-            decode_unregistered_text(&bytes)?
+        let mut text = if kind == TextKind::UnregisteredText {
+            decode_unregistered_text(&bytes)?.into_owned()
         } else {
-            std::borrow::Cow::Borrowed(
-                std::str::from_utf8(&bytes)
-                    .map_err(|_| io::Error::other(crate::i18n::tr("文件不是 UTF-8 编码")))?,
-            )
+            String::from_utf8(bytes)
+                .map_err(|_| io::Error::other(crate::i18n::tr("文件不是 UTF-8 编码")))?
         };
-        let content = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
-        let crlf = content.contains("\r\n");
-        let text = content.replace("\r\n", "\n");
+        let bom = text.starts_with('\u{feff}');
+        if bom {
+            text.drain(..3);
+        }
+        let crlf = text.contains("\r\n");
+        let editable = !matches!(kind, TextKind::Preview | TextKind::UnregisteredText);
         if text.contains('\0')
-            || (!matches!(kind, TextKind::Preview | TextKind::UnregisteredText)
-                && (text.contains('\r')
-                    || (crlf && content.matches('\n').count() != content.matches("\r\n").count())))
+            || (editable
+                && text.contains('\r')
+                && (!crlf
+                    || text.matches('\r').count() != text.matches("\r\n").count()
+                    || text.matches('\n').count() != text.matches("\r\n").count()))
         {
             return Err(io::Error::other(crate::i18n::tr(
                 "此版本暂不编辑含二进制字符、旧式或混合换行的文件",
             )));
+        }
+        if crlf {
+            if editable {
+                text.retain(|c| c != '\r');
+            } else {
+                text = text.replace("\r\n", "\n");
+            }
         }
         let projection = crate::formats::resolve(&path).and_then(|f| {
             let delimiter = match f.view {
@@ -264,7 +274,7 @@ impl Document {
                 digest,
                 kind,
                 plugin_view: None,
-                bom: raw.len() != content.len(),
+                bom,
                 crlf,
             },
             text,
@@ -368,8 +378,7 @@ impl Document {
 
     fn stage(&self, path: &Path, text: &str) -> io::Result<(NamedTempFile, [u8; 32])> {
         self.require_editable()?;
-        if self.kind == TextKind::Plain {
-            check_size(text.len() as u64)?;
+        if matches!(self.kind, TextKind::Plain | TextKind::Markdown) {
             if text.contains(['\0', '\r']) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
@@ -381,15 +390,24 @@ impl Document {
             } else {
                 0
             };
-            check_size((text.len() + extra + usize::from(self.bom) * 3) as u64)?;
+            let bytes = (text.len() + extra + usize::from(self.bom) * 3) as u64;
+            if self.kind == TextKind::Plain {
+                check_size(bytes)?;
+            } else if bytes > MARKDOWN_EDIT_LIMIT && path == self.path {
+                return Err(io::Error::other(crate::ui_format!(
+                    "Markdown 写出后超过 32 MiB，请另存副本。副本将以只读分页模式打开",
+                    "Markdown exceeds 32 MiB. Save a copy instead. It will reopen in read-only pages."
+                )));
+            }
         }
         let parent = path
             .parent()
             .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少目标目录")))?;
         let mut file = NamedTempFile::new_in(parent)?;
         let mut hash = Sha256::new();
+        let mut writer = io::BufWriter::with_capacity(64 * 1024, &mut file);
         let mut write = |bytes: &[u8]| -> io::Result<()> {
-            file.write_all(bytes)?;
+            writer.write_all(bytes)?;
             hash.update(bytes);
             Ok(())
         };
@@ -408,6 +426,8 @@ impl Document {
         } else {
             write(text.as_bytes())?;
         }
+        writer.flush()?;
+        drop(writer);
         Ok((file, hash.finalize().into()))
     }
 
@@ -443,16 +463,31 @@ impl Document {
 
     /// Create a new file without overwriting a concurrent or pre-existing destination.
     pub fn save_as(&self, target: &Path, text: &str) -> io::Result<Self> {
+        self.prepare_copy(target, text)?.publish()
+    }
+    pub fn prepare_copy(&self, target: &Path, text: &str) -> io::Result<PreparedCopy> {
         self.require_editable()?;
         let path = destination(target, self.kind)?;
         let (file, digest) = self.stage(&path, text)?;
         file.as_file().sync_all()?;
-        file.persist_noclobber(&path)?;
-        Ok(Self {
-            path,
-            digest,
-            ..self.clone()
+        Ok(PreparedCopy {
+            file,
+            document: Self {
+                path,
+                digest,
+                ..self.clone()
+            },
         })
+    }
+}
+pub struct PreparedCopy {
+    file: NamedTempFile,
+    document: Document,
+}
+impl PreparedCopy {
+    pub fn publish(self) -> io::Result<Document> {
+        self.file.persist_noclobber(&self.document.path)?;
+        Ok(self.document)
     }
 }
 
@@ -465,6 +500,21 @@ pub struct PreparedSave {
 }
 impl PreparedSave {
     pub fn commit(self, doc: &mut Document) -> io::Result<()> {
+        self.commit_recoverable(doc, None)
+    }
+    pub fn commit_recoverable(self, doc: &mut Document, slot: Option<&Path>) -> io::Result<()> {
+        if let Some(slot) = slot {
+            crate::DraftStore::record_save(slot, &self.path, self.next)?;
+        }
+        let result = self.publish(doc);
+        if result.is_err()
+            && let Some(slot) = slot
+        {
+            let _ = fs::remove_file(slot.with_extension("saving"));
+        }
+        result
+    }
+    fn publish(self, doc: &mut Document) -> io::Result<()> {
         if doc.path != self.path
             || doc.digest != self.baseline
             || crate::external::Stamp::read(&crate::external::open_regular(&self.path)?)?

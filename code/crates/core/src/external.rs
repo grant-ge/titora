@@ -34,7 +34,7 @@ impl DiskReport {
     }
 }
 
-#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+#[derive(Clone, Debug, Hash, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Stamp {
     length: u64,
     modified: SystemTime,
@@ -129,7 +129,11 @@ impl WorkspaceFile {
         DiskWatch {
             path: self.path().into(),
             baseline: self.baseline(),
-            file: open_regular(self.path()).ok(),
+            file: if matches!(self, Self::Text(doc) if doc.is_deferred()) {
+                None
+            } else {
+                open_regular(self.path()).ok()
+            },
             last: None,
             preview_stamp: match self {
                 Self::Text(d) => d.projection().and_then(|p| match p.as_ref() {

@@ -119,7 +119,7 @@ impl Workspace {
         }
         tab.format_views = place.format_views;
         self.focus_document(w, c);
-        self.save_session(c);
+        self.schedule_session(c);
         c.notify();
     }
 
@@ -138,7 +138,7 @@ impl Workspace {
             self.split_source(w, c);
             return;
         }
-        let anchor = self.tabs[left].identity.clone();
+        let anchor = self.tabs[left].identity;
         self.tabs[left].temporary = false;
         self.open(path.clone(), w, c);
         if let Some(pending) = self.opening.pending.get_mut(&path) {
@@ -148,17 +148,8 @@ impl Workspace {
         }
     }
 
-    pub(super) fn pair_on_right(
-        &mut self,
-        anchor: &Arc<()>,
-        w: &mut Window,
-        c: &mut Context<Self>,
-    ) {
-        let Some(left) = self
-            .tabs
-            .iter()
-            .position(|t| Arc::ptr_eq(&t.identity, anchor))
-        else {
+    pub(super) fn pair_on_right(&mut self, anchor: &TabId, w: &mut Window, c: &mut Context<Self>) {
+        let Some(left) = self.tabs.iter().position(|t| t.identity == *anchor) else {
             return;
         };
         let Some(right) = self.active.filter(|&i| i != left) else {
@@ -174,7 +165,7 @@ impl Workspace {
             right: true,
         });
         self.focus_document(w, c);
-        self.save_session(c);
+        self.schedule_session(c);
         c.notify();
     }
 }

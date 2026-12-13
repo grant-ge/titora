@@ -14,6 +14,7 @@ pub(super) enum PictureView {
 
 struct Drawing {
     source: WordPictureSource,
+    #[cfg(feature = "native-checks")]
     paragraph: usize,
     occurrence: usize,
     label: SharedString,
@@ -29,6 +30,7 @@ impl Drawing {
         let (label, width, height) = doc.paragraphs()[paragraph].inline_picture(occurrence)?;
         Some(Self {
             source: doc.inline_picture_source(paragraph, occurrence).ok()?,
+            #[cfg(feature = "native-checks")]
             paragraph,
             occurrence,
             label: if label.is_empty() {
@@ -91,6 +93,7 @@ fn decode(source: WordPictureSource, edge: u32) -> io::Result<Arc<RenderImage>> 
 
 impl Pictures {
     #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(feature = "native-checks")]
     pub(super) fn live_bitmaps(&self) -> usize {
         self.0
             .borrow()
@@ -143,7 +146,7 @@ impl Pictures {
     fn paint(
         &self,
         drawing: &Drawing,
-        view: PictureView,
+        _view: PictureView,
         bounds: Bounds<Pixels>,
         w: &mut Window,
         c: &mut App,
@@ -169,9 +172,10 @@ impl Pictures {
                     eprintln!("Word 图片绘制失败：{err}");
                 } else {
                     #[cfg(any(windows, target_os = "macos"))]
+                    #[cfg(feature = "native-checks")]
                     super::word_preview_check::painted(
                         c,
-                        view,
+                        _view,
                         drawing.paragraph,
                         drawing.occurrence,
                         bounds,

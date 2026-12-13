@@ -130,6 +130,9 @@ impl Reader {
                 (first + step < self.model.rows.len()).then_some((first + step, 0))
             }
         } else if let Some(layout) = &self.pagination {
+            if layout.busy {
+                return None;
+            }
             let first = spread_start(
                 layout.page_at(self.record.row, self.record.offset),
                 columns,
@@ -295,7 +298,8 @@ impl Reader {
             self.image_order.push_back(key.into());
             return Some(image.clone());
         }
-        if self.image_requests.contains_key(key)
+        if self.budget == 0
+            || self.image_requests.contains_key(key)
             || self.missing_images.contains(key)
             || self.image_requests.len() >= 4
         {
@@ -303,18 +307,24 @@ impl Reader {
         }
         let model = self.model.clone();
         let name = key.to_owned();
+        let queue = resources::raster_queue(c);
+        let limit = self.budget / 4;
+        let lifetime = Arc::new(());
+        let owner = Arc::downgrade(&lifetime);
         let task = c.background_executor().spawn(async move {
+            let _permit = queue.acquire().await;
+            if owner.strong_count() == 0 {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
             let bytes = model.picture(&name)?;
-            let (w, h) = image::ImageReader::new(std::io::Cursor::new(&bytes))
-                .with_guessed_format()?
-                .into_dimensions()
-                .map_err(io::Error::other)?;
-            Ok::<_, io::Error>((image_bytes(bytes), u64::from(w) * u64::from(h) * 4))
+            let (image, w, h) = display_image(bytes, limit)?;
+            Ok::<_, io::Error>((image, u64::from(w) * u64::from(h) * 4))
         });
         let name = key.to_owned();
         self.image_requests.insert(
             key.into(),
             c.spawn(async move |view, c| {
+                let _lifetime = lifetime;
                 let result = task.await;
                 let _ = view.update(c, |s, c| {
                     s.image_requests.remove(&name);
@@ -322,7 +332,7 @@ impl Reader {
                         Ok((image, cost)) => {
                             let mut total =
                                 s.images.values().map(|(_, bytes)| bytes).sum::<u64>() + cost;
-                            while total > 96 << 20 || s.images.len() >= 48 {
+                            while total > s.budget || s.images.len() >= 48 {
                                 let Some(oldest) = s.image_order.pop_front() else {
                                     break;
                                 };
@@ -346,6 +356,9 @@ impl Reader {
     }
 
     fn load_images(&mut self, rows: &[usize], c: &mut Context<Self>) {
+        if self.budget == 0 {
+            return;
+        }
         self.page_requests.retain(|i, _| rows.contains(i));
         self.page_images.retain(|i, (image, _)| {
             if rows.contains(i) {
@@ -362,7 +375,10 @@ impl Reader {
             let model = self.model.clone();
             let lifetime = Arc::new(());
             let cancelled = Arc::downgrade(&lifetime);
+            let queue = resources::raster_queue(c);
+            let limit = self.budget / 2;
             let task = c.background_executor().spawn(async move {
+                let _permit = queue.acquire().await;
                 let data = model.page_image_checked(i, &|| {
                     if cancelled.strong_count() == 0 {
                         Err(io::Error::from(io::ErrorKind::Interrupted))
@@ -370,11 +386,8 @@ impl Reader {
                         Ok(())
                     }
                 })?;
-                let (width, height) = image::ImageReader::new(std::io::Cursor::new(&data))
-                    .with_guessed_format()?
-                    .into_dimensions()
-                    .map_err(io::Error::other)?;
-                Ok::<_, io::Error>((image_bytes(data), width as f32 / height.max(1) as f32))
+                let (image, width, height) = display_image(data, limit)?;
+                Ok::<_, io::Error>((image, width as f32 / height.max(1) as f32))
             });
             self.page_requests.insert(
                 i,
@@ -488,44 +501,57 @@ impl Reader {
                 let pct = self.percent();
                 let layout = self.pagination.as_mut().unwrap();
                 layout.prepare(&self.model, pos, self.record.offset, columns, w);
-                let first = spread_start(layout.page_at(pos, self.record.offset), columns, false);
-                let end = (first + columns).min(layout.pages.len());
-                let visible = layout.pages[first..end].to_vec();
-                progress = if end == first + 1 {
-                    ui_format!(
-                        "{} · 章内第 {} 页 · {}%",
-                        "{} · Chapter page {} · {}%",
-                        progress,
-                        first + 1,
-                        pct
-                    )
+                if layout.busy {
+                    let reader = c.weak_entity();
+                    w.on_next_frame(move |_, app| {
+                        let _ = reader.update(app, |_, cx| cx.notify());
+                    });
+                    pages = pages.child(
+                        div()
+                            .text_sm()
+                            .child(ui_format!("正在排版…", "Laying out pages…")),
+                    );
                 } else {
-                    ui_format!(
-                        "{} · 章内第 {}–{} 页 · {}%",
-                        "{} · Chapter pages {}–{} · {}%",
-                        progress,
-                        first + 1,
-                        end,
-                        pct
-                    )
-                };
-                for (idx, lines) in visible.iter().enumerate() {
-                    let mut sheet = div()
-                        .id(("book-sheet", first + idx))
-                        .flex()
-                        .flex_col()
-                        .flex_shrink_0()
-                        .overflow_hidden()
-                        .w(px(page_width))
-                        .h(px(page_height))
-                        .p(px(inset))
-                        .bg(paper_color)
-                        .text_color(ink);
-                    for (n, line) in lines.iter().enumerate() {
-                        sheet = sheet
-                            .child(div().id(("page-line", n)).child(self.render_line(line, c)));
+                    let first =
+                        spread_start(layout.page_at(pos, self.record.offset), columns, false);
+                    let end = (first + columns).min(layout.pages.len());
+                    let visible = layout.pages[first..end].to_vec();
+                    progress = if end == first + 1 {
+                        ui_format!(
+                            "{} · 章内第 {} 页 · {}%",
+                            "{} · Chapter page {} · {}%",
+                            progress,
+                            first + 1,
+                            pct
+                        )
+                    } else {
+                        ui_format!(
+                            "{} · 章内第 {}–{} 页 · {}%",
+                            "{} · Chapter pages {}–{} · {}%",
+                            progress,
+                            first + 1,
+                            end,
+                            pct
+                        )
+                    };
+                    for (idx, lines) in visible.iter().enumerate() {
+                        let mut sheet = div()
+                            .id(("book-sheet", first + idx))
+                            .flex()
+                            .flex_col()
+                            .flex_shrink_0()
+                            .overflow_hidden()
+                            .w(px(page_width))
+                            .h(px(page_height))
+                            .p(px(inset))
+                            .bg(paper_color)
+                            .text_color(ink);
+                        for (n, line) in lines.iter().enumerate() {
+                            sheet = sheet
+                                .child(div().id(("page-line", n)).child(self.render_line(line, c)));
+                        }
+                        pages = pages.child(sheet);
                     }
-                    pages = pages.child(sheet);
                 }
             }
         }
@@ -605,6 +631,34 @@ impl Reader {
     }
 }
 
+// Keep the original encoded bytes when they fit. Large display copies are
+// downsampled on a bounded worker; the book and export data remain unchanged.
+fn display_image(data: Vec<u8>, limit: u64) -> io::Result<(Arc<Image>, u32, u32)> {
+    let reader = image::ImageReader::new(std::io::Cursor::new(&data)).with_guessed_format()?;
+    let (w, h) = reader.into_dimensions().map_err(io::Error::other)?;
+    let pixels = u64::from(w) * u64::from(h);
+    if pixels == 0 || limit < 4 {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    if pixels <= limit / 4 {
+        return Ok((image_bytes(data), w, h));
+    }
+    let ratio = ((limit / 4) as f64 / pixels as f64).sqrt();
+    let width = ((w as f64 * ratio) as u32).max(1);
+    let height = ((h as f64 * ratio) as u32).max(1);
+    let scaled = image::load_from_memory(&data)
+        .map_err(io::Error::other)?
+        .thumbnail(width, height);
+    let mut png = std::io::Cursor::new(Vec::new());
+    scaled
+        .write_to(&mut png, image::ImageFormat::Png)
+        .map_err(io::Error::other)?;
+    Ok((
+        image_bytes(png.into_inner()),
+        scaled.width(),
+        scaled.height(),
+    ))
+}
 fn image_bytes(data: Vec<u8>) -> Arc<Image> {
     let format = if data.starts_with(b"\x89PNG") {
         gpui::ImageFormat::Png

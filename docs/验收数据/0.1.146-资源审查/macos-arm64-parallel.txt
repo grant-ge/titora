@@ -1,0 +1,79 @@
+DOCX baseline: threads=1 rssMiB=6.9 rust_bytes=784 fds=4 temp_files=0
+DOCX 0 live: threads=1 rssMiB=9.1 rust_bytes=471160 fds=24 temp_files=20
+DOCX dropped: threads=1 rssMiB=9.2 rust_bytes=1872 fds=4 temp_files=0
+DOCX 1 live: threads=1 rssMiB=9.3 rust_bytes=471160 fds=24 temp_files=20
+DOCX dropped: threads=1 rssMiB=9.3 rust_bytes=1872 fds=4 temp_files=0
+DOCX 2 live: threads=1 rssMiB=9.4 rust_bytes=471160 fds=24 temp_files=20
+DOCX dropped: threads=1 rssMiB=9.4 rust_bytes=1872 fds=4 temp_files=0
+Markdown baseline: threads=1 rssMiB=13.4 rust_bytes=2020 fds=4 temp_files=0
+8x4MiB 0 live: threads=1 rssMiB=45.5 rust_bytes=33558676 fds=4 temp_files=0
+8x4MiB dropped: threads=1 rssMiB=45.5 rust_bytes=2020 fds=4 temp_files=0
+8x4MiB 5 live: threads=1 rssMiB=45.6 rust_bytes=33558676 fds=4 temp_files=0
+8x4MiB dropped: threads=1 rssMiB=45.6 rust_bytes=2020 fds=4 temp_files=0
+8x4MiB 10 live: threads=1 rssMiB=45.6 rust_bytes=33558676 fds=4 temp_files=0
+8x4MiB dropped: threads=1 rssMiB=45.6 rust_bytes=2020 fds=4 temp_files=0
+8x4MiB 15 live: threads=1 rssMiB=45.6 rust_bytes=33558676 fds=4 temp_files=0
+8x4MiB dropped: threads=1 rssMiB=45.6 rust_bytes=2020 fds=4 temp_files=0
+8x4MiB 20 live: threads=1 rssMiB=45.6 rust_bytes=33558676 fds=4 temp_files=0
+8x4MiB dropped: threads=1 rssMiB=45.6 rust_bytes=2020 fds=4 temp_files=0
+8x4MiB 25 live: threads=1 rssMiB=45.6 rust_bytes=33558676 fds=4 temp_files=0
+8x4MiB dropped: threads=1 rssMiB=45.6 rust_bytes=2020 fds=4 temp_files=0
+8x4MiB 29 live: threads=1 rssMiB=45.6 rust_bytes=33558676 fds=4 temp_files=0
+8x4MiB dropped: threads=1 rssMiB=45.6 rust_bytes=2020 fds=4 temp_files=0
+Markdown +1500ms: threads=1 rssMiB=45.6 rust_bytes=2020 fds=4 temp_files=0
+restored=200 empty=199 fds=4->5
+after drop=4
+after 50 cycles=4
+tree base=4 expanded=106
+collapsed=5 hidden paths=0
+tree dropped=4
+paged base=4 live=6
+poll owns=5
+poll dropped=4
+line ending="\n" write=9.565833ms
+line ending="\n" write=7.695333ms
+line ending="\n" write=7.281917ms
+line ending="\r\n" write=9.914458ms
+line ending="\r\n" write=12.433333ms
+line ending="\r\n" write=11.944541ms
+cleanup err=None metadata exists=false
+interrupted save restored=new disk=new
+1 MiB checkpoint 8.267ms
+run=0 file=2.908542ms buf=5.17325ms
+run=1 file=9.305584ms buf=3.363625ms
+run=2 file=2.905792ms buf=3.688167ms
+restore=222.25µs active=Some(0) background_bytes=0
+4 MiB checkpoint 8.679625ms
+run=0 file=28.49475ms buf=17.892042ms
+run=1 file=11.176458ms buf=11.729208ms
+run=2 file=11.5415ms buf=11.6345ms
+restore=294.666µs active=Some(0) background_bytes=0
+disk=33554433 saved_readonly=false reopened_readonly=true page=16384
+tree 2000 2.197416ms
+tree 2000 1.534ms
+tree 2000 1.491458ms
+tree 20000 14.912792ms
+tree 20000 15.833542ms
+tree 20000 13.739125ms
+index baseline: threads=1 rssMiB=94.6 rust_bytes=59925 fds=5 temp_files=0
+index live: threads=3 rssMiB=100.2 rust_bytes=5933963 fds=5 temp_files=0
+index +500ms: threads=2 rssMiB=100.2 rust_bytes=60037 fds=5 temp_files=0
+index 0 base=5 live=5 immediate=5 after500ms=5
+index baseline: threads=2 rssMiB=100.2 rust_bytes=60037 fds=5 temp_files=0
+index live: threads=4 rssMiB=100.3 rust_bytes=5933963 fds=5 temp_files=0
+index +500ms: threads=2 rssMiB=95.1 rust_bytes=60037 fds=5 temp_files=0
+index 1 base=5 live=5 immediate=5 after500ms=5
+index baseline: threads=2 rssMiB=95.1 rust_bytes=60037 fds=5 temp_files=0
+index live: threads=4 rssMiB=93.8 rust_bytes=5933963 fds=5 temp_files=0
+index +500ms: threads=2 rssMiB=92.9 rust_bytes=60037 fds=5 temp_files=0
+index 2 base=5 live=5 immediate=5 after500ms=5
+8 concurrent scans 0: threads=18 rssMiB=93.5 rust_bytes=3740035 fds=5 temp_files=0
+8 cancelled: threads=18 rssMiB=93.5 rust_bytes=3735757 fds=5 temp_files=0
+8 cancelled +500ms: threads=2 rssMiB=93.1 rust_bytes=61413 fds=5 temp_files=0
+8 concurrent scans 1: threads=18 rssMiB=93.5 rust_bytes=3744242 fds=5 temp_files=0
+8 cancelled: threads=18 rssMiB=93.5 rust_bytes=3738412 fds=5 temp_files=0
+8 cancelled +500ms: threads=2 rssMiB=93.1 rust_bytes=61413 fds=5 temp_files=0
+8 concurrent scans 2: threads=18 rssMiB=93.5 rust_bytes=2957424 fds=7 temp_files=0
+8 cancelled: threads=18 rssMiB=93.5 rust_bytes=2963381 fds=7 temp_files=0
+8 cancelled +500ms: threads=2 rssMiB=93.1 rust_bytes=61413 fds=5 temp_files=0
+idle +3s: threads=2 rssMiB=93.1 rust_bytes=61413 fds=5 temp_files=0

@@ -1,4 +1,5 @@
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(super) mod check;
 use super::*;
 use std::collections::BTreeMap;
@@ -7,7 +8,7 @@ use titora_core::folder_search::Location;
 pub(super) struct PendingOpen {
     pub(super) book_fragment: Option<String>,
     pub(super) place: Option<navigation::Place>,
-    pub(super) right_of: Option<Arc<()>>,
+    pub(super) right_of: Option<TabId>,
     temporary: bool,
     pub(super) recent_order: Option<u64>,
     order: u64,
@@ -74,6 +75,7 @@ impl OpenQueue {
 
 impl Workspace {
     /// Native acceptance steps that act on a tab must wait for the ordinary open to finish.
+    #[cfg(feature = "native-checks")]
     pub(crate) fn after_open(
         view: Entity<Self>,
         w: &mut Window,
@@ -195,9 +197,10 @@ impl Workspace {
                         }
                         s.navigating = false;
                         if !activate && s.owner(&path).is_none() {
-                            if let Some(tree) = path.parent().and_then(|p| Tree::open(p).ok()) {
-                                let i = s.register_folder(tree, true);
+                            if let Some(parent) = path.parent() {
+                                let i = s.register_folder(Tree::pending(parent.into()), true);
                                 s.folder_scope.get_or_insert(i);
+                                s.load_directory(i, parent.to_owned(), c);
                             }
                         }
                         if activate {

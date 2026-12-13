@@ -4479,7 +4479,7 @@ def build_package(target, flags, output, runtime, *, windows_signing=None, minim
         ["xcrun", "-sdk", "macosx", "metal", "--version"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     ).returncode == 0:
-        shader_flags = ["--no-default-features"]
+        shader_flags = ["--no-default-features", "--features", "native-checks"]
     test = ["cargo", "test", "--locked", *flags, *shader_flags, "--target", target]
     if payload_only:
         test.append("--release")

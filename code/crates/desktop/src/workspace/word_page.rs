@@ -89,6 +89,7 @@ impl WordViewport {
         }
     }
 
+    #[cfg(feature = "native-checks")]
     pub(super) fn bounds(&self) -> Bounds<Pixels> {
         match self {
             Self::Entire(scroll) => scroll.bounds(),
@@ -96,6 +97,7 @@ impl WordViewport {
         }
     }
 
+    #[cfg(feature = "native-checks")]
     pub(super) fn row_bounds(&self, i: usize) -> Option<Bounds<Pixels>> {
         match self {
             Self::Entire(scroll) => scroll

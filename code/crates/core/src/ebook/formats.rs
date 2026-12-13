@@ -172,6 +172,29 @@ fn check_work_directory(root: &Path) -> io::Result<()> {
     }
     Ok(())
 }
+fn terminate_conversion(child: &mut std::process::Child, exited: bool) {
+    #[cfg(not(windows))]
+    let _ = exited;
+    #[cfg(unix)]
+    // This process created a new group with the child as its leader.
+    unsafe {
+        libc::kill(-(child.id() as i32), libc::SIGKILL);
+    }
+    #[cfg(windows)]
+    if !exited {
+        let _ = Command::new(
+            std::path::PathBuf::from(
+                std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()),
+            )
+            .join("System32/taskkill.exe"),
+        )
+        .args(["/PID", &child.id().to_string(), "/T", "/F"])
+        .output();
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 fn run_job(
     command: &mut Command,
     dir: &Path,
@@ -213,7 +236,13 @@ fn run_job(
     let start = Instant::now();
     let mut audit = start;
     loop {
-        let status = child.try_wait()?;
+        let status = match child.try_wait() {
+            Ok(status) => status,
+            Err(e) => {
+                terminate_conversion(&mut child, false);
+                return Err(e);
+            }
+        };
         if let Err(e) = check().and_then(|_| {
             if audit.elapsed() >= Duration::from_secs(1) || status.is_some() {
                 check_work_directory(dir)?;
@@ -228,24 +257,7 @@ fn run_job(
                 Ok(())
             }
         }) {
-            #[cfg(unix)]
-            // This process created a new group with the child as its leader.
-            unsafe {
-                libc::kill(-(child.id() as i32), libc::SIGKILL);
-            }
-            #[cfg(windows)]
-            if status.is_none() {
-                let _ = Command::new(
-                    std::path::PathBuf::from(
-                        std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()),
-                    )
-                    .join("System32/taskkill.exe"),
-                )
-                .args(["/PID", &child.id().to_string(), "/T", "/F"])
-                .output();
-            }
-            let _ = child.kill();
-            let _ = child.wait();
+            terminate_conversion(&mut child, status.is_some());
             return Err(e);
         }
         if let Some(status) = status {

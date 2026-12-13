@@ -1,7 +1,9 @@
 use super::*;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(super) mod check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(super) mod startup_choice_check;
 
 #[derive(Clone)]

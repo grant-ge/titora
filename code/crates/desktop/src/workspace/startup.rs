@@ -2,6 +2,7 @@ use super::*;
 use titora_core::RestoredTabs;
 
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(super) mod check;
 
 impl Workspace {
@@ -259,12 +260,19 @@ impl Workspace {
             return;
         }
         let path = tab.doc.path().to_owned();
-        let id = tab.identity.clone();
+        let id = tab.identity;
+        let draft = tab.draft.clone();
         let workers = self.opening.workers.clone();
         let lifetime = Arc::new(());
         let weak = Arc::downgrade(&lifetime);
         let task = c.background_executor().spawn(async move {
             let _permit = workers.acquire().await;
+            if let Some(slot) = draft {
+                if weak.strong_count() == 0 {
+                    return Err(io::ErrorKind::Interrupted.into());
+                }
+                return DraftStore::read_linked(&slot, &path);
+            }
             WorkspaceFile::open_for_editing(&path, &|| {
                 if weak.strong_count() == 0 {
                     Err(io::Error::from(io::ErrorKind::Interrupted))
@@ -277,7 +285,7 @@ impl Workspace {
             let _lifetime = lifetime;
             let loaded = task.await;
             let _ = view.update_in(c, |s, w, c| {
-                let Some(i) = s.tabs.iter().position(|t| Arc::ptr_eq(&t.identity, &id)) else {
+                let Some(i) = s.tabs.iter().position(|t| t.identity == id) else {
                     return;
                 };
                 let (doc, text) = match loaded {
@@ -291,8 +299,10 @@ impl Workspace {
                     }
                 };
                 let info = s.tabs[i].deferred.take().unwrap();
-                let mut ready = Self::make_tab(&s.data, doc, text, None, info.grid, w, c);
+                let mut ready =
+                    Self::make_tab(&s.data, doc, text, s.tabs[i].draft.clone(), info.grid, w, c);
                 ready.identity = id;
+                ready.generation = s.tabs[i].generation.wrapping_add(1);
                 ready.temporary = s.tabs[i].temporary;
                 ready.format_views = s.tabs[i].format_views;
                 if let Some(mark) = info.position {

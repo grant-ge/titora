@@ -46,7 +46,7 @@ impl MarkdownCellsCheck {
     }
 
     pub(crate) fn run(mut self, view: Entity<Workspace>, w: &mut Window) {
-        w.on_next_frame(move |w, c| {
+        Workspace::after_text_save_frame(view, w, move |view, w, c| {
             let result = if Instant::now() > self.deadline {
                 let workspace = view.read(c);
                 let detail = workspace
@@ -94,7 +94,6 @@ impl MarkdownCellsCheck {
                 }
             }
         });
-        w.refresh();
     }
 
     fn advance(

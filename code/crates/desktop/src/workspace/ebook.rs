@@ -94,6 +94,7 @@ impl Selection {
 }
 pub(super) struct Reader {
     pub(super) immersive: bool,
+    pub(super) budget: u64,
     top_hover: bool,
     bottom_hover: bool,
     keyboard_tools: bool,
@@ -128,6 +129,26 @@ pub(super) struct Reader {
     _input: Subscription,
 }
 impl Reader {
+    fn release_surfaces(&mut self, c: &mut App) {
+        self.page_requests.clear();
+        self.image_requests.clear();
+        self.image_order.clear();
+        for (_, (image, _)) in self.page_images.drain() {
+            image.remove_asset(c);
+        }
+        for (_, (image, _)) in self.images.drain() {
+            image.remove_asset(c);
+        }
+    }
+    pub(super) fn set_budget(&mut self, bytes: u64, c: &mut Context<Self>) {
+        if bytes < self.budget {
+            self.release_surfaces(c);
+        }
+        if bytes == 0 {
+            self.pagination = None;
+        }
+        self.budget = bytes;
+    }
     pub(super) fn for_file(
         doc: &WorkspaceFile,
         data: &Path,
@@ -156,7 +177,7 @@ impl Reader {
         c.new(move |c: &mut Context<Self>| {
             let mut record: Record = fs::File::open(&saved)
                 .ok()
-                .and_then(|f| serde_json::from_reader(f).ok())
+                .and_then(|f| serde_json::from_reader(io::BufReader::new(f)).ok())
                 .unwrap_or_else(|| Record {
                     row: model.start,
                     ..Default::default()
@@ -253,12 +274,7 @@ impl Reader {
                 }
             });
             c.on_release(|s, c| {
-                for (_, (image, _)) in s.page_images.drain() {
-                    image.remove_asset(c);
-                }
-                for (_, (image, _)) in s.images.drain() {
-                    image.remove_asset(c);
-                }
+                s.release_surfaces(c);
                 if s.pending.is_some() {
                     let _ = s.save();
                 }
@@ -270,6 +286,7 @@ impl Reader {
             }
             let mut reader = Self {
                 immersive: true,
+                budget: 96 << 20,
                 top_hover: false,
                 bottom_hover: false,
                 keyboard_tools: false,

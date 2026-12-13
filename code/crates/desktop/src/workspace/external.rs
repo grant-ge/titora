@@ -23,7 +23,7 @@ impl Workspace {
                     s.tabs
                         .iter()
                         .filter(|t| t.deferred.is_none())
-                        .map(|t| t.watch.clone())
+                        .map(|t| Arc::downgrade(&t.watch))
                         .collect::<Vec<_>>()
                 }) else {
                     break;
@@ -33,9 +33,10 @@ impl Workspace {
                         let plugins_changed = titora_core::plugins::refresh();
                         let reports = watches
                             .into_iter()
-                            .map(|w| {
-                                let report = w.lock().unwrap().poll();
-                                (w, report)
+                            .filter_map(|weak| {
+                                let watch = weak.upgrade()?;
+                                let report = watch.lock().unwrap_or_else(|e| e.into_inner()).poll();
+                                Some((weak, report))
                             })
                             .collect::<Vec<_>>();
                         (plugins_changed, reports)
@@ -51,9 +52,19 @@ impl Workspace {
                             }
                             _ => {}
                         }
+                        // Weak references keep the allocation address unique without
+                        // holding other files open while a slow volume is polled.
+                        let live: HashMap<_, _> = s
+                            .tabs
+                            .iter()
+                            .enumerate()
+                            .map(|(i, t)| (Arc::as_ptr(&t.watch), i))
+                            .collect();
                         for (watch, report) in reports {
-                            if let Some(i) =
-                                s.tabs.iter().position(|t| Arc::ptr_eq(&t.watch, &watch))
+                            if let Some(&i) = live.get(&watch.as_ptr())
+                                && s.tabs
+                                    .get(i)
+                                    .is_some_and(|t| Arc::as_ptr(&t.watch) == watch.as_ptr())
                             {
                                 s.observe_disk(i, report, c);
                             }
@@ -122,7 +133,7 @@ impl Workspace {
                 });
             }
         }
-        tab.watch = Arc::new(Mutex::new(tab.doc.watch_disk()));
+        tab.advance_document();
         tab.external = None;
         let new = tab.doc.path().to_owned();
         self.recent_moved(&old, &new, c);

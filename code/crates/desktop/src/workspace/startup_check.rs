@@ -134,40 +134,42 @@ impl StartupCheck {
             }
             w.on_next_frame(move |w, cx| {
                 view.update(cx, |workspace, c| workspace.save(false, c));
-                if let Err(err) = self.verify(view.read(cx)) {
-                    self.finish(Err(err), cx);
-                    return;
-                }
-                #[cfg(any(windows, target_os = "macos"))]
-                {
-                    let sheet = self.directory.join("报价.xlsx");
-                    if let Err(err) = fs::write(
-                        &sheet,
-                        include_bytes!("../../../core/tests/fixtures/print-quote.xlsx"),
-                    ) {
+                Workspace::after_text_save_frame(view, w, move |view, w, cx| {
+                    if let Err(err) = self.verify(view.read(cx)) {
                         self.finish(Err(err), cx);
                         return;
                     }
-                    view.update(cx, |s, c| s.open(sheet, w, c));
-                    Workspace::after_open(view, w, move |view, w, cx| {
-                        if let Err(err) = view.update(cx, |s, c| self.verify_prints(s, w, c)) {
-                            self.finish(Err(err), cx);
-                            return;
-                        }
-                        let pdf = self.directory.join("客户 附件.pdf");
+                    #[cfg(any(windows, target_os = "macos"))]
+                    {
+                        let sheet = self.directory.join("报价.xlsx");
                         if let Err(err) = fs::write(
-                            &pdf,
-                            include_bytes!("../../../core/tests/fixtures/reader.pdf"),
+                            &sheet,
+                            include_bytes!("../../../core/tests/fixtures/print-quote.xlsx"),
                         ) {
                             self.finish(Err(err), cx);
                             return;
                         }
-                        view.update(cx, |s, c| s.open(pdf.clone(), w, c));
-                        self.check_pdf(view, pdf, std::time::Instant::now(), PdfStep::Open, w);
-                    });
-                }
-                #[cfg(not(any(windows, target_os = "macos")))]
-                self.finish(Ok(()), cx);
+                        view.update(cx, |s, c| s.open(sheet, w, c));
+                        Workspace::after_open(view, w, move |view, w, cx| {
+                            if let Err(err) = view.update(cx, |s, c| self.verify_prints(s, w, c)) {
+                                self.finish(Err(err), cx);
+                                return;
+                            }
+                            let pdf = self.directory.join("客户 附件.pdf");
+                            if let Err(err) = fs::write(
+                                &pdf,
+                                include_bytes!("../../../core/tests/fixtures/reader.pdf"),
+                            ) {
+                                self.finish(Err(err), cx);
+                                return;
+                            }
+                            view.update(cx, |s, c| s.open(pdf.clone(), w, c));
+                            self.check_pdf(view, pdf, std::time::Instant::now(), PdfStep::Open, w);
+                        });
+                    }
+                    #[cfg(not(any(windows, target_os = "macos")))]
+                    self.finish(Ok(()), cx);
+                });
             });
             w.refresh();
         });

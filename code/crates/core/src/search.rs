@@ -65,6 +65,11 @@ impl FileIndex {
         Ok(index)
     }
 
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Release);
+        let _ = self.wake.try_send(());
+    }
+
     pub fn refresh(&self) {
         let _ = self.wake.try_send(());
     }
@@ -91,11 +96,32 @@ impl FileIndex {
 
     /// Bring the expanded tree to the same directory snapshot as quick open.
     pub fn sync_tree(&self, tree: &mut Tree) -> bool {
-        let state = self.state.read().unwrap();
-        if self.root != tree.root || !state.finished {
-            return false;
+        self.try_sync_tree(tree).unwrap_or(false)
+    }
+
+    /// A busy catalog is retried on the next UI tick. Never stall a frame
+    /// waiting for the index worker to publish a large changed directory.
+    pub fn try_sync_tree(&self, tree: &mut Tree) -> Option<bool> {
+        if self.root != tree.root {
+            return Some(false);
         }
-        tree.reconcile(&state.directories)
+        let paths = tree.catalog_paths();
+        let snapshot = {
+            let state = self.state.try_read().ok()?;
+            if !state.finished {
+                return Some(false);
+            }
+            paths
+                .into_iter()
+                .filter_map(|path| {
+                    state
+                        .directories
+                        .get(&path)
+                        .map(|rows| (path, rows.clone()))
+                })
+                .collect()
+        };
+        Some(tree.reconcile(&snapshot))
     }
 
     /// Take one complete catalog for a background content search.
@@ -121,6 +147,9 @@ impl FileIndex {
         })
     }
 
+    pub fn try_revision(&self) -> Option<u64> {
+        self.state.try_read().ok().map(|s| s.revision)
+    }
     pub fn revision(&self) -> u64 {
         self.state.read().unwrap().revision
     }
@@ -165,8 +194,7 @@ impl FileIndex {
 
 impl Drop for FileIndex {
     fn drop(&mut self) {
-        self.cancelled.store(true, Ordering::Relaxed);
-        let _ = self.wake.try_send(());
+        self.cancel();
     }
 }
 

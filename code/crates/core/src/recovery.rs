@@ -1,4 +1,5 @@
 mod inventory;
+mod retirement;
 use crate::{Document, RestoredTab, WordDocument, Workbook, WorkspaceFile};
 pub use inventory::{DraftInfo, DraftInventory};
 use serde::{Deserialize, Serialize};
@@ -37,7 +38,9 @@ impl PreparedDraft {
 impl DraftStore {
     pub fn new(directory: PathBuf) -> io::Result<Self> {
         fs::create_dir_all(&directory)?;
-        Ok(Self(directory))
+        let store = Self(directory);
+        store.retry_retired()?;
+        Ok(store)
     }
 
     /// Each editing session owns a different recovery file, even for the same document.
@@ -58,8 +61,10 @@ impl DraftStore {
             document: &'a Document,
             text: &'a str,
         }
-        serde_json::to_writer(file.as_file_mut(), &Snapshot { document, text })?;
-        file.flush()?;
+        let mut writer = io::BufWriter::new(file.as_file_mut());
+        serde_json::to_writer(&mut writer, &Snapshot { document, text })?;
+        writer.flush()?;
+        drop(writer);
         file.as_file().sync_all()?;
         Ok(PreparedDraft(file))
     }
@@ -120,7 +125,10 @@ impl DraftStore {
         copy: impl FnOnce(&mut fs::File) -> io::Result<()>,
     ) -> io::Result<PathBuf> {
         let mut meta = NamedTempFile::new_in(&self.0)?;
-        serde_json::to_writer(meta.as_file_mut(), metadata)?;
+        let mut writer = io::BufWriter::new(meta.as_file_mut());
+        serde_json::to_writer(&mut writer, metadata)?;
+        writer.flush()?;
+        drop(writer);
         meta.as_file().sync_all()?;
         if let Some(id) = existing {
             if !id.with_extension(base_suffix).try_exists()? {
@@ -153,11 +161,14 @@ impl DraftStore {
         Ok(slot)
     }
 
-    pub fn remove(path: &Path) -> io::Result<()> {
+    fn unlink(path: &Path) -> io::Result<()> {
         if let Err(err) = fs::remove_file(path)
             && err.kind() != io::ErrorKind::NotFound
         {
             return Err(err);
+        }
+        if path.extension().is_some_and(|ext| ext == "draft") {
+            let _ = fs::remove_file(path.with_extension("saving"));
         }
         if let Some(prefix) = match path.extension().and_then(|ext| ext.to_str()) {
             Some("sheetdraft") => Some("sheetbase-"),
@@ -195,7 +206,7 @@ impl DraftStore {
     pub(crate) fn read_tab(path: &Path) -> io::Result<RestoredTab> {
         #[cfg(any(windows, target_os = "macos"))]
         if path.extension().is_some_and(|ext| ext == "pdfdraft") {
-            let draft = serde_json::from_reader(fs::File::open(path)?)?;
+            let draft = serde_json::from_reader(io::BufReader::new(fs::File::open(path)?))?;
             let doc = crate::PdfDocument::from_checkpoint(&path.with_extension("pdfbase"), draft)?;
             return Ok(RestoredTab {
                 document: WorkspaceFile::Pdf(doc),
@@ -206,12 +217,12 @@ impl DraftStore {
             });
         }
         let (document, text) = if path.extension().is_some_and(|ext| ext == "worddraft") {
-            let draft = serde_json::from_reader(fs::File::open(path)?)?;
+            let draft = serde_json::from_reader(io::BufReader::new(fs::File::open(path)?))?;
             let doc = WordDocument::from_checkpoint(&path.with_extension("wordbase"), draft)?;
             (WorkspaceFile::Word(Box::new(doc)), String::new())
         } else if path.extension().is_some_and(|e| e == "sheetdraft") {
             let draft: crate::workbook::WorkbookDraft =
-                serde_json::from_reader(fs::File::open(path)?)?;
+                serde_json::from_reader(io::BufReader::new(fs::File::open(path)?))?;
             let book = Workbook::from_checkpoint(&path.with_extension(draft.base_suffix()), draft)?;
             (WorkspaceFile::Excel(Box::new(book)), String::new())
         } else {
@@ -230,11 +241,14 @@ impl DraftStore {
 
     pub fn entries(&self) -> io::Result<Vec<PathBuf>> {
         let mut paths = Vec::new();
+        let retired = self.retired_slots()?;
         for entry in fs::read_dir(&self.0)? {
             let path = entry?.path();
-            if path.extension().is_some_and(|ext| {
-                ext == "draft" || ext == "worddraft" || ext == "sheetdraft" || ext == "pdfdraft"
-            }) {
+            if !retired.contains(&path)
+                && path.extension().is_some_and(|ext| {
+                    ext == "draft" || ext == "worddraft" || ext == "sheetdraft" || ext == "pdfdraft"
+                })
+            {
                 paths.push(path);
             }
         }
@@ -242,7 +256,21 @@ impl DraftStore {
         Ok(paths)
     }
 
+    pub fn read_linked(path: &Path, original: &Path) -> io::Result<(WorkspaceFile, String)> {
+        let draft = Self::read(path)?;
+        draft.document.require_editable()?;
+        if draft.document.path() != original {
+            return Err(io::Error::other(crate::ui_format!(
+                "草稿与原文件不匹配",
+                "Draft source does not match"
+            )));
+        }
+        Ok((WorkspaceFile::from_document(draft.document), draft.text))
+    }
+
     pub fn read(path: &Path) -> io::Result<Draft> {
-        Ok(serde_json::from_reader(fs::File::open(path)?)?)
+        Ok(serde_json::from_reader(io::BufReader::new(
+            fs::File::open(path)?,
+        ))?)
     }
 }

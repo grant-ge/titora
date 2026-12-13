@@ -103,21 +103,40 @@ pub struct RestoredTabs {
     pub warnings: Vec<String>,
 }
 
+pub struct PreparedSession {
+    file: NamedTempFile,
+    path: PathBuf,
+}
+impl PreparedSession {
+    pub fn publish(self) -> io::Result<()> {
+        self.file.persist(self.path)?;
+        Ok(())
+    }
+}
+
 impl Session {
     pub fn load(dir: &Path) -> io::Result<Self> {
         match File::open(dir.join("session.json")) {
-            Ok(file) => Ok(serde_json::from_reader(file)?),
+            Ok(file) => Ok(serde_json::from_reader(io::BufReader::new(file))?),
             Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(Self::default()),
             Err(err) => Err(err),
         }
     }
 
     pub fn save(&self, dir: &Path) -> io::Result<()> {
+        self.prepare(dir)?.publish()
+    }
+    pub fn prepare(&self, dir: &Path) -> io::Result<PreparedSession> {
         let mut file = NamedTempFile::new_in(dir)?;
-        serde_json::to_writer(file.as_file_mut(), self)?;
+        let mut writer = io::BufWriter::new(file.as_file_mut());
+        serde_json::to_writer(&mut writer, self)?;
+        io::Write::flush(&mut writer)?;
+        drop(writer);
         file.as_file().sync_all()?;
-        file.persist(dir.join("session.json"))?;
-        Ok(())
+        Ok(PreparedSession {
+            file,
+            path: dir.join("session.json"),
+        })
     }
 
     /// Restore session documents and warm the sheet caches needed to rebuild the window.
@@ -125,8 +144,8 @@ impl Session {
         self.prepare_restored(self.restore_tabs(store))
     }
 
-    /// Keep the visible split and all recoverable edits ready. Clean background tabs
-    /// retain their file locations and view bookmarks until selected.
+    /// Keep the visible split ready. Background placeholders retain their
+    /// bookmark and any bound large text draft until selected.
     pub fn restore_visible(&self, store: Option<&DraftStore>) -> RestoredTabs {
         self.prepare_restored(self.restore_selected(store, true))
     }
@@ -166,8 +185,39 @@ impl Session {
                 Ok(paths) => {
                     let linked: std::collections::BTreeSet<_> =
                         self.tabs.iter().filter_map(|t| t.draft.as_ref()).collect();
+                    // Delay large, explicitly bound background drafts only. Orphans still
+                    // need their real path for matching and must not be silently hidden.
+                    let mut deferred = BTreeMap::new();
+                    if lazy {
+                        for (i, saved) in self.tabs.iter().enumerate() {
+                            if let Some(slot) = &saved.draft
+                                && ![self.active.or(Some(0)), self.pinned, self.editing_peer]
+                                    .contains(&Some(i))
+                                && slot.extension().is_some_and(|ext| ext == "draft")
+                            {
+                                deferred.insert(slot, &saved.path);
+                            }
+                        }
+                    }
                     for path in paths {
                         if self.review_unopened_drafts && !linked.contains(&path) {
+                            continue;
+                        }
+                        if let Some(original) = deferred.get(&path)
+                            && path.metadata().is_ok_and(|m| m.len() >= 256 * 1024)
+                        {
+                            drafts.insert(
+                                path.clone(),
+                                RestoredTab {
+                                    document: WorkspaceFile::Text(crate::Document::deferred(
+                                        (*original).clone(),
+                                    )),
+                                    text: String::new(),
+                                    draft: Some(path),
+                                    text_position: None,
+                                    grid: None,
+                                },
+                            );
                             continue;
                         }
                         match DraftStore::read_tab(&path) {

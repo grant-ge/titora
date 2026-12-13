@@ -1,26 +1,44 @@
+mod persistence;
+mod saving;
+mod tabs;
+use tabs::{DocumentId, TabId};
 #[cfg(target_os = "macos")]
+#[cfg(feature = "native-checks")]
 mod dialogs_check;
+mod resources;
 #[cfg(target_os = "macos")]
+#[cfg(feature = "native-checks")]
 pub(crate) use dialogs_check::DialogsCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod scan_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use scan_check::ScanCheck;
 mod batch;
+#[cfg(feature = "native-checks")]
 pub(crate) use batch::WordMarkdownCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod performance_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use batch::BatchCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use performance_check::PerformanceCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod clipboard_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod image_paste_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use image_paste_check::ImagePasteCheck;
+#[cfg(feature = "native-checks")]
 mod composition_check;
+#[cfg(feature = "native-checks")]
 pub(crate) use composition_check::CompositionCheck;
 mod content_tools;
 mod controls;
@@ -30,39 +48,58 @@ mod ebook;
 mod edit_groups;
 mod format_plugins;
 mod format_preview;
+#[cfg(feature = "native-checks")]
 mod groups_check;
 mod opening;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use opening::check::OpenCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod pdf_views_check;
 mod startup;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use pdf_views_check::PdfViewsCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use recent::startup_choice_check::StartupChoiceCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use startup::check::RestoreCheck;
+#[cfg(feature = "native-checks")]
 mod word_views_check;
+#[cfg(feature = "native-checks")]
 pub(crate) use word_views_check::WordViewsCheck;
+#[cfg(feature = "native-checks")]
 mod workbook_views_check;
+#[cfg(feature = "native-checks")]
 pub(crate) use workbook_views_check::WorkbookViewsCheck;
+#[cfg(feature = "native-checks")]
 mod source_check;
+#[cfg(feature = "native-checks")]
 pub(crate) use groups_check::GroupsCheck;
+#[cfg(feature = "native-checks")]
 pub(crate) use source_check::SourceCheck;
 mod external;
 mod folder_find;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod folder_search_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use folder_search_check::FolderSearchCheck;
 mod grid;
+#[cfg(feature = "native-checks")]
 pub(crate) use grid::FreezeCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use grid::MultiCriteriaCheck;
 #[cfg(any(target_os = "macos", windows))]
+#[cfg(feature = "native-checks")]
 mod grid_check;
 #[cfg(any(target_os = "macos", windows))]
+#[cfg(feature = "native-checks")]
 pub(crate) use grid_check::GridCheck;
 mod folders;
 mod navigation;
@@ -73,86 +110,117 @@ use titora_core::{DiskContent, DiskReport};
 mod clipboard_dib;
 mod markdown_cell;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod markdown_cells_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use markdown_cells_check::MarkdownCellsCheck;
 mod markdown_export;
 mod markdown_image;
 mod markdown_link;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod markdown_location_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use markdown_location_check::MarkdownLocationCheck;
 mod markdown_preview;
 mod markdown_style;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod markdown_writing_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use markdown_writing_check::MarkdownWritingCheck;
 mod markdown_task;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod markdown_tasks_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod native_pointer_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use markdown_tasks_check::MarkdownTasksCheck;
 mod outline;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod recovery_check;
+#[cfg(feature = "native-checks")]
 mod startup_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use recovery_check::RecoveryCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod clause_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod office_return_check;
 mod word_alignment;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod word_delivery_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use office_return_check::OfficeReturnCheck;
 mod word_pictures;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod word_preview_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use word_delivery_check::WordDeliveryCheck;
 mod word_preview_images;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use clause_check::ClauseCheck;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use word_preview_check::WordPreviewCheck;
 mod word_find;
 mod word_page;
+#[cfg(feature = "native-checks")]
 pub(crate) use startup_check::StartupCheck;
 use word_page::WordViewport;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod index_usage_check;
 mod local_data;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use local_data::check::LocalDataCheck;
 mod preferences;
+#[cfg(feature = "native-checks")]
 mod preferences_check;
 mod recent;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use recent::check::RecentCheck;
 mod search_usage;
 use crate::settings::{Typeface, apply_theme, font_family};
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use index_usage_check::IndexUsageCheck;
+#[cfg(feature = "native-checks")]
 pub(crate) use preferences_check::PreferencesCheck;
 #[cfg(any(windows, target_os = "macos"))]
 mod pdf_save;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod pdf_save_check;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use pdf_save_check::PdfSaveCheck;
 #[cfg(any(windows, target_os = "macos"))]
 mod pdf_view;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 mod print_check;
 #[cfg(any(windows, target_os = "macos"))]
 mod print_preview;
 #[cfg(any(windows, target_os = "macos"))]
+#[cfg(feature = "native-checks")]
 pub(crate) use print_check::PrintCheck;
 mod word_to_markdown;
 use crate::dialogs;
@@ -198,7 +266,8 @@ enum EditorKind {
 
 struct Tab {
     deferred: Option<startup::DeferredTab>,
-    identity: Arc<()>,
+    identity: TabId,
+    generation: u64,
     temporary: bool,
     watch: Watcher,
     external: Option<DiskReport>,
@@ -224,7 +293,7 @@ struct Tab {
     #[cfg(any(windows, target_os = "macos"))]
     pdf_peer: Option<PdfTab>,
     #[cfg(any(windows, target_os = "macos"))]
-    pdf_copy: Option<Watcher>,
+    pdf_copy: Option<DocumentId>,
     draft: Option<PathBuf>,
     dirty: bool,
     recovered_checkpoint: Option<SystemTime>,
@@ -332,6 +401,8 @@ pub struct Workspace {
     restoring: Option<Vec<PathBuf>>,
     review_unopened_drafts: bool,
     closing: bool,
+    session_epoch: u64,
+    session_task: Option<Task<()>>,
     focus_after_close: bool,
     message_dialog: MessageDialog,
     recent: titora_core::RecentFiles,
@@ -438,6 +509,8 @@ impl Workspace {
             restoring: None,
             review_unopened_drafts: false,
             closing: false,
+            session_epoch: 0,
+            session_task: None,
             focus_after_close: false,
             message_dialog: MessageDialog::new().set_parent(window),
             recent,
@@ -612,132 +685,6 @@ impl Workspace {
         .detach();
         Self::monitor_files(cx);
         view
-    }
-
-    fn save_session(&mut self, cx: &App) {
-        if self.restoring.is_some() {
-            return;
-        }
-        if self.startup_pending {
-            if self.tree().is_none() && self.tabs.is_empty() {
-                return;
-            }
-            self.startup_pending = false;
-            self._instance.keep_recovery_prompt = false;
-            self.review_unopened_drafts = true;
-            self.quick_open = None;
-        }
-        let session = Session {
-            review_unopened_drafts: self.review_unopened_drafts,
-            folders: self.folders.iter().map(folders::Folder::saved).collect(),
-            root: self.tree().map(|tree| tree.root.clone()),
-            expanded: self.tree().map(Tree::expanded_paths).unwrap_or_default(),
-            plugin_bindings: self
-                .tabs
-                .iter()
-                .filter_map(|t| {
-                    let WorkspaceFile::Text(d) = &t.doc else {
-                        return None;
-                    };
-                    Some((d.path().to_owned(), d.plugin_view.as_ref()?.binding.clone()))
-                })
-                .collect(),
-            format_views: self
-                .tabs
-                .iter()
-                .filter(|t| {
-                    t.format_views != [titora_core::formats::ViewPosition::default(); 2]
-                        && (t.deferred.is_some()
-                            || matches!(&t.doc, WorkspaceFile::Text(d) if d.projection().is_some()))
-                })
-                .map(|t| (t.doc.path().to_owned(), t.format_views))
-                .collect(),
-            tabs: self
-                .tabs
-                .iter()
-                .map(|tab| SavedTab {
-                    path: tab.doc.path().into(),
-                    draft: tab.draft.clone(),
-                    text_position: tab.text_bookmark(cx),
-                    grid: tab
-                        .deferred
-                        .as_ref()
-                        .and_then(|d| d.grid.clone())
-                        .or_else(|| tab.grid.as_ref().and_then(|g| g.bookmark(&tab.doc))),
-                })
-                .collect(),
-            #[cfg(any(windows, target_os = "macos"))]
-            pdf_pages: self
-                .tabs
-                .iter()
-                .filter_map(|t| {
-                    Some((
-                        t.doc.path().into(),
-                        t.deferred
-                            .as_ref()
-                            .and_then(|d| d.page)
-                            .or_else(|| t.pdf.as_ref().map(|p| p.page))?,
-                    ))
-                })
-                .collect(),
-            #[cfg(not(any(windows, target_os = "macos")))]
-            pdf_pages: Default::default(),
-            active: self.active,
-            preview: self.preview,
-            show_outline: self.show_outline,
-            pinned: self.pinned,
-            editing_peer: self.edit_groups.and_then(|g| g.peer),
-            #[cfg(any(windows, target_os = "macos"))]
-            pdf_views: self.active.and_then(|i| self.tabs[i].pdf_views(cx)),
-            #[cfg(not(any(windows, target_os = "macos")))]
-            pdf_views: None,
-            word_scroll_rows: self.active.and_then(|i| {
-                let tab = &self.tabs[i];
-                Some([
-                    tab.word_scroll.as_ref()?.bookmark()?,
-                    tab.source_peer.as_ref()?.word_scroll.as_ref()?.bookmark()?,
-                ])
-            }),
-            source_scroll: self.active.and_then(|i| {
-                let t = &self.tabs[i];
-                let p = t.source_peer.as_ref()?;
-                Some(
-                    [
-                        (&t.editor, &t.grid, &t.word_scroll),
-                        (&p.editor, &p.grid, &p.word_scroll),
-                    ]
-                    .map(|(e, g, word)| {
-                        let pos = g.as_ref().map_or_else(
-                            || {
-                                word.as_ref().map_or_else(
-                                    || e.read(cx).source_scroll_offset(),
-                                    |s| s.offset(),
-                                )
-                            },
-                            |g| g.scroll_handle().offset(),
-                        );
-                        [pos.x.into(), pos.y.into()]
-                    }),
-                )
-            }),
-            peer_grid: self.active.and_then(|i| {
-                let t = &self.tabs[i];
-                t.source_peer.as_ref()?.grid.as_ref()?.bookmark(&t.doc)
-            }),
-            peer_selection: self
-                .active
-                .and_then(|i| self.tabs[i].source_peer.as_ref())
-                .filter(|p| p.grid.is_none())
-                .and_then(|p| Tab::source_bookmark(p.editor.read(cx), p.paragraph)),
-            active_on_right: self.edit_groups.is_some_and(|g| g.right),
-            temporary: self.tabs.iter().position(|tab| tab.temporary),
-        };
-        if let Err(err) = session.save(&self.data) {
-            self.status = ui_format!(
-                "工作区记录保存失败：{err}",
-                "Could not save workspace: {err}"
-            );
-        }
     }
 
     fn find_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -983,7 +930,7 @@ impl Workspace {
                 if page != tab.page || zoom != tab.zoom {
                     tab.zoom = zoom;
                     tab.page = page;
-                    s.save_session(c);
+                    s.schedule_session(c);
                 }
             }
             c.notify();
@@ -1103,7 +1050,8 @@ impl Workspace {
             .then(|| Self::observe_format_controls(&editor, window, cx));
         Tab {
             deferred: None,
-            identity: Arc::new(()),
+            identity: TabId::new(),
+            generation: 0,
             temporary: false,
             watch: Arc::new(std::sync::Mutex::new(doc.watch_disk())),
             external: None,
@@ -1261,7 +1209,7 @@ impl Workspace {
                             this.refresh_word_peer(index, w, cx);
                         }
                     }
-                    let watch = this.tabs[index].watch.clone();
+                    let version = this.tabs[index].document_id();
                     let timer = cx.background_executor().timer(Duration::from_millis(550));
                     this.tabs[index].pending = Some(cx.spawn(async move |view, cx| {
                         timer.await;
@@ -1269,7 +1217,7 @@ impl Workspace {
                             let Some(index) = view
                                 .tabs
                                 .iter()
-                                .position(|tab| Arc::ptr_eq(&tab.watch, &watch))
+                                .position(|tab| tab.document_id() == version)
                             else {
                                 return;
                             };
@@ -1416,438 +1364,6 @@ impl Workspace {
         }
     }
 
-    fn tab_index(&self, id: EntityId) -> Option<usize> {
-        self.tabs.iter().position(|t| {
-            t.editor.entity_id() == id
-                || t.source_peer
-                    .as_ref()
-                    .is_some_and(|p| p.editor.entity_id() == id)
-        })
-    }
-
-    fn close_document(&mut self, w: &mut Window, c: &mut Context<Self>) {
-        self.opening.leave(None);
-        let count = self.tabs.len();
-        self.close_active(c);
-        if self.tabs.len() < count {
-            self.focus_document(w, c);
-        }
-    }
-
-    fn close_active(&mut self, cx: &mut Context<Self>) {
-        let Some(index) = self.active else { return };
-        self.close_tab(index, cx);
-    }
-
-    fn close_tab(&mut self, index: usize, cx: &mut Context<Self>) {
-        if let Err(err) = self.tabs[index].check_formula_entry(cx) {
-            self.status = err.to_string();
-            cx.notify();
-            return;
-        }
-        if self.tabs[index].dirty {
-            let identity = self.tabs[index].identity.clone();
-            let revision = self.tabs[index].local_edits;
-            let response = self
-                .message_dialog
-                .clone()
-                .set_title(crate::tr("关闭文档"))
-                .set_description(ui_format!(
-                    "保存对 {} 的修改？",
-                    "Save changes to {}?",
-                    self.tabs[index].doc.path().display()
-                ))
-                .set_buttons(MessageButtons::YesNoCancelCustom(
-                    crate::tr("保存").into(),
-                    crate::tr("放弃修改").into(),
-                    crate::tr("取消").into(),
-                ))
-                .show();
-            dialogs::run(cx, response, move |s, result, cx| {
-                let Some(index) = s
-                    .tabs
-                    .iter()
-                    .position(|t| Arc::ptr_eq(&identity, &t.identity))
-                else {
-                    return;
-                };
-                if s.tabs[index].local_edits != revision {
-                    s.status = ui_format!(
-                        "文档已有新修改，请重新确认关闭",
-                        "Document changed. Confirm closing again."
-                    );
-                    cx.notify();
-                    return;
-                }
-                match result {
-                    MessageDialogResult::Custom(ref text) if text == crate::tr("保存") => {
-                        let text = s.tabs[index].editor.read(cx).committed_value();
-                        if let Err(err) = s.tabs[index].sync_editor(cx) {
-                            s.status = ui_format!("保存失败：{err}", "Save failed: {err}");
-                            cx.notify();
-                            return;
-                        }
-                        s.write_tab(index, None, text.as_ref(), cx);
-                    }
-                    MessageDialogResult::Yes => {
-                        let text = s.tabs[index].editor.read(cx).committed_value();
-                        if s.tabs[index].sync_editor(cx).is_err() {
-                            return;
-                        }
-                        s.write_tab(index, None, text.as_ref(), cx);
-                    }
-                    MessageDialogResult::Custom(ref text) if text == crate::tr("放弃修改") => {
-                        s.tabs[index].dirty = false;
-                    }
-                    MessageDialogResult::No => s.tabs[index].dirty = false,
-                    _ => return,
-                }
-                if !s.tabs[index].dirty {
-                    // The sheet returns after close_document has already finished.
-                    let active = s.active == Some(index);
-                    let count = s.tabs.len();
-                    s.finish_close(index, cx);
-                    s.focus_after_close = active && s.tabs.len() < count;
-                }
-            });
-            return;
-        }
-        self.finish_close(index, cx);
-    }
-
-    fn finish_close(&mut self, index: usize, cx: &mut Context<Self>) {
-        if let Some(path) = &self.tabs[index].draft
-            && let Err(err) = DraftStore::remove(path)
-        {
-            self.tabs[index].dirty = true;
-            self.status = ui_format!("草稿清理失败：{err}", "Could not clean up draft: {err}");
-            cx.notify();
-            return;
-        }
-        #[cfg(any(windows, target_os = "macos"))]
-        if self.tabs[index].pdf_copy.is_some() {
-            self.status = crate::tr("已关闭文档，并取消此次另存").into();
-        }
-        navigation::Place::push(
-            &mut self.recently_closed,
-            navigation::Place::capture(&self.tabs[index], cx),
-        );
-        let was_active = self.active == Some(index);
-        self.remove_tab(index);
-        self.prune_folders();
-        if was_active && let Some(i) = self.active {
-            let path = self.tabs[i].doc.path().to_owned();
-            self.reveal_document(&path, cx);
-        }
-        self.save_session(cx);
-        cx.notify();
-    }
-
-    fn remove_tab(&mut self, index: usize) {
-        let remap = |i: usize| {
-            if i == index {
-                None
-            } else {
-                Some(i - usize::from(i > index))
-            }
-        };
-        self.clear_disk_preview(index);
-        self.tabs.remove(index);
-        self.pinned = self.pinned.and_then(remap);
-        let peer = self.edit_groups.and_then(|g| g.peer).and_then(remap);
-        let active = self.active.and_then(remap).or_else(|| {
-            (index..self.tabs.len())
-                .chain((0..index).rev())
-                .find(|i| Some(*i) != peer)
-        });
-        self.active = active.or(peer);
-        if let Some(g) = &mut self.edit_groups {
-            if active.is_none() || (g.peer.is_some() && peer.is_none()) {
-                self.edit_groups = None;
-            } else {
-                g.peer = peer;
-            }
-        }
-    }
-
-    fn stage_text_draft(&mut self, index: usize, cx: &mut Context<Self>) -> bool {
-        let tab = &self.tabs[index];
-        let (WorkspaceFile::Markdown(doc) | WorkspaceFile::Text(doc)) = &tab.doc else {
-            return false;
-        };
-        let Some(store) = self.store.clone() else {
-            return false;
-        };
-        if !tab.dirty {
-            return true;
-        }
-        let doc = doc.clone();
-        let text = tab.editor.read(cx).committed_value();
-        let owner = tab.watch.clone();
-        let revision = tab.local_edits;
-        let write = cx
-            .background_executor()
-            .spawn(async move { store.prepare_text(&doc, &text) });
-        self.tabs[index].pending = Some(cx.spawn(async move |view, cx| {
-            let result = write.await;
-            let _ = view.update(cx, |s, cx| {
-                let Some(t) = s.tabs.iter_mut().find(|t| {
-                    Arc::ptr_eq(&owner, &t.watch) && t.dirty && t.local_edits == revision
-                }) else {
-                    return;
-                };
-                match result.and_then(|draft| draft.commit(t.draft.as_deref())) {
-                    Ok(path) => {
-                        t.draft = Some(path);
-                        s.local_data.refresh();
-                        s.save_session(cx);
-                    }
-                    Err(e) => {
-                        s.status = ui_format!("草稿写入失败：{e}", "Could not save draft: {e}")
-                    }
-                }
-                cx.notify();
-            });
-        }));
-        true
-    }
-
-    fn checkpoint(&mut self, index: usize, cx: &App) -> io::Result<()> {
-        let tab = &mut self.tabs[index];
-        tab.check_formula_entry(cx)?;
-        if tab.dirty {
-            let store = self
-                .store
-                .as_ref()
-                .ok_or_else(|| io::Error::other(crate::tr("无法访问恢复目录")))?;
-            let text = tab.editor.read(cx).committed_value();
-            tab.sync_editor(cx)?;
-            tab.draft = Some(match &tab.doc {
-                WorkspaceFile::Markdown(doc) | WorkspaceFile::Text(doc) => {
-                    store.checkpoint(tab.draft.as_deref(), doc, text.as_ref())?
-                }
-                WorkspaceFile::Excel(book) => {
-                    store.checkpoint_workbook(tab.draft.as_deref(), book)?
-                }
-                #[cfg(any(windows, target_os = "macos"))]
-                WorkspaceFile::Pdf(doc) => store.checkpoint_pdf(tab.draft.as_deref(), doc)?,
-                WorkspaceFile::Word(doc) => store.checkpoint_word(tab.draft.as_deref(), doc)?,
-            });
-            self.local_data.refresh();
-            self.save_session(cx);
-        }
-        Ok(())
-    }
-
-    pub fn may_close(&mut self, cx: &mut Context<Self>) -> bool {
-        if let Err(err) = self.tabs.iter().try_for_each(|t| t.check_formula_entry(cx)) {
-            self.status = err.to_string();
-            cx.notify();
-            return false;
-        }
-        if !self.tabs.iter().any(|tab| tab.dirty) {
-            self.save_session(cx);
-            return true;
-        }
-        if self.closing {
-            return false;
-        }
-        self.closing = true;
-        let response = self
-            .message_dialog
-            .clone()
-            .set_title(crate::tr("关闭 titora"))
-            .set_description(crate::tr(
-                "有未保存的文档。保留草稿后，下次打开 titora 可继续编辑。",
-            ))
-            .set_buttons(MessageButtons::OkCancelCustom(
-                crate::tr("保留草稿并关闭").into(),
-                crate::tr("继续编辑").into(),
-            ))
-            .show();
-        dialogs::run(cx, response, |s, choice, cx| {
-            s.closing = false;
-            if choice != MessageDialogResult::Ok
-                && choice != MessageDialogResult::Custom(crate::tr("保留草稿并关闭").into())
-            {
-                return;
-            }
-            for index in 0..s.tabs.len() {
-                if let Err(err) = s.checkpoint(index, cx) {
-                    s.status = ui_format!("无法保留草稿：{err}", "Could not keep drafts: {err}");
-                    cx.notify();
-                    return;
-                }
-            }
-            s.save_session(cx);
-            cx.quit();
-        });
-        false
-    }
-
-    fn save(&mut self, copy: bool, cx: &mut Context<Self>) {
-        let Some(index) = self.active else { return };
-        #[cfg(any(windows, target_os = "macos"))]
-        if self.tabs[index].pdf_copy.is_some() {
-            self.status = crate::tr("PDF 正在另存，请稍候").into();
-            cx.notify();
-            return;
-        }
-        let tab = &mut self.tabs[index];
-        if tab.read_only_source() {
-            return;
-        }
-        let text = tab.editor.read(cx).committed_value();
-        if let Err(err) = tab.sync_editor(cx) {
-            self.status = ui_format!("保存失败：{err}", "Save failed: {err}");
-            cx.notify();
-            return;
-        }
-        if copy {
-            let id = tab.editor.entity_id();
-            let dialog = match &tab.doc {
-                #[cfg(any(windows, target_os = "macos"))]
-                WorkspaceFile::Pdf(_) => FileDialog::new().add_filter("PDF", &["pdf"]),
-                WorkspaceFile::Excel(_) => FileDialog::new().add_filter("Excel", &["xlsx"]),
-                WorkspaceFile::Word(_) => FileDialog::new().add_filter("Word", &["docx"]),
-                WorkspaceFile::Text(_) => {
-                    FileDialog::new().add_filter(crate::tr("UTF-8 文本"), &["txt"])
-                }
-                WorkspaceFile::Markdown(_) => FileDialog::new().add_filter("Markdown", &["md"]),
-            };
-            dialogs::run(
-                cx,
-                dialog.set_file_name(name(tab.doc.path())).save_file(),
-                move |s, target, cx| {
-                    let Some(target) = target else { return };
-                    let Some(index) = s.tab_index(id) else { return };
-                    let text = s.tabs[index].editor.read(cx).committed_value();
-                    if let Err(err) = s.tabs[index].sync_editor(cx) {
-                        s.status = ui_format!("保存失败：{err}", "Save failed: {err}");
-                        cx.notify();
-                        return;
-                    }
-                    s.write_tab(index, Some(target.path()), text.as_ref(), cx);
-                },
-            );
-        } else if let WorkspaceFile::Text(doc) | WorkspaceFile::Markdown(doc) = &tab.doc {
-            let doc = doc.clone();
-            let owner = tab.watch.clone();
-            let revision = tab.local_edits;
-            let write = cx
-                .background_executor()
-                .spawn(async move { doc.prepare_save(&text) });
-            tab.text_save = Some(cx.spawn(async move |view, cx| {
-                let prepared = write.await;
-                let _ = view.update(cx, |s, cx| {
-                    let Some(i) = s.tabs.iter().position(|t| Arc::ptr_eq(&owner, &t.watch)) else {
-                        return;
-                    };
-                    let t = &mut s.tabs[i];
-                    let (WorkspaceFile::Text(doc) | WorkspaceFile::Markdown(doc)) = &mut t.doc
-                    else {
-                        return;
-                    };
-                    match prepared.and_then(|save| save.commit(doc)) {
-                        Ok(()) if t.local_edits == revision => s.did_save(i, false, cx),
-                        Ok(()) => {
-                            t.watch = Arc::new(std::sync::Mutex::new(t.doc.watch_disk()));
-                            s.stage_text_draft(i, cx);
-                        }
-                        Err(e) => s.status = ui_format!("保存失败：{e}", "Save failed: {e}"),
-                    }
-                    s.save_session(cx);
-                    cx.notify();
-                });
-            }));
-        } else {
-            self.write_tab(index, None, text.as_ref(), cx);
-        }
-    }
-
-    fn write_tab(
-        &mut self,
-        index: usize,
-        target: Option<&Path>,
-        text: &str,
-        cx: &mut Context<Self>,
-    ) {
-        #[cfg(any(windows, target_os = "macos"))]
-        if let (Some(path), WorkspaceFile::Pdf(_)) = (target, &self.tabs[index].doc) {
-            self.start_pdf_copy(index, path.to_owned(), cx).detach();
-            return;
-        }
-        let tab = &mut self.tabs[index];
-        let result = match target {
-            Some(path) => tab.doc.save_as(path, text),
-            None => tab.doc.save(text),
-        };
-        match result {
-            Ok(()) => self.did_save(index, target.is_some(), cx),
-            Err(err) => self.status = ui_format!("保存失败：{err}", "Save failed: {err}"),
-        }
-        self.save_session(cx);
-        cx.notify();
-    }
-
-    fn did_save(&mut self, index: usize, copy: bool, cx: &mut Context<Self>) {
-        let tab = &mut self.tabs[index];
-        #[cfg(any(windows, target_os = "macos"))]
-        if let WorkspaceFile::Pdf(doc) = &tab.doc {
-            for pdf in tab.pdf.iter().chain(tab.pdf_peer.iter()) {
-                pdf.view.update(cx, |v, c| v.saved(doc.clone(), c));
-            }
-        }
-        if self
-            .disk_preview
-            .as_ref()
-            .is_some_and(|(owner, _)| Arc::ptr_eq(owner, &tab.watch))
-        {
-            self.disk_preview = None;
-        }
-        tab.watch = Arc::new(std::sync::Mutex::new(tab.doc.watch_disk()));
-        tab.external = None;
-        tab.pending = None;
-        tab.temporary = false;
-        tab.dirty = false;
-        tab.recovered_checkpoint = None;
-        tab.saved_revision = Some(tab.local_edits);
-        if self.active == Some(index) {
-            self.status.clear();
-        }
-        if let Some(path) = tab.draft.as_ref() {
-            match DraftStore::remove(path) {
-                Ok(()) => tab.draft = None,
-                Err(err) => {
-                    self.status = ui_format!(
-                        "{} 的旧草稿清理失败：{err}",
-                        "Could not remove the old draft for {}: {err}",
-                        name(tab.doc.path())
-                    )
-                }
-            }
-        }
-        if copy {
-            let path = tab.doc.path().to_owned();
-            if self.active == Some(index) {
-                self.reveal_document(&path, cx);
-                self.prune_folders();
-            }
-            self.register_saved_copy(&path);
-            let order = self.recent.request();
-            self.remember_open(&path, order, cx);
-        }
-    }
-
-    fn register_saved_copy(&mut self, path: &Path) {
-        if let Err(err) = self.file_created(path) {
-            self.status.push_str(&ui_format!(
-                "，目录刷新失败：{err}",
-                "; could not refresh folder: {err}"
-            ));
-        }
-    }
-
     #[cfg(any(windows, target_os = "macos"))]
     fn print_pdf(&mut self, w: &mut Window, c: &mut Context<Self>) {
         let Some(i) = self.active else { return };
@@ -1988,7 +1504,7 @@ impl Workspace {
             let n = self.tabs.len();
             self.select_document((i + if forward { 1 } else { n - 1 }) % n, w, c);
             self.focus_document(w, c);
-            self.save_session(c);
+            self.schedule_session(c);
             c.notify();
         }
     }
@@ -2316,6 +1832,7 @@ impl Render for Workspace {
         {
             self.materialize(i, window, cx);
         }
+        self.update_visual_resources(cx);
         if std::mem::take(&mut self.focus_after_close) {
             self.focus_document(window, cx);
         }
@@ -2670,7 +2187,7 @@ impl Render for Workspace {
                         .when(tab.external.is_some(), |v| v.child(crate::tr("· 磁盘变化")))
                         .when(tab.dirty, |v| v.child("•"))
                         .when(!single && !compact && document_commands_available, |v| {
-                            let identity = tab.identity.clone();
+                            let identity = tab.identity;
                             v.child(
                                 div()
                                     .id(("close-tab", i))
@@ -2693,10 +2210,8 @@ impl Render for Workspace {
                                     })
                                     .on_click(cx.listener(move |s, _, w, c| {
                                         c.stop_propagation();
-                                        let Some(i) = s
-                                            .tabs
-                                            .iter()
-                                            .position(|t| Arc::ptr_eq(&identity, &t.identity))
+                                        let Some(i) =
+                                            s.tabs.iter().position(|t| identity == t.identity)
                                         else {
                                             return;
                                         };
@@ -2715,7 +2230,7 @@ impl Render for Workspace {
                                     move |s, _: &crate::ActivateControl, w, c| {
                                         s.select_document(i, w, c);
                                         s.focus_document(w, c);
-                                        s.save_session(c);
+                                        s.schedule_session(c);
                                         c.notify();
                                     },
                                 ))
@@ -2727,7 +2242,7 @@ impl Render for Workspace {
                             s.opening.leave(None);
                             s.select_document(i, w, cx);
                             s.focus_document(w, cx);
-                            s.save_session(cx);
+                            s.schedule_session(cx);
                             cx.notify();
                         })),
                 );
@@ -2738,7 +2253,7 @@ impl Render for Workspace {
                     .iter()
                     .map(|tab| {
                         let path = tab.doc.path();
-                        (tab.watch.clone(), tab_label(path))
+                        (tab.identity, tab_label(path))
                     })
                     .collect();
                 let owner = cx.weak_entity();
@@ -2767,25 +2282,24 @@ impl Render for Workspace {
                             .tooltip(crate::tr("切换文档"))
                             .dropdown_menu(move |mut menu, _, _| {
                                 menu = content_tools::popup(menu);
-                                for (i, (watch, label)) in documents.iter().enumerate() {
+                                for (i, (id, label)) in documents.iter().enumerate() {
                                     let owner = owner.clone();
-                                    let watch = watch.clone();
+                                    let id = *id;
                                     menu = menu.item(
                                         gpui_component::menu::PopupMenuItem::new(label.clone())
                                             .checked(i == index)
                                             .on_click(move |_, w, c| {
                                                 let owner = owner.clone();
-                                                let watch = watch.clone();
                                                 w.defer(c, move |w, c| {
                                                     let _ = owner.update(c, |s, c| {
-                                                        if let Some(i) =
-                                                            s.tabs.iter().position(|t| {
-                                                                Arc::ptr_eq(&t.watch, &watch)
-                                                            })
+                                                        if let Some(i) = s
+                                                            .tabs
+                                                            .iter()
+                                                            .position(|t| t.identity == id)
                                                         {
                                                             s.select_document(i, w, c);
                                                             s.focus_document(w, c);
-                                                            s.save_session(c);
+                                                            s.schedule_session(c);
                                                             c.notify();
                                                         }
                                                     });

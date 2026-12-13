@@ -20,8 +20,8 @@ impl Workspace {
             .read(cx)
             .document
             .clone();
-        let owner = tab.watch.clone();
-        tab.pdf_copy = Some(owner.clone());
+        let owner = tab.document_id();
+        tab.pdf_copy = Some(owner);
         self.status = ui_format!("正在另存 {}", "Saving a copy of {}", name(&path));
         let executor = cx.background_executor().clone();
         let prepare = move |snapshot: PdfDocument| {
@@ -47,20 +47,19 @@ impl Workspace {
 
     fn finish_pdf_copy(
         &mut self,
-        owner: &Watcher,
+        owner: &DocumentId,
         revision: &PdfDocument,
         prepared: io::Result<PreparedPdfCopy>,
         cx: &mut Context<Self>,
     ) -> Option<PdfDocument> {
         // A closed or reloaded tab no longer owns the request. Dropping the stage
         // here also prevents an old request from publishing into a reopened tab.
-        let index = self.tabs.iter().position(|t| {
-            t.pdf_copy
-                .as_ref()
-                .is_some_and(|pending| Arc::ptr_eq(pending, owner))
-        })?;
+        let index = self
+            .tabs
+            .iter()
+            .position(|t| t.pdf_copy.as_ref().is_some_and(|pending| pending == owner))?;
         let tab = &mut self.tabs[index];
-        if !Arc::ptr_eq(owner, &tab.watch) {
+        if *owner != tab.document_id() {
             tab.pdf_copy = None;
             self.status = crate::tr("文件已移动或重载，请重新另存").into();
             cx.notify();
