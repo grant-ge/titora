@@ -8,7 +8,7 @@ Titora is a local document workspace for editing Word and Markdown files, checki
 
 ## Install on Apple Silicon
 
-Open `Titora-0.1.146-macOS-arm64-signed.dmg`, drag **Titora** to **Applications**, eject the disk image and open Titora from Applications. The notarized installer is 255.7 MiB and includes calibre and DjVuLibre for offline reading. [0.1.146 release notes, signature and checksum (Chinese)](docs/macOS发布-0.1.146.md)
+Open [`Titora-0.1.147-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.147/Titora-0.1.147-macOS-arm64-signed.dmg), drag **Titora** to **Applications**, eject the disk image and open Titora from Applications. The notarized installer is 255.6 MiB and includes calibre and DjVuLibre for offline reading. [0.1.147 release notes, signature and checksum (Chinese)](docs/macOS发布-0.1.147.md)
 
 ## Work with multiple folders
 
@@ -62,7 +62,7 @@ The following project documents are in Chinese.
 
 - [Product requirements](docs/产品需求.md) · [Interaction prototype](code/demo/index.html) · [Desktop visual guidelines](docs/桌面视觉规范.md)
 - [Build and installation checks](docs/原生工程包复核.md) · [GitHub release process](docs/GitHub发布.md) · [Iteration plan](docs/迭代计划.md)
-- [Architecture and resource lifetime review](docs/技术架构与资源生命周期审查-0.1.146.md) · [Development build changes, benchmarks and open issues](docs/稳定性与资源治理实施记录.md)
+- [Architecture and resource lifetime review](docs/技术架构与资源生命周期审查-0.1.146.md) · [Stability improvements, benchmarks and open issues](docs/稳定性与资源治理实施记录.md)
 - [Startup, large-folder benchmarks and known limits](docs/性能与稳定性改造-0.1.144.md)
 
 After editing Rust code, run `cargo fmt --all -- --check` from `code/`. When submitting changes, include the file formats, platforms and workflows you tested.

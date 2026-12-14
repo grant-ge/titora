@@ -8,7 +8,7 @@ Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 
 
 ## 在 Apple 芯片 Mac 上安装
 
-打开 `Titora-0.1.146-macOS-arm64-signed.dmg`，将 **Titora** 拖入「应用程序」，推出磁盘映像，再从「应用程序」打开。安装包为 255.7 MiB，已通过 Apple 公证，内含 calibre 和 DjVuLibre，可离线阅读。[0.1.146 更新内容、签名与校验值](docs/macOS发布-0.1.146.md)
+打开 [`Titora-0.1.147-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.147/Titora-0.1.147-macOS-arm64-signed.dmg)，将 **Titora** 拖入「应用程序」，推出磁盘映像，再从「应用程序」打开。安装包为 255.6 MiB，已通过 Apple 公证，内含 calibre 和 DjVuLibre，可离线阅读。[0.1.147 更新内容、签名与校验值](docs/macOS发布-0.1.147.md)
 
 ## 使用多个文件夹
 
@@ -60,7 +60,7 @@ python3 scripts/build_desktop.py package --offline
 
 - [产品需求](docs/产品需求.md) · [交互原型](code/demo/index.html) · [桌面视觉规范](docs/桌面视觉规范.md)
 - [构建、安装和验收](docs/原生工程包复核.md) · [GitHub 构建与发行](docs/GitHub发布.md) · [迭代计划](docs/迭代计划.md)
-- [架构与资源生命周期审查](docs/技术架构与资源生命周期审查-0.1.146.md) · [开发版改造、性能复测与待查问题](docs/稳定性与资源治理实施记录.md)
+- [架构与资源生命周期审查](docs/技术架构与资源生命周期审查-0.1.146.md) · [稳定性改造、性能复测与待查问题](docs/稳定性与资源治理实施记录.md)
 - [启动、大目录性能实测与已知限制](docs/性能与稳定性改造-0.1.144.md)
 
 修改 Rust 代码后，在 `code/` 下运行 `cargo fmt --all -- --check`。提交变更时请注明验证过的格式、平台和操作。

@@ -1,0 +1,74 @@
+[
+  {
+    "round": 1,
+    "mode": "source-views",
+    "phase": "write",
+    "result": "OK"
+  },
+  {
+    "round": 1,
+    "mode": "source-views",
+    "phase": "reopen",
+    "result": "OK"
+  },
+  {
+    "round": 1,
+    "mode": "markdown-tasks",
+    "phase": "write",
+    "result": "OK"
+  },
+  {
+    "round": 1,
+    "mode": "markdown-tasks",
+    "phase": "reopen",
+    "result": "OK"
+  },
+  {
+    "round": 2,
+    "mode": "source-views",
+    "phase": "write",
+    "result": "OK"
+  },
+  {
+    "round": 2,
+    "mode": "source-views",
+    "phase": "reopen",
+    "result": "OK"
+  },
+  {
+    "round": 2,
+    "mode": "markdown-tasks",
+    "phase": "write",
+    "result": "OK"
+  },
+  {
+    "round": 2,
+    "mode": "markdown-tasks",
+    "phase": "reopen",
+    "result": "OK"
+  },
+  {
+    "round": 3,
+    "mode": "source-views",
+    "phase": "write",
+    "result": "OK"
+  },
+  {
+    "round": 3,
+    "mode": "source-views",
+    "phase": "reopen",
+    "result": "OK"
+  },
+  {
+    "round": 3,
+    "mode": "markdown-tasks",
+    "phase": "write",
+    "result": "OK"
+  },
+  {
+    "round": 3,
+    "mode": "markdown-tasks",
+    "phase": "reopen",
+    "result": "OK"
+  }
+]

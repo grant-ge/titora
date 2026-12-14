@@ -1,0 +1,41 @@
+{
+  "result.txt": "Titora 0.1.147 OK",
+  "source.txt": "OK",
+  "source-reopen.txt": "OK",
+  "tasks.txt": "OK",
+  "tasks-reopen.txt": "OK",
+  "close": {
+    "status": "passed",
+    "panels": [
+      "open-file",
+      "open-folder",
+      "save-as",
+      "close-document",
+      "close-window"
+    ],
+    "backgroundCloseCancel": true,
+    "asyncUpdateWhileVisible": true,
+    "cancelPreservedDocument": true,
+    "narrowPreviewAction": true,
+    "narrowToolbarButtons": true,
+    "folderNavigation": true,
+    "closeFolderCancelSaveDiscard": true,
+    "folderSaveFailurePreservedTabs": true
+  },
+  "ordinary": {
+    "loadingFrameUs": 19093,
+    "restoredFrameUs": 95843,
+    "restoredDocuments": 4,
+    "queuedOpen": false,
+    "protectedSavedSession": true,
+    "savedPdfPage": 3
+  },
+  "incoming": {
+    "loadingFrameUs": 19665,
+    "restoredFrameUs": 90211,
+    "restoredDocuments": 4,
+    "queuedOpen": true,
+    "protectedSavedSession": true,
+    "savedPdfPage": 3
+  }
+}
