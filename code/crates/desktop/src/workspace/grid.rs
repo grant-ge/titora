@@ -1,3 +1,5 @@
+mod ribbon_actions;
+pub(super) use ribbon_actions::RibbonAction;
 mod colors;
 mod csv;
 mod fill;
@@ -75,7 +77,7 @@ pub(super) struct GridState {
     pub editing: bool,
     pub(super) formula: Option<(Entity<InputState>, String)>,
     pub range: Option<CellRange>,
-    cursor: (usize, usize),
+    pub(super) cursor: (usize, usize),
     pub(super) focus: FocusHandle,
     pub(super) location: Entity<InputState>,
     pub(super) filter_panel: Option<filter::FilterPanel>,
@@ -873,6 +875,7 @@ impl Workspace {
         interactive: bool,
         peer: bool,
         pane_width: f32,
+        ribbon_out: Option<&mut Option<ribbon::SheetTools>>,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let mut pane = div()
@@ -1045,30 +1048,36 @@ impl Workspace {
         }
         if interactive {
             let compact = pane_width < 480.;
-            let mut tools = content_tools::bar(cx);
-            for (id, label, icon, paste) in [
-                (
-                    "grid-copy-values",
-                    crate::tr("复制值"),
-                    Icon::new(IconName::Copy),
-                    false,
-                ),
-                (
-                    "grid-paste-values",
-                    crate::tr("粘贴值"),
-                    Icon::default().path("brand/clipboard.svg"),
-                    true,
-                ),
-            ] {
-                tools = tools.child(
-                    content_tools::icon_button(id, icon, label)
-                        .disabled(grid.range.is_none())
-                        .on_click(
-                            cx.listener(move |s, _, w, c| s.grid_clipboard(index, paste, w, c)),
-                        ),
-                );
+            let mut tools = if OFFICE.sheet_ribbon {
+                div().flex().items_center().flex_shrink_0().gap_1()
+            } else {
+                content_tools::bar(cx)
+            };
+            if !OFFICE.sheet_ribbon {
+                for (id, label, icon, paste) in [
+                    (
+                        "grid-copy-values",
+                        crate::tr("复制值"),
+                        Icon::new(IconName::Copy),
+                        false,
+                    ),
+                    (
+                        "grid-paste-values",
+                        crate::tr("粘贴值"),
+                        Icon::default().path("brand/clipboard.svg"),
+                        true,
+                    ),
+                ] {
+                    tools = tools.child(
+                        content_tools::icon_button(id, icon, label)
+                            .disabled(grid.range.is_none())
+                            .on_click(
+                                cx.listener(move |s, _, w, c| s.grid_clipboard(index, paste, w, c)),
+                            ),
+                    );
+                }
+                tools = tools.child(content_tools::divider(cx));
             }
-            tools = tools.child(content_tools::divider(cx));
             let pages = [
                 (
                     crate::tr("上一页"),
@@ -1246,7 +1255,7 @@ impl Workspace {
                 }
                 menu
             };
-            if compact {
+            if compact && !OFFICE.sheet_ribbon {
                 let focus = grid.focus.clone();
                 tools = tools.child(
                     content_tools::text_menu(
@@ -1279,10 +1288,24 @@ impl Workspace {
                 .dropdown_menu_with_anchor(Corner::TopRight, pane_items);
                 #[cfg(feature = "native-checks")]
                 let pane_menu = freeze_check::measure_menu(pane_menu, cx);
-                tools = tools.child(data_menu).child(pane_menu);
+                tools = tools
+                    .when(!OFFICE.sheet_ribbon, |row| row.child(data_menu))
+                    .child(pane_menu);
             }
-            // Keep commands above filter details and the formula line.
-            pane = pane.child(tools);
+            if let Some(out) = ribbon_out {
+                *out = Some(ribbon::SheetTools {
+                    menu: Some(tools),
+                    filter_col,
+                    sortable: sort_range.is_some(),
+                    frozen: frozen.is_some(),
+                    filling,
+                    fillable,
+                    undo,
+                    redo,
+                });
+            } else if !OFFICE.sheet_ribbon {
+                pane = pane.child(tools);
+            }
             if grid.show_export {
                 let sep = match grid.delimiter {
                     CsvDelimiter::Comma => crate::tr("逗号"),

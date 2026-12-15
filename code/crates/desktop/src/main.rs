@@ -26,6 +26,26 @@ struct DesktopAssets;
 
 const APP_ASSETS: &[(&str, &[u8])] = &[
     (
+        "brand/bold.svg",
+        include_bytes!("../../../packaging/assets/bold.svg"),
+    ),
+    (
+        "brand/italic.svg",
+        include_bytes!("../../../packaging/assets/italic.svg"),
+    ),
+    (
+        "brand/underline.svg",
+        include_bytes!("../../../packaging/assets/underline.svg"),
+    ),
+    (
+        "brand/amount.svg",
+        include_bytes!("../../../packaging/assets/amount.svg"),
+    ),
+    (
+        "brand/fill.svg",
+        include_bytes!("../../../packaging/assets/fill.svg"),
+    ),
+    (
         WORDMARK_ASSET,
         include_bytes!("../../../packaging/assets/titora-wordmark.svg"),
     ),
@@ -134,6 +154,7 @@ actions!(
         ShowOutline,
         SplitSource,
         ToggleEditGroups,
+        ToggleRibbon,
         SwitchEditGroup,
         ToggleExport,
         NextDocument,
@@ -504,6 +525,7 @@ fn main() {
             KeyBinding::new("secondary-b", ToggleBold, Some("TitoraMarkdown")),
             KeyBinding::new("secondary-i", ToggleItalic, Some("TitoraMarkdown")),
             KeyBinding::new("secondary-alt-shift-2", SplitSource, Some("Titora")),
+            KeyBinding::new("ctrl-f1", ToggleRibbon, Some("Titora")),
             KeyBinding::new("secondary-alt-2", ToggleEditGroups, Some("Titora")),
             KeyBinding::new("ctrl-tab", NextDocument, Some("Titora")),
             KeyBinding::new("ctrl-shift-tab", PreviousDocument, Some("Titora")),

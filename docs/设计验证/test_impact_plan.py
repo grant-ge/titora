@@ -11,6 +11,20 @@ class ImpactTests(unittest.TestCase):
     csv = impact.CORE + "workbook/csv.rs"
     word = impact.CORE + "word/comments/threads.rs"
 
+    def test_ribbon_leaves_and_shared_layout(self):
+        for path, included, excluded in [
+            ("ribbon/word.rs", "word-views", "workbook-views"),
+            ("ribbon/sheet.rs", "workbook-views", "word-views"),
+            ("grid/ribbon_actions.rs", "workbook-views", "word-views"),
+        ]:
+            result = impact.plan([impact.UI + path])
+            self.assertEqual(result["mode"], "focused")
+            for scene in [included, "office-tools", "edit-groups"]:
+                self.assertIn("--verify-" + scene, result["native"])
+            self.assertNotIn("--verify-" + excluded, result["native"])
+        for path in ["ribbon.rs", "ribbon/layout.rs"]:
+            self.assertEqual(impact.plan([impact.UI + path])["mode"], "full")
+
     def test_csv_covers_batch_but_not_word(self):
         result = impact.plan([self.csv])
         self.assertEqual(result["mode"], "focused")

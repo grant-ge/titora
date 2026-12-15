@@ -3,6 +3,8 @@
 use std::sync::LazyLock;
 
 pub(super) struct Office {
+    pub word_ribbon: bool,
+    pub sheet_ribbon: bool,
     pub csv: bool,
     pub batch_csv: bool,
     pub fill: bool,
@@ -31,6 +33,8 @@ impl Office {
                 .any(|v| v == "all" || v == name)
         };
         Self {
+            word_ribbon: enabled("word-ribbon"),
+            sheet_ribbon: enabled("sheet-ribbon"),
             csv: enabled("csv"),
             batch_csv: enabled("batch-csv"),
             fill: enabled("fill"),
@@ -59,6 +63,9 @@ mod tests {
         assert!(a.csv && a.fill && a.review && a.compare && a.thumbnails && a.amounts);
         assert!(!a.batch_csv && !a.resolve && !a.format && !a.ranges);
         let b = Office::parse("all");
+        assert!(!b.sheet_ribbon && !b.word_ribbon);
+        let c = Office::parse("word-ribbon");
+        assert!(c.sheet_ribbon && !c.word_ribbon && c.review && c.fill);
         assert!(!b.csv && !b.fill && !b.review && !b.thumbnails && !b.amounts && !b.compare);
         #[cfg(target_os = "macos")]
         assert!(a.ocr && a.forms && !b.ocr && !b.forms);

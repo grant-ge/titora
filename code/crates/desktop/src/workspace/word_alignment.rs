@@ -74,6 +74,7 @@ struct History {
 pub(super) struct AlignmentControls {
     pub(super) buttons: [FocusHandle; 5],
     picker: Option<Picker>,
+    selection: Option<(EntityId, Subscription)>,
     pub(super) pictures: Option<word_pictures::Strip>,
     pub(super) picture_request: u64,
     pub(super) style_focus: FocusHandle,
@@ -94,6 +95,7 @@ impl AlignmentControls {
             show_pictures: false,
             style_focus: c.focus_handle(),
             picker: None,
+            selection: None,
             pictures: None,
             picture_request: 0,
         }
@@ -141,6 +143,68 @@ enum Edit {
 }
 
 impl Workspace {
+    pub(super) fn watch_word_selection(&mut self, i: usize, c: &mut Context<Self>) {
+        let t = &mut self.tabs[i];
+        let Some(a) = t.alignment.as_mut() else {
+            return;
+        };
+        let id = t.editor.entity_id();
+        if a.selection
+            .as_ref()
+            .is_some_and(|(watched, _)| *watched == id)
+        {
+            return;
+        }
+        let mut last = t.editor.read(c).source_selection();
+        let observer = c.observe(&t.editor, move |s, editor, c| {
+            let next = editor.read(c).source_selection();
+            if last != next {
+                last = next;
+                if s.active.is_some_and(|j| s.tabs[j].editor == editor) {
+                    c.notify()
+                }
+            }
+        });
+        a.selection = Some((id, observer));
+    }
+
+    pub(super) fn reveal_word_controls(
+        &mut self,
+        styles: bool,
+        w: &mut Window,
+        c: &mut Context<Self>,
+    ) {
+        let Some(i) = self.active else { return };
+        if self.tabs[i].alignment.is_none()
+            || self.ribbon_blocked()
+            || self.tabs[i].editor.read(c).is_composing()
+        {
+            return;
+        }
+        if OFFICE.word_ribbon {
+            self.ribbon.folded = false;
+            self.tabs[i].ribbon_page = ribbon::Page::Paragraph;
+            let target = self.tabs[i].document_id();
+            let view = c.weak_entity();
+            w.on_next_frame(move |w, c| {
+                let _ = view.update(c, |s, c| {
+                    if s.active.is_some_and(|i| s.tabs[i].document_id() == target) {
+                        if styles {
+                            s.focus_styles(w, c)
+                        } else {
+                            s.focus_alignment(w, c)
+                        }
+                    }
+                });
+            });
+            c.notify()
+        } else if styles {
+            self.focus_styles(w, c)
+        } else {
+            self.focus_alignment(w, c)
+        }
+    }
+
     pub(super) fn focus_styles(&self, w: &mut Window, c: &mut Context<Self>) {
         let Some(tab) = self.active.and_then(|i| self.tabs.get(i)) else {
             return;
@@ -217,7 +281,9 @@ impl Workspace {
         c: &mut Context<Self>,
     ) -> Option<Div> {
         self.prepare_style_picker(i, w, c);
-        self.prepare_word_pictures(i, c);
+        if !OFFICE.word_ribbon {
+            self.prepare_word_pictures(i, c);
+        }
         let compact = pane_width < 510.;
         if let Some(a) = self.tabs[i].alignment.as_mut() {
             a.compact = compact;
@@ -231,37 +297,57 @@ impl Workspace {
         if !doc.can_style(p) && !doc.can_undo_clause() && !doc.can_redo_clause() {
             return None;
         }
-        let mut row = content_tools::bar(c)
-            .text_size(px(crate::settings::control_size(c)))
-            .key_context("TitoraWordAlignment")
-            .tab_group()
-            .on_action(c.listener(|_, _: &crate::NextFindField, w, _| w.focus_next()))
-            .on_action(c.listener(|_, _: &crate::PrevFindField, w, _| w.focus_prev()))
-            .on_action(c.listener(|s, _: &crate::LeaveAlignment, w, c| s.focus_document(w, c)))
-            .on_action(
-                c.listener(|s, _: &crate::UndoAlignment, w, c| s.change_format(Edit::Undo, w, c)),
-            )
-            .on_action(
-                c.listener(|s, _: &crate::RedoAlignment, w, c| s.change_format(Edit::Redo, w, c)),
-            );
+        let stacked = OFFICE.word_ribbon && !self.ribbon.compact;
+        let mut picker_control = None;
+        let mut row = if OFFICE.word_ribbon {
+            div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .h(content_tools::HEIGHT)
+                .flex_shrink_0()
+        } else {
+            content_tools::bar(c)
+        }
+        .text_size(px(crate::settings::control_size(c)))
+        .key_context("TitoraWordAlignment")
+        .tab_group()
+        .on_action(c.listener(|_, _: &crate::NextFindField, w, _| w.focus_next()))
+        .on_action(c.listener(|_, _: &crate::PrevFindField, w, _| w.focus_prev()))
+        .on_action(c.listener(|s, _: &crate::LeaveAlignment, w, c| s.focus_document(w, c)))
+        .on_action(
+            c.listener(|s, _: &crate::UndoAlignment, w, c| s.change_format(Edit::Undo, w, c)),
+        )
+        .on_action(
+            c.listener(|s, _: &crate::RedoAlignment, w, c| s.change_format(Edit::Redo, w, c)),
+        );
         if doc.can_style(p)
             && let Some(picker) = &controls.picker
         {
-            row = row.child(
-                div()
-                    .track_focus(&controls.style_focus)
-                    .min_w_0()
-                    .w(px(if compact { 125. } else { 164. }))
-                    .child(
-                        Select::new(&picker.select)
-                            .small()
-                            .h(content_tools::HEIGHT)
-                            .py_0()
-                            .menu_width(px(255.))
-                            .placeholder(doc.paragraph_style_label(p).to_owned())
-                            .search_placeholder(crate::tr("搜索段落样式")),
-                    ),
-            );
+            let selector = div()
+                .track_focus(&controls.style_focus)
+                .min_w_0()
+                .w(px(if stacked {
+                    215.
+                } else if compact {
+                    125.
+                } else {
+                    164.
+                }))
+                .child(
+                    Select::new(&picker.select)
+                        .small()
+                        .h(content_tools::HEIGHT)
+                        .py_0()
+                        .menu_width(px(255.))
+                        .placeholder(doc.paragraph_style_label(p).to_owned())
+                        .search_placeholder(crate::tr("搜索段落样式")),
+                );
+            if stacked {
+                picker_control = Some(selector)
+            } else {
+                row = row.child(selector)
+            }
         }
         let editor = tab.editor.entity_id();
         let owner = c.weak_entity();
@@ -476,7 +562,19 @@ impl Workspace {
                 }),
             );
         }
-        if controls.show_pictures
+        if stacked {
+            return Some(
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap_1()
+                    .children(picker_control)
+                    .child(row),
+            );
+        }
+        if !OFFICE.word_ribbon
+            && controls.show_pictures
             && let Some(strip) = &controls.pictures
         {
             return Some(

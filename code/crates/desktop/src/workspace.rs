@@ -7,6 +7,7 @@ use tabs::{DocumentId, TabId};
 mod dialogs_check;
 mod office_features;
 mod resources;
+mod ribbon;
 #[cfg(target_os = "macos")]
 #[cfg(feature = "native-checks")]
 pub(crate) use dialogs_check::DialogsCheck;
@@ -296,6 +297,7 @@ struct Tab {
     word_scroll: Option<WordViewport>,
     word_preview_scroll: Option<WordViewport>,
     preview_images: word_preview_images::Pictures,
+    ribbon_page: ribbon::Page,
     alignment: Option<word_alignment::AlignmentControls>,
     grid: Option<GridState>,
     #[cfg(any(windows, target_os = "macos"))]
@@ -420,6 +422,7 @@ pub struct Workspace {
     show_settings: bool,
     delivery_focus: FocusHandle,
     show_delivery: bool,
+    ribbon: ribbon::State,
     settings_page: preferences::Page,
     previous_focus: Option<FocusHandle>,
     settings_first: FocusHandle,
@@ -531,6 +534,7 @@ impl Workspace {
             show_settings: false,
             delivery_focus: cx.focus_handle(),
             show_delivery: false,
+            ribbon: Default::default(),
             settings_page: Default::default(),
             previous_focus: None,
             settings_first: cx.focus_handle().tab_stop(true),
@@ -1090,6 +1094,7 @@ impl Workspace {
                 WorkspaceFile::Word(word) => Some(WordViewport::new(word)),
                 _ => None,
             },
+            ribbon_page: Default::default(),
             alignment: matches!(doc, WorkspaceFile::Word(_))
                 .then(|| word_alignment::AlignmentControls::new(cx)),
             doc,
@@ -1900,15 +1905,7 @@ impl Render for Workspace {
                 #[cfg(not(any(windows, target_os = "macos")))]
                 self.tabs.get(i).is_some()
             });
-        let document_commands_available = self.active.is_some()
-            && !self.show_settings
-            && self.quick_open.is_none()
-            && self.link_panel.is_none()
-            && !self.batch.as_ref().is_some_and(|b| b.visible)
-            && self.reference_review.is_none()
-            && self.word_markdown_review.is_none();
-        #[cfg(any(windows, target_os = "macos"))]
-        let document_commands_available = document_commands_available && self.paper.is_none();
+        let document_commands_available = self.active.is_some() && !self.ribbon_blocked();
         let amount_commands = OFFICE.amounts
             && document_commands_available
             && self.active.is_some_and(|i| match &self.tabs[i].doc {
@@ -2358,9 +2355,18 @@ impl Render for Workspace {
                 geometry.content - l - titora_core::preferences::SPLITTER
             });
             let mut panes = div().flex().flex_1().min_h_0();
+            let mut sheet_tools = None;
             let left_index = groups.filter(|g| g.right).map_or(Some(index), |g| g.peer);
             if groups.map_or(!right_only, |g| !narrow_split || !g.right) {
-                let body = self.edit_pane(left_index, false, groups, left_width, window, cx);
+                let body = self.edit_pane(
+                    left_index,
+                    false,
+                    groups,
+                    left_width,
+                    &mut sheet_tools,
+                    window,
+                    cx,
+                );
                 panes = panes.child(
                     div()
                         .min_w_0()
@@ -2382,7 +2388,15 @@ impl Render for Workspace {
             if let Some(g) = groups {
                 if !narrow_split || g.right {
                     let right = if g.right { Some(index) } else { g.peer };
-                    let body = self.edit_pane(right, true, groups, right_width, window, cx);
+                    let body = self.edit_pane(
+                        right,
+                        true,
+                        groups,
+                        right_width,
+                        &mut sheet_tools,
+                        window,
+                        cx,
+                    );
                     panes = panes.child(
                         div()
                             .relative()
@@ -2513,7 +2527,7 @@ impl Render for Workspace {
                             .update(cx, |v, c| v.canvas(true, c))
                             .into_any_element(),
                         WorkspaceFile::Excel(_) => {
-                            Self::sheet_view(tab, right, false, false, right_width, cx)
+                            Self::sheet_view(tab, right, false, false, right_width, None, cx)
                                 .into_any_element()
                         }
                         WorkspaceFile::Word(_) => {
@@ -2560,6 +2574,13 @@ impl Render for Workspace {
                 bar = bar.child(div().flex_1());
             } else {
                 bar = bar.child(tabs);
+            }
+            if document_commands_available
+                && (!right_only || groups.is_some())
+                && let Some(tools) =
+                    self.office_ribbon(index, geometry.content, sheet_tools, window, cx)
+            {
+                content = content.child(tools);
             }
             if can_export && self.show_delivery {
                 content = content.child(self.delivery_panel(index, cx));
@@ -2814,8 +2835,28 @@ impl Render for Workspace {
                 })
                 .on_action(cx.listener(|s, _: &crate::FindWord, w, c| s.open_word_find(w, c)))
             })
-            .on_action(cx.listener(|s, _: &crate::FocusStyles, w, c| s.focus_styles(w, c)))
-            .on_action(cx.listener(|s, _: &crate::FocusAlignment, w, c| s.focus_alignment(w, c)))
+            .on_action(cx.listener(|s, _: &crate::ToggleRibbon, w, c| {
+                if let Some(i) = s.active
+                    && !s.ribbon_blocked()
+                    && (matches!(s.tabs[i].doc, WorkspaceFile::Word(_)) && OFFICE.word_ribbon
+                        || matches!(s.tabs[i].doc, WorkspaceFile::Excel(_)) && OFFICE.sheet_ribbon)
+                {
+                    s.run_ribbon(
+                        ribbon::Target::capture(&s.tabs[i], c),
+                        ribbon::Command::Fold,
+                        w,
+                        c,
+                    );
+                }
+            }))
+            .on_action(
+                cx.listener(|s, _: &crate::FocusStyles, w, c| s.reveal_word_controls(true, w, c)),
+            )
+            .on_action(
+                cx.listener(|s, _: &crate::FocusAlignment, w, c| {
+                    s.reveal_word_controls(false, w, c)
+                }),
+            )
             .when(can_print, |el| {
                 el.on_action(cx.listener(|_s, _: &crate::ShowPrintPreview, _w, _c| {
                     #[cfg(any(windows, target_os = "macos"))]

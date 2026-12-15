@@ -67,7 +67,7 @@ impl Workspace {
             .ok()
             .map(|d| d.rows.len())
     }
-    fn comparison_pair(&self) -> Option<[usize; 2]> {
+    pub(super) fn comparison_pair(&self) -> Option<[usize; 2]> {
         let current = self.active?;
         let other = match self.edit_groups {
             Some(groups) => groups.peer?,

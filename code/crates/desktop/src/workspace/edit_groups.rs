@@ -473,6 +473,7 @@ impl Workspace {
         right: bool,
         groups: Option<Groups>,
         pane_width: f32,
+        sheet_tools: &mut Option<ribbon::SheetTools>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -499,6 +500,7 @@ impl Workspace {
             let peer =
                 groups.is_some_and(|g| g.right != right) && self.tabs[index].source_peer.is_some();
             if !peer
+                && !OFFICE.word_ribbon
                 && let Some(controls) = self.word_alignment_controls(index, pane_width, window, cx)
             {
                 primary = primary.child(controls.flex_shrink_0());
@@ -518,12 +520,16 @@ impl Workspace {
             )));
         } else if matches!(&self.tabs[index].doc, WorkspaceFile::Excel(_)) {
             self.refresh_grid_peer(index, window, cx);
+            let collect = OFFICE.sheet_ribbon
+                && self.active == Some(index)
+                && groups.is_none_or(|g| g.right == right);
             primary = primary.child(div().flex_1().min_w_0().h_full().child(Self::sheet_view(
                 &mut self.tabs[index],
                 index,
                 true,
                 groups.is_some_and(|g| g.right != right),
                 pane_width,
+                collect.then_some(sheet_tools),
                 cx,
             )));
         } else if matches!(&self.tabs[index].doc, WorkspaceFile::Text(_)) {

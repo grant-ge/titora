@@ -37,6 +37,12 @@ impl Review {
         }
         self.selected = 0;
     }
+    pub(super) fn selected_paragraph(&self, revision: u64) -> Option<usize> {
+        if self.revision != revision {
+            return None;
+        }
+        self.current().map(|row| row.paragraph)
+    }
     fn current(&self) -> Option<&WordRevision> {
         self.result
             .as_ref()?
@@ -132,7 +138,29 @@ impl Workspace {
         c.notify();
     }
 
-    fn move_review(&mut self, cmd: &str, c: &mut Context<Self>) {
+    pub(super) fn resolve_group(
+        &mut self,
+        p: usize,
+        accept: bool,
+        w: &mut Window,
+        c: &mut Context<Self>,
+    ) {
+        let Some(i) = self.active else { return };
+        let revision = self.tabs[i].local_edits;
+        if self.tabs[i]
+            .review
+            .as_ref()
+            .and_then(|r| r.selected_paragraph(revision))
+            != Some(p)
+        {
+            return;
+        }
+        self.change_clause(word_alignment::ClauseChange::Resolve(p, accept), w, c);
+        if self.tabs[i].local_edits != revision {
+            self.open_review(c)
+        }
+    }
+    pub(super) fn move_review(&mut self, cmd: &str, c: &mut Context<Self>) {
         let Some(i) = self.active else {
             return;
         };
@@ -259,10 +287,7 @@ impl Workspace {
                         {
                             return;
                         }
-                        s.change_clause(word_alignment::ClauseChange::Resolve(p, accept), w, c);
-                        if s.active.is_some_and(|i| s.tabs[i].local_edits != revision) {
-                            s.open_review(c)
-                        }
+                        s.resolve_group(p, accept, w, c);
                     },
                 )));
             }

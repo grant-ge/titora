@@ -8,6 +8,7 @@ pub(crate) struct WordViewsCheck {
     pub(crate) directory: PathBuf,
     step: u8,
     reopen: bool,
+    click_sent: Option<std::time::Instant>,
 }
 impl WordViewsCheck {
     pub(crate) fn prepare(
@@ -34,29 +35,46 @@ impl WordViewsCheck {
             directory,
             reopen,
             step: 0,
+            click_sent: None,
         })
     }
     pub(crate) fn run(mut self, view: Entity<Workspace>, w: &mut Window) {
-        w.on_next_frame(move |w, c| match self.advance(&view, w, c) {
-            Ok(false) => {
-                self.step += 1;
+        w.on_next_frame(move |w, c| {
+            // A redraw can precede delivery of a queued native click.
+            // Wait without replaying it, then check both paragraph positions.
+            if self.step == 7
+                && view.read(c).edit_groups.is_some_and(|g| g.right)
+                && self
+                    .click_sent
+                    .is_some_and(|t| t.elapsed() < Duration::from_secs(1))
+            {
                 self.run(view, w);
                 return;
             }
-            result => {
-                let report = result.map_or_else(
-                    |e| format!("第 {} 步 · {e}\n", self.step),
-                    |_| "OK\n".into(),
-                );
-                let name = if self.reopen {
-                    "word-views-reopen.txt"
-                } else {
-                    "word-views.txt"
-                };
-                if let Err(e) = fs::write(self.directory.join(name), report) {
-                    eprintln!("{e}");
+            match self.advance(&view, w, c) {
+                Ok(false) => {
+                    if self.step == 6 {
+                        self.click_sent = Some(std::time::Instant::now());
+                    }
+                    self.step += 1;
+                    self.run(view, w);
+                    return;
                 }
-                c.quit();
+                result => {
+                    let report = result.map_or_else(
+                        |e| format!("第 {} 步 · {e}\n", self.step),
+                        |_| "OK\n".into(),
+                    );
+                    let name = if self.reopen {
+                        "word-views-reopen.txt"
+                    } else {
+                        "word-views.txt"
+                    };
+                    if let Err(e) = fs::write(self.directory.join(name), report) {
+                        eprintln!("{e}");
+                    }
+                    c.quit();
+                }
             }
         });
         w.refresh();
