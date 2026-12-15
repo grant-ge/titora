@@ -2,7 +2,9 @@
 
 2026-12-14 · [构建源码](https://github.com/grant-ge/titora/commit/17fec6ef2561c1dec0850a001a5ac4383f4adb20) · [操作说明与实机截图](Word与Excel功能区设计.md) · [上一版](macOS发布-0.1.148.md)
 
-本次交付 macOS Apple Silicon 签名 DMG，未上传到 GitHub Releases。仓库中的交互样稿可以离线打开。
+[GitHub Release](https://github.com/grant-ge/titora/releases/tag/v0.1.149) · [下载签名 DMG](https://github.com/grant-ge/titora/releases/download/v0.1.149/Titora-0.1.149-macOS-arm64-signed.dmg) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.149/SHA256SUMS.txt)
+
+本次发布适用于 Apple 芯片 Mac。相比上一个公开版本 0.1.147，还包含 [0.1.148 的合同修订、报价导出、离线 OCR 和表单填写](Office与PDF实施与验收.md)。
 
 ## 更新摘要
 
@@ -16,7 +18,7 @@
 
 ## 安装与校验
 
-将映像和同名 `.sha256` 文件放在同一目录，校验通过后打开映像，将 Titora 拖入「应用程序」，推出映像并从「应用程序」启动。
+将映像和发布页的 `SHA256SUMS.txt` 放在同一目录。校验通过后打开映像，将 Titora 拖入「应用程序」，推出映像并从「应用程序」启动。
 
 | 项目 | 结果 |
 | --- | --- |
@@ -29,7 +31,7 @@
 
 ```sh
 dmg=Titora-0.1.149-macOS-arm64-signed.dmg
-shasum -a 256 -c "$dmg.sha256"
+shasum -a 256 -c SHA256SUMS.txt
 codesign --verify --strict "$dmg"
 xcrun stapler validate "$dmg"
 spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"

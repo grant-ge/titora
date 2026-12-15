@@ -8,7 +8,9 @@ Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 
 
 ## 在 Apple 芯片 Mac 上安装
 
-打开 [`Titora-0.1.147-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.147/Titora-0.1.147-macOS-arm64-signed.dmg)，将 **Titora** 拖入「应用程序」，推出磁盘映像，再从「应用程序」打开。安装包为 255.6 MiB，已通过 Apple 公证，内含 calibre 和 DjVuLibre，可离线阅读。[0.1.147 更新内容、签名与校验值](docs/macOS发布-0.1.147.md)
+打开 [`Titora-0.1.149-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.149/Titora-0.1.149-macOS-arm64-signed.dmg)，将 **Titora** 拖入「应用程序」，推出磁盘映像，再从「应用程序」打开。安装包为 256.0 MiB，已通过 Apple 公证，内含 calibre 和 DjVuLibre，可离线阅读。[0.1.149 更新内容、签名与校验值](docs/macOS发布-0.1.149.md) · [发布页](https://github.com/grant-ge/titora/releases/tag/v0.1.149) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.149/SHA256SUMS.txt)
+
+打开 Word 或 Excel 时，**新版功能区**默认展开「开始」。双栏编辑时，点击合同或报价表即可切换工具。按 `Ctrl+F1` 收起或展开，Excel 公式栏始终保留。[查看实机截图](docs/Word与Excel功能区设计.md)
 
 ## 使用多个文件夹
 
@@ -20,15 +22,15 @@ Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 
 
 | 文件 | 可以做什么 |
 | --- | --- |
-| Word（.docx） | 修改正文、段落样式和对齐方式，插入或删除表格行。 |
-| Excel（.xlsx） | 查看单元格和公式，筛选报价明细，将工作表导出为 CSV 或 PDF。 |
+| Word（.docx） | 编辑正文和段落样式，调整选中文字的格式，审阅修订并对照两份文档的正文。 |
+| Excel（.xlsx） | 筛选和排序报价明细，向下填充公式，冻结窗格，将可见行列导出为 CSV 或将工作表导出为 PDF。 |
 | Markdown（.md） | 撰写笔记，实时预览排版。超过 32 MiB 的 Markdown 可分页只读。 |
 | 纯文本（.txt） | 切换阅读模式翻页，或编辑 UTF-8 文本，保存时保留原有换行方式。超过 8 MiB 的 TXT 可分页只读。 |
 | 陌生后缀及无后缀文件 | 可按纯文本只读预览，支持 8 MiB 以内的 UTF-8 和带 BOM 的 UTF-16 文件。 |
 | CSV、TSV | 在只读表格和源码之间切换，编号 00127 等字段保留前导零。 |
 | PowerPoint（.pptx） | 按演示顺序逐页阅读文字；在 macOS 上可另开窗口查看幻灯片版式。 |
 | HTML、CSS | 查看源码，macOS 上可预览静态网页和样式示例。 |
-| PDF（.pdf） | 阅读附件，搜索可选取的文字并定位到对应页面。 |
+| PDF（.pdf） | 搜索文字、按指定顺序导出页面。在 macOS 上可离线识别扫描页，填写基础表单并另存副本。 |
 | EPUB、Kobo EPUB、FictionBook（.fb2、.fbz、.fb2.zip） | 宽屏双页、窄屏单页，点页边或按方向键翻页。查找原句、摘进 Markdown 笔记，重开接着读。 |
 | Kindle（.mobi、.azw、.azw3、.prc） | 通过 calibre 阅读无 DRM 的电子书。Print Replica（.azw4）可直接按原页阅读。 |
 | 漫画（.cbz、.cbr、.cb7）与 DjVu | 保留原页，一次翻一张。DjVu 扫描书使用 DjVuLibre。 |
@@ -60,7 +62,7 @@ python3 scripts/build_desktop.py package --offline
 
 - [产品需求](docs/产品需求.md) · [交互原型](code/demo/index.html) · [桌面视觉规范](docs/桌面视觉规范.md)
 - [0.1.149 签名包记录](docs/macOS发布-0.1.149.md) · [Word 与 Excel 功能区操作和实机截图](docs/Word与Excel功能区设计.md)
-- [0.1.148 签名包记录](docs/macOS发布-0.1.148.md) · [Word、Excel 与 PDF 新功能和使用限制](docs/Office与PDF实施与验收.md)（上方公开下载仍为 0.1.147）
+- [0.1.148 签名包记录](docs/macOS发布-0.1.148.md) · [Word、Excel 与 PDF 新功能和使用限制](docs/Office与PDF实施与验收.md)
 - [构建、安装和验收](docs/原生工程包复核.md) · [GitHub 构建与发行](docs/GitHub发布.md) · [迭代计划](docs/迭代计划.md)
 - [架构与资源生命周期审查](docs/技术架构与资源生命周期审查-0.1.146.md) · [稳定性改造、性能复测与待查问题](docs/稳定性与资源治理实施记录.md)
 - [启动、大目录性能实测与已知限制](docs/性能与稳定性改造-0.1.144.md)

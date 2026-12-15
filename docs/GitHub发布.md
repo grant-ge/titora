@@ -20,7 +20,7 @@ gh run list --repo grant-ge/titora --workflow desktop-candidates.yml
 
 按[原生工程包复核](原生工程包复核.md)执行签名和检查。签名凭据由发布维护者保管。将来把签名迁到 GitHub Actions 时，使用受控的发布环境和 GitHub Secrets，限制为已审核的发行标签。
 
-0.1.149 的 Apple 芯片交付件为签名 DMG。公证、装订和 Gatekeeper 检查针对最终映像执行。建立草稿时，按实际交付平台列出资产，校验清单使用装订后的摘要。[DMG 制作与复核](原生工程包复核.md#apple-芯片版-dmg) · [0.1.149 验收记录](macOS发布-0.1.149.md)
+[v0.1.149](https://github.com/grant-ge/titora/releases/tag/v0.1.149) 提供 Apple 芯片版签名 DMG 和 `SHA256SUMS.txt`。清单与本地同名 `.dmg.sha256` 校验文件内容一致。公证、装订和 Gatekeeper 检查针对最终映像执行。建立草稿时，按实际交付平台列出资产，校验清单使用装订后的摘要。[DMG 制作与复核](原生工程包复核.md#apple-芯片版-dmg) · [0.1.149 验收记录](macOS发布-0.1.149.md)
 
 ## 建立 Release 草稿
 

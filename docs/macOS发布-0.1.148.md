@@ -2,7 +2,7 @@
 
 2026-12-14 · [对应源码](https://github.com/grant-ge/titora/commit/1abbccb16563b2a50b94e53ca382a59244bd96fa) · [功能说明与限制](Office与PDF实施与验收.md) · [上一版](macOS发布-0.1.147.md)
 
-本页记录本地签名交付件。GitHub Releases 的公开下载仍为 0.1.147。本次未发布 Windows 安装包。
+本页记录 0.1.148 本地签名交付件，未单独发布 Windows 安装包。本版功能已包含在 [0.1.149 公开版本](macOS发布-0.1.149.md) 中。
 
 ## 更新摘要
 

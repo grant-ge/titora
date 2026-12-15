@@ -8,7 +8,9 @@ Titora is a local document workspace for editing Word and Markdown files, checki
 
 ## Install on Apple Silicon
 
-Open [`Titora-0.1.147-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.147/Titora-0.1.147-macOS-arm64-signed.dmg), drag **Titora** to **Applications**, eject the disk image and open Titora from Applications. The notarized installer is 255.6 MiB and includes calibre and DjVuLibre for offline reading. [0.1.147 release notes, signature and checksum (Chinese)](docs/macOS发布-0.1.147.md)
+Open [`Titora-0.1.149-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.149/Titora-0.1.149-macOS-arm64-signed.dmg), drag **Titora** to **Applications**, eject the disk image and open Titora from Applications. The notarized installer is 256.0 MiB and includes calibre and DjVuLibre for offline reading. [0.1.149 release notes, signature and checksum (Chinese)](docs/macOS发布-0.1.149.md) · [GitHub Release](https://github.com/grant-ge/titora/releases/tag/v0.1.149) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.149/SHA256SUMS.txt)
+
+**The new ribbon** opens on Home in Word and Excel. In split view, click either document to switch tools. Press `Ctrl+F1` to collapse or expand the ribbon. The Excel formula bar stays visible. [See native screenshots](docs/Word与Excel功能区设计.md)
 
 ## Work with multiple folders
 
@@ -20,15 +22,15 @@ Press ⌘P to find a file, use the arrow keys to select it and press Return to o
 
 | File | What you can do |
 | --- | --- |
-| Word (.docx) | Edit text, change paragraph styles and alignment, and insert or delete table rows. |
-| Excel (.xlsx) | Inspect cells and formulas, filter quote line items and export a sheet to CSV or PDF. |
+| Word (.docx) | Edit text and paragraph styles, format selections, review tracked changes and compare the body text of two documents. |
+| Excel (.xlsx) | Filter and sort rows, fill formulas down, freeze panes, export visible cells to CSV or save a sheet as PDF. |
 | Markdown (.md) | Write notes with a live preview. Markdown files over 32 MiB open as read-only pages. |
 | Plain text (.txt) | Read in book mode or edit UTF-8 text and preserve its original line endings when saving. Files over 8 MiB open as read-only pages. |
 | Other extensions and extensionless files | Open as a read-only text preview if the file is UTF-8 or BOM-marked UTF-16 and within 8 MiB. |
 | CSV and TSV | Switch between a read-only table and its source. Codes such as 00127 keep their leading zeros. |
 | PowerPoint (.pptx) | Read slide text in presentation order. On macOS, open a separate window to inspect the slide layout. |
 | HTML and CSS | Inspect source and preview a static page or stylesheet example on macOS. |
-| PDF (.pdf) | Read attachments, search selectable text and jump to the matching page. |
+| PDF (.pdf) | Find text and export pages in a chosen order. On macOS, recognize scanned text offline and save a copy of a filled basic form. |
 | EPUB, Kobo EPUB, FictionBook (.fb2, .fbz, .fb2.zip) | Read facing pages in a wide pane or one page in a narrow pane. Click the margins or use the arrow keys to turn pages. Search, quote passages in Markdown and resume where you left off. |
 | Kindle (.mobi, .azw, .azw3, .prc) | Read DRM-free books with calibre. Print Replica (.azw4) opens directly with its original pages. |
 | Comics (.cbz, .cbr, .cb7) and DjVu | Turn one original page at a time. DjVu scans use DjVuLibre. |
@@ -62,7 +64,7 @@ The following project documents are in Chinese.
 
 - [Product requirements](docs/产品需求.md) · [Interaction prototype](code/demo/index.html) · [Desktop visual guidelines](docs/桌面视觉规范.md)
 - [0.1.149 signed build](docs/macOS发布-0.1.149.md) · [Word and Excel ribbon with native screenshots](docs/Word与Excel功能区设计.md)
-- [0.1.148 signed build](docs/macOS发布-0.1.148.md) · [Word, Excel and PDF features and limitations](docs/Office与PDF实施与验收.md) (in Chinese, public download above is still 0.1.147)
+- [0.1.148 signed build](docs/macOS发布-0.1.148.md) · [Word, Excel and PDF features and limitations](docs/Office与PDF实施与验收.md)
 - [Build and installation checks](docs/原生工程包复核.md) · [GitHub release process](docs/GitHub发布.md) · [Iteration plan](docs/迭代计划.md)
 - [Architecture and resource lifetime review](docs/技术架构与资源生命周期审查-0.1.146.md) · [Stability improvements, benchmarks and open issues](docs/稳定性与资源治理实施记录.md)
 - [Startup, large-folder benchmarks and known limits](docs/性能与稳定性改造-0.1.144.md)
