@@ -1,7 +1,12 @@
 use super::*;
+#[cfg(target_os = "macos")]
+mod form;
+#[cfg(target_os = "macos")]
+mod ocr;
 mod outline;
 mod page_order;
 mod text;
+mod thumbnails;
 pub(super) use text::parse_page_range;
 pub(super) struct PdfExported(pub PathBuf);
 impl EventEmitter<PdfExported> for PdfViewer {}
@@ -31,6 +36,11 @@ pub(super) struct PdfViewer {
     text: text::TextTools,
     outline: outline::Outline,
     show_pages: bool,
+    strip: thumbnails::Strip,
+    #[cfg(target_os = "macos")]
+    form: Option<form::Form>,
+    #[cfg(target_os = "macos")]
+    ocr: ocr::Recognition,
     show_search: bool,
     move_target: Entity<InputState>,
     goto: Entity<InputState>,
@@ -44,6 +54,20 @@ pub(super) struct PdfViewer {
     _jump: Subscription,
 }
 impl PdfViewer {
+    pub(super) fn amount_candidate(
+        &self,
+        c: &App,
+    ) -> Option<(String, Option<std::sync::Weak<()>>)> {
+        if !self.show_search || !self.document.allows_text_export() {
+            return None;
+        }
+        #[cfg(target_os = "macos")]
+        if let Some((raw, token)) = self.ocr.evidence(self.page) {
+            return Some((raw, Some(token)));
+        }
+        self.highlight()?;
+        Some((self.text.query.read(c).value().trim().to_owned(), None))
+    }
     pub(super) fn pair(&mut self, peer: &Entity<Self>, c: &mut Context<Self>) {
         self.peer = Some(peer.downgrade());
         let owner = c.weak_entity();
@@ -128,6 +152,7 @@ impl PdfViewer {
         });
         cx.on_release(|v, c| {
             v.cancel_render();
+            v.strip.clear(c);
             v.cancel_txt();
             v.cancel_edits();
             v.cancel_search();
@@ -146,6 +171,11 @@ impl PdfViewer {
             editing: editing::Editing::new(window, cx),
             outline: Default::default(),
             show_pages: false,
+            strip: Default::default(),
+            #[cfg(target_os = "macos")]
+            form: None,
+            #[cfg(target_os = "macos")]
+            ocr: Default::default(),
             show_search: false,
             move_target: cx
                 .new(|c| InputState::new(window, c).placeholder_label(|| crate::tr("目标页码"))),
@@ -181,8 +211,16 @@ impl PdfViewer {
         self.image.as_ref().map(|image| image.bytes.as_slice())
     }
     pub(super) fn set_budget(&mut self, bytes: u64, c: &mut Context<Self>) {
+        let reduced = bytes < self.budget;
         self.budget = bytes;
-        if bytes == 0 && (self.image.is_some() || self.render_cancel.is_some()) {
+        #[cfg(target_os = "macos")]
+        if bytes == 0 {
+            self.suspend_recognition();
+        }
+        if bytes < thumbnails::RESERVED * 2 {
+            self.strip.clear(c);
+        }
+        if reduced && (self.image.is_some() || self.render_cancel.is_some()) {
             self.invalidate(c);
         }
     }
@@ -193,6 +231,8 @@ impl PdfViewer {
     }
     fn invalidate(&mut self, cx: &mut Context<Self>) {
         self.cancel_render();
+        #[cfg(target_os = "macos")]
+        self.ocr.evict_stale(&self.document);
         if self.scroll_page != self.page {
             self.scroll_page = self.page;
             self.pending_scroll = Some(point(px(0.), px(0.)));
@@ -222,7 +262,13 @@ impl PdfViewer {
         let page = self.page;
         #[cfg(target_os = "macos")]
         let hit = self.highlight().copied();
-        let edge = (usize::from(self.zoom) * 720).min(((self.budget / 4) as f64).sqrt() as usize);
+        let budget =
+            if OFFICE.thumbnails && self.show_pages && self.budget >= thumbnails::RESERVED * 2 {
+                self.budget - thumbnails::RESERVED
+            } else {
+                self.budget
+            };
+        let edge = (usize::from(self.zoom) * 720).min(((budget / 4) as f64).sqrt() as usize);
         let queue = resources::raster_queue(cx);
         let task = cx.background_executor().spawn(async move {
             let _permit = queue.acquire().await;
@@ -336,6 +382,22 @@ impl PdfViewer {
                 .relative()
                 .w_full()
                 .child(img(image.clone()).w_full().h_auto());
+            #[cfg(target_os = "macos")]
+            let picture = if self.show_search
+                && let Some([x, y, w, h]) = self.ocr.region(self.page)
+            {
+                picture.child(
+                    div()
+                        .absolute()
+                        .left(relative(x))
+                        .top(relative(y))
+                        .w(relative(w))
+                        .h(relative(h))
+                        .bg(rgba(0xf8c64666)),
+                )
+            } else {
+                picture
+            };
             #[cfg(windows)]
             let picture = {
                 let mut picture = picture;
@@ -409,7 +471,18 @@ impl Render for PdfViewer {
         if self.zoom < 4 {
             nav = nav.child(self.action("zoom-in", crate::tr("放大"), c, |v, c| v.zoom_by(1, c)));
         }
+        self.ensure_render(c);
+        if OFFICE.thumbnails {
+            self.prepare_strip(c);
+        }
         let mut panel = self.editing_panel(nav, c);
+        #[cfg(target_os = "macos")]
+        if OFFICE.ocr && self.show_search {
+            panel = panel.child(self.ocr_bar(c));
+        }
+        if OFFICE.thumbnails && self.show_pages && self.budget >= thumbnails::RESERVED * 2 {
+            panel = panel.child(self.strip_view(c));
+        }
         if self.outline.open {
             panel = panel.child(self.outline_panel(c));
         }

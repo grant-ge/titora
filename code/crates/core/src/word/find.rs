@@ -69,6 +69,9 @@ impl WordMatches {
 }
 
 impl WordFindIndex {
+    pub fn comparison_text(&self, paragraph: usize) -> Option<&str> {
+        self.paragraphs.get(paragraph).map(|p| p.0.as_str())
+    }
     pub(crate) fn texts(&self) -> impl Iterator<Item = &str> {
         self.paragraphs.iter().map(|(text, _)| text.as_str())
     }

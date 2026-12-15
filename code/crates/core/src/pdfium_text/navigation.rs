@@ -19,15 +19,13 @@ impl Target {
             None
         }
     }
-    pub(super) fn mapped(&self, range: &RangeInclusive<usize>, offset: usize) -> Option<Self> {
+    pub(super) fn mapped(&self, plan: &crate::pdf_plan::PagePlan, offset: usize) -> Option<Self> {
         match self {
-            Self::Page { number, view } => range.contains(number).then(|| Self::Page {
-                number: offset + (number - range.start()) + 1,
+            Self::Page { number, view } => plan.destination(*number).map(|n| Self::Page {
+                number: offset + n,
                 view: view.clone(),
             }),
-            Self::UnknownView(n) => range
-                .contains(n)
-                .then(|| Self::UnknownView(offset + (n - range.start()) + 1)),
+            Self::UnknownView(n) => plan.destination(*n).map(|n| Self::UnknownView(offset + n)),
             Self::MissingPage => None,
             _ => Some(self.clone()),
         }

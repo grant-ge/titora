@@ -1,4 +1,5 @@
 use super::{PdfDocument, Reader};
+use crate::pdf_plan::{PagePlan, Span};
 use std::{
     ffi::c_void,
     fs, io,
@@ -23,8 +24,8 @@ unsafe extern "C" {
     fn titora_append_pages(
         out: *mut c_void,
         source: *mut c_void,
-        start: usize,
-        count: usize,
+        spans: *const Span,
+        length: usize,
         ctx: *const c_void,
         cancelled: extern "C" fn(*const c_void) -> bool,
     ) -> i32;
@@ -77,6 +78,15 @@ impl PdfDocument {
         path: &Path,
         cancelled: impl Fn() -> bool,
     ) -> io::Result<usize> {
+        self.export_ranges_cancellable(&[pages], attachments, path, cancelled)
+    }
+    pub fn export_ranges_cancellable(
+        &self,
+        ranges: &[RangeInclusive<usize>],
+        attachments: &[PathBuf],
+        path: &Path,
+        cancelled: impl Fn() -> bool,
+    ) -> io::Result<usize> {
         let check = || {
             if cancelled() {
                 Err(cancel_error())
@@ -91,25 +101,24 @@ impl PdfDocument {
         {
             return Err(io::Error::other(crate::i18n::tr("请使用 .pdf 扩展名")));
         }
-        if pages.is_empty()
-            || self.index(*pages.start()).is_err()
-            || self.index(*pages.end()).is_err()
-        {
-            return Err(io::Error::other(crate::i18n::tr("无效的导出页码范围")));
-        }
+        let plan = PagePlan::new(ranges, self.pages)?;
         let output = Reader(
             NonNull::new(unsafe { titora_empty_pdf() })
                 .ok_or_else(|| io::Error::other(crate::i18n::tr("无法创建 PDF")))?,
         );
-        let mut expected = pages.clone().count();
-        self.append_to(&output, *pages.start() - 1, expected, &cancelled)?;
+        let mut expected = plan.count;
+        self.append_to(&output, &plan, &cancelled)?;
         for file in attachments {
             check()?;
             let attachment = Self::open(file)?;
             expected = expected
                 .checked_add(attachment.pages)
                 .ok_or_else(|| io::Error::other(crate::i18n::tr("总页数过大")))?;
-            attachment.append_to(&output, 0, attachment.pages, &cancelled)?;
+            attachment.append_to(
+                &output,
+                &PagePlan::new(&[1..=attachment.pages], attachment.pages)?,
+                &cancelled,
+            )?;
         }
         let target = std::path::absolute(path)?;
         let parent = target
@@ -137,8 +146,7 @@ impl PdfDocument {
     fn append_to<F: Fn() -> bool>(
         &self,
         output: &Reader,
-        start: usize,
-        count: usize,
+        plan: &PagePlan,
         cancelled: &F,
     ) -> io::Result<()> {
         if !self.allows_page_management() || !self.allows_text_export() {
@@ -156,8 +164,8 @@ impl PdfDocument {
             titora_append_pages(
                 output.0.as_ptr(),
                 source.0.as_ptr(),
-                start,
-                count,
+                plan.spans.as_ptr(),
+                plan.spans.len(),
                 (cancelled as *const F).cast(),
                 is_cancelled::<F>,
             )

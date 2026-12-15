@@ -45,6 +45,8 @@ pub(super) enum NativeCheck {
     FolderSearch(workspace::FolderSearchCheck),
     #[cfg(any(windows, target_os = "macos"))]
     PdfViews(workspace::PdfViewsCheck),
+    #[cfg(target_os = "macos")]
+    OfficeTools(workspace::OfficeToolsCheck),
     WordViews(workspace::WordViewsCheck),
     WorkbookViews(workspace::WorkbookViewsCheck),
     Composition(workspace::CompositionCheck),
@@ -110,6 +112,8 @@ impl NativeCheck {
             Self::FolderSearch(c) => &c.directory,
             #[cfg(any(windows, target_os = "macos"))]
             Self::PdfViews(c) => &c.directory,
+            #[cfg(target_os = "macos")]
+            Self::OfficeTools(c) => &c.directory,
             Self::WordViews(c) => &c.directory,
             Self::WorkbookViews(c) => &c.directory,
             Self::Source(c) => &c.directory,
@@ -171,6 +175,7 @@ pub(super) fn launch_args() -> io::Result<(Option<NativeCheck>, Vec<PathBuf>)> {
                 | "--verify-local-data"
                 | "--verify-pdf-views"
                 | "--verify-word-views"
+                | "--verify-office-tools"
                 | "--verify-workbook-views"
                 | "--verify-source-views"
                 | "--verify-edit-groups"
@@ -218,6 +223,16 @@ pub(super) fn launch_args() -> io::Result<(Option<NativeCheck>, Vec<PathBuf>)> {
     let directory = args.next().map(PathBuf::from).ok_or_else(invalid)?;
     let mut initial = vec![];
     let check = match mode {
+        #[cfg(target_os = "macos")]
+        Some("--verify-office-tools") => {
+            if args.next().is_some() {
+                return Err(invalid());
+            }
+            NativeCheck::OfficeTools(workspace::OfficeToolsCheck::prepare(
+                directory,
+                &mut initial,
+            )?)
+        }
         #[cfg(target_os = "macos")]
         Some("--verify-native-dialogs") => {
             if args.next().is_some() {
@@ -787,6 +802,8 @@ pub(super) fn dispatch(check: Option<NativeCheck>, view: Entity<Workspace>, wind
             Some(NativeCheck::FolderSearch(check)) => check.run(view.clone(), window),
             #[cfg(any(windows, target_os = "macos"))]
             Some(NativeCheck::PdfViews(check)) => check.run(view.clone(), window),
+            #[cfg(target_os = "macos")]
+            Some(NativeCheck::OfficeTools(check)) => check.run(view.clone(), window),
             Some(NativeCheck::WordViews(check)) => check.run(view.clone(), window),
             Some(NativeCheck::WorkbookViews(check)) => check.run(view.clone(), window),
             Some(NativeCheck::Source(check)) => check.run(view.clone(), window),

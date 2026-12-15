@@ -120,6 +120,77 @@ impl Evaluator<'_> {
         Some(index)
     }
 
+    // Outer None is evaluation failure. Inner None is a genuine miss, the
+    // only case in which XLOOKUP should evaluate its optional fallback.
+    pub(super) fn xlookup(
+        &mut self,
+        key: Input,
+        keys: &ReferenceArea,
+        values: &ReferenceArea,
+        depth: usize,
+    ) -> Option<Option<Calculated>> {
+        let (Some(a), Some(b)) = (keys.bounds, values.bounds) else {
+            return self.deleted_reference();
+        };
+        let width = a.right - a.left;
+        let height = a.bottom - a.top;
+        if width != b.right - b.left || height != b.bottom - b.top || (width > 0 && height > 0) {
+            self.error = Some(FormulaError::Value);
+            return None;
+        }
+        let key = match key {
+            Input::Text(s) => Key::Text(s.to_lowercase()),
+            Input::Number(n) => Key::Number(n),
+            Input::Boolean(b) => Key::Boolean(b),
+            Input::Blank => Key::Number(0.),
+            _ => return None,
+        };
+        let fetch = |this: &mut Self, x: usize, y: usize| {
+            this.lookup_result(values.sheet, b.left + x, Some(b.top + y), depth)
+                .map(Some)
+        };
+        if width == 0 {
+            let index = self.lookup_column(keys.sheet, a.left)?;
+            if let Some(exact) = &index.exact {
+                let matched = exact
+                    .get(&key.exact())
+                    .and_then(|rows| rows.get(rows.partition_point(|r| *r < a.top)))
+                    .filter(|r| **r <= a.bottom);
+                return match matched {
+                    Some(row) => fetch(self, 0, *row - a.top),
+                    None => Some(None),
+                };
+            }
+            let start = index.rows.partition_point(|r| *r < a.top);
+            for (i, &row) in index.rows[start..]
+                .iter()
+                .take_while(|r| **r <= a.bottom)
+                .enumerate()
+            {
+                self.check_work(i)?;
+                let input =
+                    super::Operands::criterion_cell(self, keys.sheet, &ref_at(a.left, row), depth)?;
+                if key.compare(&input) == Some(Ordering::Equal) {
+                    return fetch(self, 0, row - a.top);
+                }
+            }
+        } else {
+            for x in 0..=width {
+                self.check_work(x)?;
+                let input = super::Operands::criterion_cell(
+                    self,
+                    keys.sheet,
+                    &ref_at(a.left + x, a.top),
+                    depth,
+                )?;
+                if key.compare(&input) == Some(Ordering::Equal) {
+                    return fetch(self, x, 0);
+                }
+            }
+        }
+        Some(None)
+    }
+
     pub(super) fn vertical_lookup(
         &mut self,
         key: Input,

@@ -1,12 +1,36 @@
 use super::*;
 use std::ops::RangeInclusive;
 
+fn parse_ranges(input: &str, pages: usize) -> io::Result<Vec<RangeInclusive<usize>>> {
+    let mut ranges = Vec::new();
+    let mut total = 0usize;
+    for part in input.split([',', '，']) {
+        let range = parse_page_range(part, pages)?;
+        total = total.saturating_add(*range.end() - *range.start() + 1);
+        if ranges.len() >= 128 || (!ranges.is_empty() && total > 100_000) {
+            return Err(io::Error::other(ui_format!(
+                "多段导出最多 128 段、10 万页",
+                "Select at most 128 ranges and 100,000 pages"
+            )));
+        }
+        ranges.push(range);
+    }
+    Ok(ranges)
+}
+
 impl PdfViewer {
     fn export_assembly(&mut self, c: &mut Context<Self>) {
         if self.editing.assembly_cancel.is_some() {
             return;
         }
-        let range = match self.page_range(c) {
+        let input = self.text.export_range.read(c).value();
+        let pages = self.document.page_count();
+        let parsed = if OFFICE.ranges {
+            parse_ranges(&input, pages)
+        } else {
+            parse_page_range(&input, pages).map(|range| vec![range])
+        };
+        let ranges = match parsed {
             Ok(range) => range,
             Err(err) => {
                 self.message = err.to_string();
@@ -20,7 +44,11 @@ impl PdfViewer {
             .file_stem()
             .unwrap_or_default()
             .to_string_lossy();
-        let filename = if self.editing.attachments.is_empty() {
+        let source = self.document.clone();
+        let attachments = self.editing.attachments.clone();
+        let filename = if !attachments.is_empty() {
+            ui_format!("{stem}-合订本.pdf", "{stem}-combined.pdf")
+        } else if let [range] = ranges.as_slice() {
             ui_format!(
                 "{stem}-第{}至{}页.pdf",
                 "{stem}-pages-{}-{}.pdf",
@@ -28,7 +56,7 @@ impl PdfViewer {
                 range.end()
             )
         } else {
-            ui_format!("{stem}-合订本.pdf", "{stem}-combined.pdf")
+            ui_format!("{stem}-选页.pdf", "{stem}-selection.pdf")
         };
         let response = FileDialog::new()
             .add_filter("PDF", &["pdf"])
@@ -37,14 +65,22 @@ impl PdfViewer {
             .save_file();
         dialogs::run(c, response, move |s, path, c| {
             if let Some(path) = path {
-                s.start_assembly_export(range, path.path().into(), c);
+                if !source.same_revision(&s.document) || attachments != s.editing.attachments {
+                    s.message = ui_format!(
+                        "页序或附件已变，请重新导出",
+                        "Pages or attachments changed. Start export again."
+                    );
+                    c.notify();
+                    return;
+                }
+                s.start_assembly_export(ranges, path.path().into(), c);
             }
         });
     }
 
     fn start_assembly_export(
         &mut self,
-        range: RangeInclusive<usize>,
+        ranges: Vec<RangeInclusive<usize>>,
         path: PathBuf,
         c: &mut Context<Self>,
     ) {
@@ -59,7 +95,7 @@ impl PdfViewer {
         c.notify();
         let task = c.background_executor().spawn(async move {
             (
-                doc.export_pages_cancellable(range, &attachments, &path, || {
+                doc.export_ranges_cancellable(&ranges, &attachments, &path, || {
                     token.load(Ordering::Relaxed)
                 }),
                 path,
@@ -94,7 +130,13 @@ impl PdfViewer {
             .items_center()
             .gap_1()
             .child(crate::tr("导出当前文件页码"))
-            .child(div().w(px(95.)).child(Input::new(&self.text.export_range)))
+            .child(div().w(px(145.)).child(Input::new(&self.text.export_range)))
+            .when(OFFICE.ranges, |row| {
+                row.child(ui_format!(
+                    "例 3,1-2,3 · 重复页链接指向首份，未选目标会移除",
+                    "e.g. 3,1-2,3 · First copy gets links, excluded targets are dropped"
+                ))
+            })
             .child(
                 self.action("attach-pdf", crate::tr("追加 PDF…"), c, |_, c| {
                     let response = FileDialog::new().add_filter("PDF", &["pdf"]).pick_files();
@@ -180,5 +222,19 @@ impl PdfViewer {
             list = list.child(row);
         }
         panel.child(list).into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn page_ranges_preserve_input_order() {
+        assert_eq!(
+            super::parse_ranges("3， 1 - 2,3", 3).unwrap(),
+            [3..=3, 1..=2, 3..=3]
+        );
+        for input in ["", "1,,2", "1,0", "3-2", "1,", "2,4"] {
+            assert!(super::parse_ranges(input, 3).is_err())
+        }
     }
 }

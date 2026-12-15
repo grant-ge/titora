@@ -5778,3 +5778,167 @@ fn workbook_theme_is_resolved_by_relationship_and_survives_sorted_delivery() -> 
     assert_eq!(changed.display_cell(0, "D3")?.fill, Some(0x77b686));
     Ok(())
 }
+
+#[test]
+fn csv_scopes_project_physical_cells_without_changing_formula_inputs() -> std::io::Result<()> {
+    use titora_core::{CsvDelimiter, CsvScope};
+    let d = tempdir()?;
+    let src = d.path().join("source.xlsx");
+    fs::write(&src, include_bytes!("fixtures/filtered-quote.xlsx"))?;
+    let mut book = Workbook::open(&src)?;
+    let mut range = book
+        .csv_export(0)?
+        .with_scope(CsvScope::VisibleRange("A1:D6".parse()?));
+    let info = range.preview(|| false)?;
+    assert_eq!(
+        (
+            info.rows,
+            info.columns,
+            info.hidden_rows,
+            info.hidden_columns
+        ),
+        (4, 3, 2, 1)
+    );
+    assert_eq!(info.sample[2], ["Bolt", "East", "3"]);
+    book.set_number(0, "D2", 8.)?;
+    let path = d.path().join("selected.csv");
+    range.write(&path, CsvDelimiter::Comma, false)?;
+    assert_eq!(
+        fs::read_to_string(path)?,
+        "Item,Region,Qty\r\nValve,East,7\r\nBolt,East,3\r\nSensor,East,9\r\n"
+    );
+    let out = d.path().join("visible.csv");
+    book.csv_export(0)?
+        .with_scope(CsvScope::Visible)
+        .write(&out, CsvDelimiter::Comma, false)?;
+    let csv = fs::read_to_string(out)?;
+    assert!(
+        csv.contains("Valve,East,8") && csv.ends_with("192\r\n"),
+        "{csv}"
+    );
+    for item in ["PrivateCost", "HiddenNote", "WestOnly", "ManualOnly"] {
+        assert!(!csv.contains(item));
+    }
+    let padded = d.path().join("padding.csv");
+    book.csv_export(0)?
+        .with_scope(CsvScope::VisibleRange("C4:G7".parse()?))
+        .write(&padded, CsvDelimiter::Semicolon, true)?;
+    assert_eq!(
+        fs::read_to_string(padded)?,
+        "\u{feff}East;3;;\r\nEast;9;;\r\n;;;\r\n"
+    );
+    Ok(())
+}
+
+#[test]
+fn csv_visible_empty_range_collision_and_cancel_leave_no_partial_file() -> std::io::Result<()> {
+    use titora_core::{CsvDelimiter, CsvScope};
+    let d = tempdir()?;
+    let src = d.path().join("source.xlsx");
+    fs::write(&src, include_bytes!("fixtures/filtered-quote.xlsx"))?;
+    let book = Workbook::open(&src)?;
+    let out = d.path().join("out.csv");
+    for range in ["A3:D3", "B1:B6", "X10:X11", "A1:XFD1048576"] {
+        let mut export = book
+            .csv_export(0)?
+            .with_scope(CsvScope::VisibleRange(range.parse()?));
+        assert!(export.preview(|| false).is_err());
+        assert!(export.write(&out, CsvDelimiter::Tab, false).is_err());
+        assert!(!out.exists());
+    }
+    let job = || book.csv_export(0).unwrap().with_scope(CsvScope::Visible);
+    assert_eq!(
+        job().preview(|| true).unwrap_err().kind(),
+        std::io::ErrorKind::Interrupted
+    );
+    let mut ticks = 0;
+    let result = job().write_cancellable(&out, CsvDelimiter::Tab, false, || {
+        ticks += 1;
+        ticks > 4
+    });
+    assert_eq!(result.unwrap_err().kind(), std::io::ErrorKind::Interrupted);
+    assert_eq!(fs::read_dir(d.path())?.count(), 1);
+    fs::write(&out, "keep")?;
+    assert!(job().write(&out, CsvDelimiter::Tab, false).is_err());
+    assert_eq!(fs::read_to_string(&out)?, "keep");
+    Ok(())
+}
+
+#[test]
+fn fill_visible_formulas_prepares_one_reversible_revision() -> std::io::Result<()> {
+    let dir = tempdir()?;
+    let path = dir.path().join("报价.xlsx");
+    fs::write(&path, include_bytes!("fixtures/filtered-quote.xlsx"))?;
+    let mut book = Workbook::open(&path)?;
+    book.set_formula(0, "I2", "$D2+D$2+$D$2")?;
+    book.set_number(0, "I3", 77.)?;
+    book.set_number(0, "I4", 9.)?;
+    let range = "I2:I6".parse()?;
+    let plan = book.fill_request(0, range)?.prepare(|| false)?;
+    assert_eq!(
+        (plan.changes(), plan.overwritten(), plan.hidden()),
+        (2, 1, 2)
+    );
+    assert_eq!(book.cell(0, "I4")?, CellValue::Number(9.));
+    assert_eq!(plan.apply(&mut book)?, 2);
+    formula(&mut book, 0, "I4", "$D4+D$2+$D$2", Some("17"));
+    formula(&mut book, 0, "I6", "$D6+D$2+$D$2", Some("23"));
+    assert_eq!(book.cell(0, "I3")?, CellValue::Number(77.));
+    assert_eq!(book.undo()?, Some((0, range)));
+    assert_eq!(book.cell(0, "I4")?, CellValue::Number(9.));
+    assert_eq!(book.cell(0, "I6")?, CellValue::Blank);
+    book.redo()?;
+    let store = titora_core::DraftStore::new(dir.path().join("draft"))?;
+    let draft = store.checkpoint_workbook(None, &book)?;
+    let mut restored = titora_core::Session {
+        tabs: vec![titora_core::SavedTab {
+            path: book.path().to_owned(),
+            draft: Some(draft),
+            text_position: None,
+            grid: None,
+        }],
+        ..Default::default()
+    }
+    .restore_tabs(Some(&store));
+    assert!(restored.warnings.is_empty());
+    let titora_core::WorkspaceFile::Excel(ref mut copy) = restored.tabs[0].document else {
+        panic!()
+    };
+    let target = dir.path().join("filled.xlsx");
+    copy.save_as(&target)?;
+    let mut reopened = Workbook::open(&target)?;
+    formula(&mut reopened, 0, "I6", "$D6+D$2+$D$2", Some("23"));
+    assert_eq!(reopened.cell(0, "I5")?, CellValue::Blank);
+    Ok(())
+}
+
+#[test]
+fn fill_rejects_stale_cancelled_oversized_and_invalid_plans_atomically() -> std::io::Result<()> {
+    let dir = tempdir()?;
+    let path = dir.path().join("报价.xlsx");
+    fs::write(&path, QUOTE)?;
+    let mut book = Workbook::open(&path)?;
+    book.set_formula(0, "H2", "B2*2")?;
+    let range = "H2:H5".parse()?;
+    let plan = book.fill_request(0, range)?.prepare(|| false)?;
+    book.set_number(0, "H3", 99.)?;
+    book.undo()?;
+    assert!(plan.apply(&mut book).is_err());
+    assert!(book.fill_request(0, range)?.prepare(|| true).is_err());
+    assert!(
+        book.fill_request(0, "H2:H30000".parse()?)?
+            .prepare(|| false)
+            .is_err()
+    );
+    book.set_text(0, "H5", "protected text")?;
+    assert!(book.fill_request(0, range)?.prepare(|| false).is_err());
+    assert_eq!(book.cell(0, "H3")?, CellValue::Blank);
+    book.set_formula(0, "I2", "I$4")?;
+    assert!(
+        book.fill_request(0, "I2:I4".parse()?)?
+            .prepare(|| false)
+            .is_err()
+    );
+    assert_eq!(book.cell(0, "I3")?, CellValue::Blank);
+    Ok(())
+}

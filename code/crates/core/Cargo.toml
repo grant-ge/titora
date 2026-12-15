@@ -19,6 +19,7 @@ roxmltree = "0.20"
 quick-xml = "0.39"
 zip = { version = "2.4", default-features = false, features = ["deflate"] }
 similar = "2.7"
+unicode-segmentation = "1"
 url = "2"
 percent-encoding = "2"
 

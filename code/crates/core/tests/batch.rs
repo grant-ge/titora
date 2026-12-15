@@ -899,3 +899,29 @@ fn clipped_sheets_keep_per_file_wrap_decisions_and_pending_edits() -> io::Result
     assert!(page_counts[0] < page_counts[1]);
     Ok(())
 }
+
+#[test]
+fn visible_csv_batch_uses_the_reviewed_snapshot() -> io::Result<()> {
+    use batch::ReviewChoice;
+    let d = tempdir()?;
+    let src = d.path().join("报价.xlsx");
+    fs::write(&src, include_bytes!("fixtures/filtered-quote.xlsx"))?;
+    let entries = batch::preview(&[request(&src)], None, &[], || false)?;
+    let mut last = Progress::Cancelled;
+    batch::execute_with_review(
+        &entries,
+        HashMap::new(),
+        || false,
+        |_, state| last = state,
+        |_, review| {
+            assert_eq!(review.alternate_choice(), Some(ReviewChoice::VisibleCsv));
+            assert!(review.notes.contains("20 个隐藏单元格"));
+            ReviewChoice::VisibleCsv
+        },
+    );
+    assert!(matches!(last, Progress::Written(_)));
+    let csv = fs::read_to_string(entries[0].target())?;
+    assert!(csv.contains("Bolt,East,3") && csv.ends_with("191\r\n"));
+    assert!(!csv.contains("PrivateCost") && !csv.contains("ManualOnly"));
+    Ok(())
+}

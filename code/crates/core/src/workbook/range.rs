@@ -249,6 +249,7 @@ fn visit_fields(
 
 #[derive(Default)]
 pub(super) struct History {
+    pub(super) version: std::sync::Arc<()>,
     editor: Option<(usize, CellRange, u64)>,
     undo: HistoryStack,
     redo: HistoryStack,
@@ -375,6 +376,7 @@ impl Workbook {
     ) {
         let group = editor.map(|id| (sheet, range, id));
         if group.is_some() && self.history.editor == group {
+            std::sync::Arc::make_mut(&mut self.history.version);
             let reverted = self.history.undo.steps.back().is_some_and(
                 |s| matches!(&s.change, Change::Cells(original) if original[0].1 == edit),
             );
@@ -432,6 +434,7 @@ impl Workbook {
     }
     fn record_transfer(&mut self, index: usize, range: CellRange, change: Change) {
         self.finish_cell_input();
+        std::sync::Arc::make_mut(&mut self.history.version);
         self.history.redo = HistoryStack::default();
         self.history.undo.push(Transfer {
             sheet: index,
@@ -462,6 +465,7 @@ impl Workbook {
             return Ok(None);
         };
         self.load(sheet)?;
+        std::sync::Arc::make_mut(&mut self.history.version);
         let mut step = if redo {
             self.history.redo.pop()
         } else {

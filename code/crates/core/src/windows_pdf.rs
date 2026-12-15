@@ -329,6 +329,15 @@ impl PdfDocument {
         path: &Path,
         cancelled: impl Fn() -> bool,
     ) -> io::Result<usize> {
+        self.export_ranges_cancellable(&[range], attachments, path, cancelled)
+    }
+    pub fn export_ranges_cancellable(
+        &self,
+        ranges: &[std::ops::RangeInclusive<usize>],
+        attachments: &[PathBuf],
+        path: &Path,
+        cancelled: impl Fn() -> bool,
+    ) -> io::Result<usize> {
         if cancelled() {
             return Err(io::Error::new(
                 io::ErrorKind::Interrupted,
@@ -336,7 +345,7 @@ impl PdfDocument {
             ));
         }
         self.ordered_reader()?
-            .export_pages(range, attachments, path, cancelled)
+            .export_ranges(ranges, attachments, path, cancelled)
     }
     pub fn source_page(&self, displayed: usize) -> io::Result<usize> {
         self.edits

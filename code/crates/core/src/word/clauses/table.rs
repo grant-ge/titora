@@ -31,6 +31,15 @@ impl RowChange {
 impl WordDocument {
     fn table_row(&self, paragraph: usize) -> Option<&TableRow> {
         let cell = self.paragraphs.get(paragraph)?.cell?;
+        // Blank rows are reconstructed from the base file before inline replay.
+        // A changed template must not leak its formatting into an inserted row.
+        if self.inline.keys().any(|&p| {
+            self.paragraphs[p]
+                .cell
+                .is_some_and(|c| c.table == cell.table)
+        }) {
+            return None;
+        }
         self.rows.rows.get(&(cell.table, cell.row))
     }
     pub fn can_insert_table_row_after(&self, paragraph: usize) -> bool {
@@ -61,6 +70,7 @@ impl WordDocument {
                 .paragraphs
                 .clone()
                 .map(|i| ParagraphEdits {
+                    inline: None,
                     style: self.style_edits.get(&i).cloned(),
                     alignment: self.alignments.get(&i).copied(),
                     text: None,
@@ -193,6 +203,7 @@ impl WordDocument {
         }
         let edits = (i..i + removed)
             .map(|p| ParagraphEdits {
+                inline: self.inline.remove(&p),
                 text: self.edits.remove(&p),
                 style: self.style_edits.remove(&p),
                 alignment: self.alignments.remove(&p),
@@ -200,11 +211,15 @@ impl WordDocument {
             .collect();
         if added != removed {
             let delta = added.abs_diff(removed);
+            move_edits(&mut self.inline, i, added > removed, delta);
             move_edits(&mut self.edits, i, added > removed, delta);
             move_edits(&mut self.style_edits, i, added > removed, delta);
             move_edits(&mut self.alignments, i, added > removed, delta);
         }
         for (n, edits) in s.edits.iter().enumerate() {
+            if let Some(ops) = &edits.inline {
+                self.inline.insert(i + n, ops.clone());
+            }
             if let Some(text) = &edits.text {
                 self.edits.insert(i + n, text.clone());
             }

@@ -311,6 +311,13 @@ fn format_cli(args: &[std::ffi::OsString]) -> io::Result<()> {
 fn main() {
     let mut cli = std::env::args_os().skip(1);
     let mode = cli.next();
+    #[cfg(target_os = "macos")]
+    if mode.as_deref() == Some(std::ffi::OsStr::new("--ocr-page-v1")) {
+        if titora_core::ocr_worker_main().is_err() {
+            std::process::exit(1);
+        }
+        return;
+    }
     let command = if mode.as_deref() == Some(std::ffi::OsStr::new("--format-worker")) {
         Some(titora_core::plugins::worker_main())
     } else if mode.as_deref() == Some(std::ffi::OsStr::new("--format-plugin")) {

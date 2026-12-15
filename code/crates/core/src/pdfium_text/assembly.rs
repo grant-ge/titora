@@ -30,9 +30,19 @@ fn check(cancelled: &impl Fn() -> bool) -> io::Result<()> {
     }
 }
 impl TextDocument {
+    #[cfg(test)]
     pub(crate) fn export_pages(
         &self,
         range: RangeInclusive<usize>,
+        attachments: &[PathBuf],
+        path: &Path,
+        cancelled: impl Fn() -> bool,
+    ) -> io::Result<usize> {
+        self.export_ranges(&[range], attachments, path, cancelled)
+    }
+    pub(crate) fn export_ranges(
+        &self,
+        ranges: &[RangeInclusive<usize>],
         attachments: &[PathBuf],
         path: &Path,
         cancelled: impl Fn() -> bool,
@@ -50,7 +60,7 @@ impl TextDocument {
                 .ok_or_else(|| io::Error::other(crate::i18n::tr("缺少输出目录")))?,
         )?;
         let mut assembly = Assembly::new()?;
-        assembly.append(self, range, &cancelled)?;
+        assembly.append(self, ranges, &cancelled)?;
         for path in attachments {
             check(&cancelled)?;
             let (snapshot, _) = crate::file_snapshot::capture_with_check(
@@ -59,7 +69,7 @@ impl TextDocument {
                 None,
             )?;
             let source = TextDocument::open(snapshot.path())?;
-            assembly.append(&source, 1..=source.count, &cancelled)?;
+            assembly.append(&source, &[1..=source.count], &cancelled)?;
         }
         check(&cancelled)?;
         assembly.output.write_copy(staged.as_file_mut())?;
@@ -116,13 +126,11 @@ impl Assembly {
     fn append(
         &mut self,
         source: &TextDocument,
-        range: RangeInclusive<usize>,
+        ranges: &[RangeInclusive<usize>],
         cancelled: &impl Fn() -> bool,
     ) -> io::Result<()> {
         check(cancelled)?;
-        if range.is_empty() || *range.start() == 0 || *range.end() > source.count {
-            return Err(io::Error::other(crate::i18n::tr("无效的导出页码范围")));
-        }
+        let plan = crate::pdf_plan::PagePlan::new(ranges, source.count)?;
         if !source.copyable || !source.allows_page_edits() {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -131,11 +139,11 @@ impl Assembly {
         }
         let offset = self.pages.len();
         let total = offset
-            .checked_add(range.clone().count())
+            .checked_add(plan.count)
             .filter(|&n| n <= c_int::MAX as usize)
             .ok_or_else(|| io::Error::other(crate::i18n::tr("总页数过大")))?;
         let mut removals = vec![];
-        for page in range.clone() {
+        for page in plan.pages() {
             check(cancelled)?;
             let mut info = source.page_info(page)?;
             if info.types.contains(&20) {
@@ -146,7 +154,7 @@ impl Assembly {
             let mut dropped = vec![];
             let mut retained = vec![];
             for (index, target) in info.links {
-                if let Some(mapped) = target.mapped(&range, offset) {
+                if let Some(mapped) = target.mapped(&plan, offset) {
                     retained.push((index - dropped.len(), mapped));
                 } else {
                     dropped.push(index);
@@ -171,7 +179,7 @@ impl Assembly {
             let depth = *depth_for_children
                 .last()
                 .ok_or_else(|| io::Error::other(crate::i18n::tr("PDF 目录层级无效")))?;
-            if let Some(target) = entry.target.mapped(&range, offset) {
+            if let Some(target) = entry.target.mapped(&plan, offset) {
                 if matches!(target, Target::Other(_) | Target::UnknownView(_)) {
                     return Err(io::Error::other(crate::i18n::tr(
                         "此 PDF 含暂时无法保留的书签动作",
@@ -196,7 +204,7 @@ impl Assembly {
                 self.bookmarks[i].collapsed = false;
             }
         }
-        let indices: Vec<_> = range.map(|p| (p - 1) as c_int).collect();
+        let indices: Vec<_> = plan.pages().map(|p| (p - 1) as c_int).collect();
         {
             let _lock = engine();
             if unsafe {

@@ -966,7 +966,14 @@ impl GridCheck {
                 let job = book.csv_export(grid.sheet)?;
                 let path = self.directory.join("查价.csv");
                 view.update(c, |s, c| {
-                    s.start_csv_export(path, job, titora_core::CsvDelimiter::Comma, false, c)
+                    s.start_csv_export(
+                        s.tabs[s.active.unwrap()].document_id(),
+                        path,
+                        job,
+                        titora_core::CsvDelimiter::Comma,
+                        false,
+                        c,
+                    )
                 });
             }
             CancelCsv => {

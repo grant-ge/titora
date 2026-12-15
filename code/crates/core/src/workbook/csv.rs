@@ -1,13 +1,15 @@
 //! Export one worksheet from the revision at the time the user starts the job.
+mod scope;
 use super::{CellValue, Edit, SheetVisibility, Workbook, formula};
 use crate::office::invalid;
+pub use scope::{CsvPreview, CsvScope};
 use std::{
     io::{self, BufWriter, Write},
     path::Path,
 };
 use tempfile::NamedTempFile;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum CsvDelimiter {
     Comma,
     Semicolon,
@@ -21,6 +23,7 @@ pub struct CsvVisibility {
     column_only: usize,
     both: usize,
     filtered: bool,
+    pub(crate) hidden_axes: bool,
 }
 
 impl CsvVisibility {
@@ -106,6 +109,8 @@ pub(super) fn populated(original: &CellValue, edit: Option<&Edit>) -> bool {
 }
 
 pub struct CsvExport {
+    scope: CsvScope,
+    prepared: Option<scope::Layout>,
     book: Workbook,
     index: usize,
 }
@@ -134,6 +139,7 @@ impl Workbook {
         }
         let mut summary = CsvVisibility {
             filtered: sheet.visibility.filter_criteria,
+            hidden_axes: sheet.visibility.has_hidden(),
             ..Default::default()
         };
         if sheet.visibility.has_hidden() {
@@ -156,6 +162,8 @@ impl Workbook {
             return Err(invalid(crate::i18n::tr("工作表不存在")));
         }
         Ok(CsvExport {
+            scope: CsvScope::All,
+            prepared: None,
             book: self.export_snapshot(),
             index,
         })
@@ -163,7 +171,7 @@ impl Workbook {
 }
 
 impl CsvExport {
-    pub(crate) fn visibility(&mut self, cancel: &dyn Fn() -> bool) -> io::Result<CsvVisibility> {
+    pub fn hidden_summary(&mut self, cancel: impl Fn() -> bool) -> io::Result<CsvVisibility> {
         self.book.csv_visibility(self.index, cancel)
     }
 
@@ -204,6 +212,38 @@ impl CsvExport {
                 crate::i18n::tr("目标已存在，请为导出文件选择新名称"),
             ));
         }
+        let separator = match delimiter {
+            CsvDelimiter::Comma => b',',
+            CsvDelimiter::Semicolon => b';',
+            CsvDelimiter::Tab => b'\t',
+        };
+        let mut file = NamedTempFile::new_in(
+            path.parent()
+                .ok_or_else(|| invalid(crate::i18n::tr("缺少输出目录")))?,
+        )?;
+        {
+            let mut out = BufWriter::new(file.as_file_mut());
+            if bom {
+                out.write_all(b"\xef\xbb\xbf")?;
+            }
+            if self.scope == CsvScope::All {
+                self.write_all_rows(&mut out, separator, check)?;
+            } else {
+                self.write_visible(&mut out, separator, &check)?;
+            }
+            out.flush()?;
+        }
+        file.as_file().sync_all()?;
+        check()?;
+        file.persist_noclobber(path)?;
+        Ok(())
+    }
+    fn write_all_rows(
+        self,
+        out: &mut impl Write,
+        separator: u8,
+        check: impl Fn() -> io::Result<()>,
+    ) -> io::Result<()> {
         let mut book = self.book;
         let index = self.index;
         book.load_checked(index, Some(&check))?;
@@ -271,40 +311,21 @@ impl CsvExport {
             fields.push((row, col, value));
         }
         fields.sort_unstable_by_key(|(r, c, _)| (*r, *c));
-        let separator = match delimiter {
-            CsvDelimiter::Comma => b',',
-            CsvDelimiter::Semicolon => b';',
-            CsvDelimiter::Tab => b'\t',
-        };
         let separators = vec![separator; width];
-        let mut file = NamedTempFile::new_in(
-            path.parent()
-                .ok_or_else(|| invalid(crate::i18n::tr("缺少输出目录")))?,
-        )?;
-        {
-            let mut out = BufWriter::new(file.as_file_mut());
-            if bom {
-                out.write_all(b"\xef\xbb\xbf")?;
+        let mut fields = fields.into_iter().peekable();
+        let mut row = 1;
+        while fields.peek().is_some() {
+            check()?;
+            let mut column = 1;
+            while let Some((_, col, value)) = fields.next_if(|(r, _, _)| *r == row) {
+                out.write_all(&separators[..col - column])?;
+                write_field(out, &value, separator)?;
+                column = col;
             }
-            let mut fields = fields.into_iter().peekable();
-            let mut row = 1;
-            while fields.peek().is_some() {
-                check()?;
-                let mut column = 1;
-                while let Some((_, col, value)) = fields.next_if(|(r, _, _)| *r == row) {
-                    out.write_all(&separators[..col - column])?;
-                    write_field(&mut out, &value, separator)?;
-                    column = col;
-                }
-                out.write_all(&separators[..width - column])?;
-                out.write_all(b"\r\n")?;
-                row += 1;
-            }
-            out.flush()?;
+            out.write_all(&separators[..width - column])?;
+            out.write_all(b"\r\n")?;
+            row += 1;
         }
-        file.as_file().sync_all()?;
-        check()?;
-        file.persist_noclobber(path)?;
         Ok(())
     }
 }

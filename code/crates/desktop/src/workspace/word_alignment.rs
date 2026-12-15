@@ -115,6 +115,8 @@ impl Property {
 }
 #[derive(Clone, Copy)]
 pub(super) enum ClauseChange {
+    Format(titora_core::WordEmphasis),
+    Resolve(usize, bool),
     Insert,
     InsertRow,
     DeleteRow,
@@ -384,6 +386,19 @@ impl Workspace {
             .filter(|a| a.2)
             .map(|(label, op, _)| (label.to_owned(), ToolbarEdit::Clause(op)))
             .collect();
+        if OFFICE.format && doc.paragraphs()[p].editable() && doc.read_only_reason().is_none() {
+            use titora_core::WordEmphasis::*;
+            for (label, style) in [
+                (ui_format!("选区加粗", "Bold selection"), Bold),
+                (ui_format!("选区斜体", "Italic selection"), Italic),
+                (ui_format!("选区加下划线", "Underline selection"), Underline),
+                (ui_format!("选区设为红色", "Red text"), Red),
+                (ui_format!("选区设为 14 磅", "14 pt"), Size14),
+                (ui_format!("选区设为宋体", "SimSun"), Song),
+            ] {
+                items.push((label, ToolbarEdit::Clause(ClauseChange::Format(style))))
+            }
+        }
         let history_start = items.len();
         if let Some((_, label)) = doc.clause_undo_info() {
             let label = crate::tr(label);
@@ -481,7 +496,12 @@ impl Workspace {
     ) {
         let Some(i) = self.active else { return };
         let tab = &mut self.tabs[i];
-        let Some(anchor) = tab.paragraph else { return };
+        let Some(anchor) = tab.paragraph.or_else(|| match change {
+            ClauseChange::Resolve(index, _) => Some(index),
+            _ => None,
+        }) else {
+            return;
+        };
         if tab.editor.read(c).is_composing() {
             return;
         }
@@ -491,6 +511,18 @@ impl Workspace {
                 return Ok(None);
             };
             let (next, status) = match change {
+                ClauseChange::Format(style) => (
+                    doc.format_selection(anchor, tab.editor.read(c).source_selection(), style)?,
+                    ui_format!("已更新选区格式", "Selection formatted"),
+                ),
+                ClauseChange::Resolve(index, accept) => (
+                    doc.resolve_revisions(index, accept)?,
+                    if accept {
+                        ui_format!("已接受本段文字修订", "Accepted paragraph revisions")
+                    } else {
+                        ui_format!("已拒绝本段文字修订", "Rejected paragraph revisions")
+                    },
+                ),
                 ClauseChange::Insert => (
                     doc.insert_clause_after(anchor)?,
                     crate::tr("已插入段落").into(),
@@ -597,6 +629,7 @@ impl Workspace {
         })();
         match result {
             Ok(Some(status)) => {
+                self.refresh_word_peer(i, w, c);
                 self.status = self
                     .checkpoint(i, c)
                     .map(|()| status)

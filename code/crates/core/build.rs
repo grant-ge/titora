@@ -126,6 +126,8 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         let source = "src/native/quartz_pdf.m";
         println!("cargo:rerun-if-changed={source}");
+        println!("cargo:rerun-if-changed=src/native/ocr.m");
+        println!("cargo:rerun-if-changed=src/native/pdf_form.m");
         let reader = "src/native/pdf_reader.m";
         println!("cargo:rerun-if-changed={reader}");
         let annotations = "src/native/pdf_annotations.m";
@@ -139,6 +141,8 @@ fn main() {
         }
         native
             .file(reader)
+            .file("src/native/pdf_form.m")
+            .file("src/native/ocr.m")
             .file(annotations)
             .file(assembly)
             .file("src/native/trash.m")

@@ -1,6 +1,10 @@
 //! Snapshot-backed PDF reading. Page numbers in the public API start at one.
 mod annotations;
+mod form;
+mod ocr;
 use crate::PdfBookmark;
+pub use form::PdfField;
+pub use ocr::ocr_worker_main;
 mod assembly;
 use std::{
     ffi::{CString, c_char, c_void},

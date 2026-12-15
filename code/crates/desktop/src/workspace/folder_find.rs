@@ -62,6 +62,13 @@ impl Workspace {
                 c.notify();
                 return;
             }
+            #[cfg(target_os = "macos")]
+            if let Some(pdf) = &tab.pdf
+                && let Some(snapshot) = pdf.view.read(c).recognized_snapshot()
+            {
+                revisions.insert(tab.doc.path().to_owned(), snapshot);
+                continue;
+            }
             let field = tab.editor.read(c);
             let text = field.text().clone();
             let committed = field.is_composing().then(|| field.committed_value());
@@ -197,6 +204,23 @@ impl Workspace {
                         .is_ok_and(|v| v.text.contains(query))
                 {
                     self.change_grid(i, s, r, k, Some(address.clone()), w, c);
+                    return;
+                }
+            }
+            #[cfg(target_os = "macos")]
+            (
+                WorkspaceFile::Pdf(_),
+                Location::Recognized {
+                    page,
+                    index,
+                    session,
+                },
+            ) => {
+                if let Some(pdf) = &tab.pdf
+                    && pdf.view.update(c, |v, c| {
+                        v.reveal_recognized(*session, *index, *page, query, c)
+                    })
+                {
                     return;
                 }
             }

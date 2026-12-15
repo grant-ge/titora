@@ -1,3 +1,5 @@
+mod amount;
+pub use amount::{AmountCheck, AmountEvidence, check_amounts};
 #[cfg(any(windows, all(target_os = "macos", feature = "cairo-print-validation")))]
 mod cairo_tags;
 mod external;
@@ -17,9 +19,11 @@ mod pagination;
 #[cfg(target_os = "macos")]
 mod pdf;
 #[cfg(target_os = "macos")]
-pub use pdf::{PdfDocument, PdfHit, PdfMatches, PdfRaster};
+pub use pdf::{PdfDocument, PdfField, PdfHit, PdfMatches, PdfRaster, ocr_worker_main};
 #[cfg(any(windows, target_os = "macos"))]
 mod pdf_objects;
+#[cfg(any(windows, target_os = "macos"))]
+mod pdf_plan;
 #[cfg(any(windows, target_os = "macos"))]
 mod print_pdf;
 #[cfg(target_os = "macos")]
@@ -35,8 +39,9 @@ pub use print_pdf::{MarkdownPrintRevision, PrintJob, WordPrintRevision};
 mod text_runs;
 mod word;
 pub use word::{
-    WordCell, WordDocument, WordFindIndex, WordMatch, WordMatches, WordParagraph,
-    WordParagraphAppearance, WordPictureFile, WordPictureKey, WordPictureSource, WordReplacement,
+    RevisionKind, WordCell, WordDifference, WordDocument, WordEmphasis, WordFindIndex, WordMatch,
+    WordMatches, WordParagraph, WordParagraphAppearance, WordPictureFile, WordPictureKey,
+    WordPictureSource, WordReplacement, WordReviewSource, WordRevision,
 };
 mod document;
 pub mod ebook;
@@ -84,8 +89,9 @@ pub use workbook::print::{
     SheetScaling,
 };
 pub use workbook::{
-    CellDisplay, CellRange, CellValue, CsvDelimiter, CsvExport, CsvVisibility, FrozenPane,
-    SheetInfo, SheetVisibility, TableFilter, TextFilter, TextFilterOptions, VisibleAxis, Workbook,
+    CellDisplay, CellRange, CellValue, CsvDelimiter, CsvExport, CsvPreview, CsvScope,
+    CsvVisibility, FillRequest, FormulaFill, FrozenPane, SheetInfo, SheetVisibility, TableFilter,
+    TextFilter, TextFilterOptions, VisibleAxis, Workbook,
 };
 pub mod i18n;
 pub mod preferences;

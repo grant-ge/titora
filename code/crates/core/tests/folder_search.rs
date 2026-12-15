@@ -345,3 +345,42 @@ fn invalid_markdown_never_populates_cache_and_normalized_hits_keep_exact_offsets
     }
     Ok(())
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn recognized_pages_are_borrowed_only_for_the_live_session() -> io::Result<()> {
+    use std::sync::Arc;
+    use titora_core::{PdfDocument, folder_search::OcrIndex};
+    let dir = tempfile::tempdir()?;
+    let root = dir.path().canonicalize()?;
+    let path = root.join("scan.pdf");
+    fs::write(&path, include_bytes!("fixtures/page-review.pdf"))?;
+    let doc = PdfDocument::open(&path)?;
+    let cache = Arc::new(OcrIndex::new(vec![
+        (3, "扫描附表 12345".into()),
+        (3, "扫描附表 12345".into()),
+    ]));
+    let mut docs = [(
+        path,
+        SearchDocument::RecognizedPdf(doc, Arc::downgrade(&cache)),
+    )]
+    .into();
+    let files = ["scan.pdf".into()];
+    let result = search(&root, &files, &mut docs, "扫描附表", 10, || false)?;
+    assert_eq!(result.hits.len(), 1);
+    assert_eq!(
+        result.hits[0].location,
+        Location::Recognized {
+            page: 3,
+            index: 0,
+            session: cache.id()
+        }
+    );
+    drop(cache);
+    assert!(
+        search(&root, &files, &mut docs, "扫描附表", 10, || false)?
+            .hits
+            .is_empty()
+    );
+    Ok(())
+}

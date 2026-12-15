@@ -98,7 +98,9 @@ impl Parser<'_, '_> {
             if text
                 .get(..name.len())
                 .is_some_and(|v| v.eq_ignore_ascii_case(name))
-                && text[name.len()..].trim_start().starts_with(['&', ',', ')'])
+                && text[name.len()..]
+                    .trim_start()
+                    .starts_with(['&', ',', ')', '=', '<', '>'])
             {
                 self.rest = &text[name.len()..];
                 return Some(Input::Boolean(value));
@@ -106,7 +108,10 @@ impl Parser<'_, '_> {
         }
         let start = self.rest;
         if let Some((sheet, addr)) = self.reference(self.sheet)
-            && self.rest.trim_start().starts_with(['&', ',', ')'])
+            && self
+                .rest
+                .trim_start()
+                .starts_with(['&', ',', ')', '=', '<', '>'])
         {
             return self.eval.criterion_cell(sheet, &addr, depth);
         }

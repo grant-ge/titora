@@ -188,3 +188,60 @@ fn ifna_selects_only_missing_value_errors_and_tracks_both_branches() -> io::Resu
     );
     Ok(())
 }
+
+#[test]
+fn conditional_prices_support_lazy_branches_and_exact_cross_sheet_matches() -> io::Result<()> {
+    let d = tempdir()?;
+    let mut book = open_quote(d.path())?;
+    for (expr, want) in [
+        (r#"IF(Z100="",10,1/0)"#, "10"),
+        ("IF(TRUE=FALSE,1/0,12)", "12"),
+        ("IF(B2>=10,12,1/0)", "12"),
+        ("IF(B2<10,1/0,FALSE)", "FALSE"),
+        (r#"IF(A2="sku-a","在售","缺货")"#, "在售"),
+        ("IFERROR(1/0,9)", "9"),
+        ("IFERROR(#REF!,5)", "5"),
+        ("IFERROR(12,1/0)", "12"),
+        (
+            r#"XLOOKUP(A2,'产品价目'!A2:A5,'产品价目'!B2:B5,1/0)"#,
+            "12.5",
+        ),
+        (
+            r#"XLOOKUP("SKU-*",'产品价目'!A2:A5,'产品价目'!B2:B5,"缺货",0,1)"#,
+            "缺货",
+        ),
+        (
+            r#"XLOOKUP("missing",'产品价目'!A2:A5,'产品价目'!B2:B5)"#,
+            "#N/A",
+        ),
+        (
+            r#"XLOOKUP("missing",'产品价目'!A2:A5,'产品价目'!B2:B4,"缺货")"#,
+            "#VALUE!",
+        ),
+        (r#"XLOOKUP("产品编码",A1:F1,A2:F2)"#, "SKU-A"),
+    ] {
+        book.set_formula(0, "I2", expr)?;
+        assert_eq!(book.display_cell(0, "I2")?.text, want, "{expr}");
+    }
+    for expr in [
+        "IF(TRUE,1,UNKNOWN())",
+        "IFERROR(UNKNOWN(),7)",
+        "XLOOKUP(2,A2:A3,C2:C3,0,-1)",
+    ] {
+        assert!(book.set_formula(0, "I2", expr).is_err(), "{expr}");
+    }
+    let expr =
+        r#"IFERROR(IF(B2>10,XLOOKUP(A2,'产品价目'!$A$2:$A$5,'产品价目'!$B$2:$B$5),1/0),"缺货")"#;
+    book.set_formula(0, "I2", expr)?;
+    let out = d.path().join("报价.xlsx");
+    book.save_as(&out)?;
+    let mut reopened = Workbook::open(&out)?;
+    assert!(
+        matches!(reopened.cell(0,"I2")?,titora_core::CellValue::Formula{expression,..} if expression==expr)
+    );
+    reopened.set_number(1, "B2", 42.)?;
+    assert_eq!(reopened.display_cell(0, "I2")?.text, "42");
+    reopened.set_number(0, "B2", 1.)?;
+    assert_eq!(reopened.display_cell(0, "I2")?.text, "缺货");
+    Ok(())
+}

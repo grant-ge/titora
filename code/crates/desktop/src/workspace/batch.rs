@@ -861,6 +861,7 @@ impl Workspace {
                                             Some(ReviewChoice::IncludeComments) => {
                                                 crate::tr("仅导出正文")
                                             }
+                                            Some(ReviewChoice::VisibleCsv) => crate::tr("导出整表"),
                                             Some(ReviewChoice::WrapText) => {
                                                 crate::tr("保留文件排版")
                                             }
@@ -873,6 +874,9 @@ impl Workspace {
                                 .when_some(*alternate, |row, choice| {
                                     let label = match choice {
                                         ReviewChoice::IncludeComments => crate::tr("附上批注"),
+                                        ReviewChoice::VisibleCsv if OFFICE.batch_csv => {
+                                            crate::tr("仅导出可见行列")
+                                        }
                                         ReviewChoice::WrapText => crate::tr("按列宽换行"),
                                         _ => return row,
                                     };

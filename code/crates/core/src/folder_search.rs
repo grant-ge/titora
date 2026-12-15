@@ -18,6 +18,12 @@ pub(crate) fn supported(path: &Path) -> bool {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Location {
+    #[cfg(target_os = "macos")]
+    Recognized {
+        page: usize,
+        index: usize,
+        session: u64,
+    },
     TextPage {
         page: usize,
     },
@@ -48,6 +54,10 @@ pub enum Location {
 impl Location {
     pub fn label(&self) -> String {
         match self {
+            #[cfg(target_os = "macos")]
+            Self::Recognized { page, .. } => {
+                crate::ui_format!("识别文字 · 第 {page} 页", "OCR · Page {page}")
+            }
             Self::TextPage { page } => crate::ui_format!("第 {} 页", "Page {}", page + 1),
             Self::Markdown { line, .. } | Self::Text { line, .. } => {
                 crate::ui_format!("第 {line} 行", "Line {line}")
@@ -79,7 +89,30 @@ pub struct Matches {
     pub markdown_files_filtered: usize,
 }
 
+/// The viewer owns the recognized text. A folder picker may borrow it only
+/// while that exact session remains alive and readable.
+#[cfg(target_os = "macos")]
+pub struct OcrIndex {
+    id: u64,
+    lines: Vec<(usize, std::sync::Arc<str>)>,
+}
+#[cfg(target_os = "macos")]
+impl OcrIndex {
+    pub fn new(lines: Vec<(usize, std::sync::Arc<str>)>) -> Self {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        Self {
+            id: NEXT.fetch_add(1, Ordering::Relaxed),
+            lines,
+        }
+    }
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+}
 pub enum SearchDocument {
+    #[cfg(target_os = "macos")]
+    RecognizedPdf(crate::PdfDocument, std::sync::Weak<OcrIndex>),
     Pages(std::sync::Arc<crate::formats::Projection>),
     Markdown(std::sync::LazyLock<String, Box<dyn FnOnce() -> String + Send>>),
     Text(std::sync::LazyLock<String, Box<dyn FnOnce() -> String + Send>>),
@@ -348,30 +381,71 @@ impl Query<'_> {
             }
             #[cfg(any(windows, target_os = "macos"))]
             SearchDocument::Pdf(doc) => {
-                let found = doc.search_pages(
-                    self.needle,
-                    self.limit - self.found.hits.len() + 1,
-                    true,
-                    self.monitor,
-                )?;
-                self.found.pages_without_text += found.pages_without_text;
-                for hit in found.hits {
-                    self.record(
-                        path,
-                        Location::Pdf {
-                            page: hit.page,
-                            source_page: doc.source_page(hit.page)?,
-                            digest: doc.source_digest,
-                        },
-                        self.needle.into(),
-                    );
-                    if self.found.truncated {
-                        break;
+                self.pdf(path, doc)?;
+            }
+            #[cfg(target_os = "macos")]
+            SearchDocument::RecognizedPdf(doc, session) => {
+                let before = self.found.hits.len();
+                self.pdf(path, doc)?;
+                if !self.found.truncated
+                    && doc.allows_text_export()
+                    && let Some(cache) = session.upgrade()
+                {
+                    let mut seen = self.found.hits[before..]
+                        .iter()
+                        .filter_map(|hit| match hit.location {
+                            Location::Pdf { page, .. } => Some(page),
+                            _ => None,
+                        })
+                        .collect::<std::collections::BTreeSet<_>>();
+                    for (index, (page, text)) in cache.lines.iter().enumerate() {
+                        self.check()?;
+                        if self.found.truncated || std::sync::Arc::strong_count(&cache) == 1 {
+                            break;
+                        }
+                        if *page == 0
+                            || *page > doc.page_count()
+                            || seen.contains(page)
+                            || !text.contains(self.needle)
+                        {
+                            continue;
+                        }
+                        seen.insert(*page);
+                        self.text(path, text, |_| Location::Recognized {
+                            page: *page,
+                            index,
+                            session: cache.id,
+                        });
                     }
                 }
-                self.found.truncated |= found.truncated;
             }
         }
+        Ok(())
+    }
+    #[cfg(any(windows, target_os = "macos"))]
+    fn pdf(&mut self, path: &Path, doc: &crate::PdfDocument) -> io::Result<()> {
+        let found = doc.search_pages(
+            self.needle,
+            self.limit - self.found.hits.len() + 1,
+            true,
+            self.monitor,
+        )?;
+        self.found.pages_without_text += found.pages_without_text;
+        for hit in found.hits {
+            self.record(
+                path,
+                Location::Pdf {
+                    page: hit.page,
+                    source_page: doc.source_page(hit.page)?,
+                    digest: doc.source_digest,
+                },
+                self.needle.into(),
+            );
+            if self.found.truncated {
+                break;
+            }
+        }
+        self.found.truncated |= found.truncated;
         Ok(())
     }
 }

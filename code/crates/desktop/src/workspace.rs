@@ -5,10 +5,12 @@ use tabs::{DocumentId, TabId};
 #[cfg(target_os = "macos")]
 #[cfg(feature = "native-checks")]
 mod dialogs_check;
+mod office_features;
 mod resources;
 #[cfg(target_os = "macos")]
 #[cfg(feature = "native-checks")]
 pub(crate) use dialogs_check::DialogsCheck;
+use office_features::OFFICE;
 #[cfg(any(windows, target_os = "macos"))]
 #[cfg(feature = "native-checks")]
 mod scan_check;
@@ -67,8 +69,12 @@ pub(crate) use recent::startup_choice_check::StartupChoiceCheck;
 #[cfg(any(windows, target_os = "macos"))]
 #[cfg(feature = "native-checks")]
 pub(crate) use startup::check::RestoreCheck;
+#[cfg(all(feature = "native-checks", target_os = "macos"))]
+mod office_tools_check;
 #[cfg(feature = "native-checks")]
 mod word_views_check;
+#[cfg(all(feature = "native-checks", target_os = "macos"))]
+pub(crate) use office_tools_check::OfficeToolsCheck;
 #[cfg(feature = "native-checks")]
 pub(crate) use word_views_check::WordViewsCheck;
 #[cfg(feature = "native-checks")]
@@ -178,8 +184,11 @@ pub(crate) use clause_check::ClauseCheck;
 #[cfg(any(windows, target_os = "macos"))]
 #[cfg(feature = "native-checks")]
 pub(crate) use word_preview_check::WordPreviewCheck;
+mod amounts;
+mod word_compare;
 mod word_find;
 mod word_page;
+mod word_review;
 #[cfg(feature = "native-checks")]
 pub(crate) use startup_check::StartupCheck;
 use word_page::WordViewport;
@@ -283,6 +292,7 @@ struct Tab {
     text_pages: [Option<Entity<format_preview::TextPage>>; 2],
     paragraph: Option<usize>,
     word_find: Option<word_find::Find>,
+    review: Option<word_review::Review>,
     word_scroll: Option<WordViewport>,
     word_preview_scroll: Option<WordViewport>,
     preview_images: word_preview_images::Pictures,
@@ -449,10 +459,13 @@ pub struct Workspace {
     print_previews: Vec<tempfile::TempDir>,
     opening: opening::OpenQueue,
     batch: Option<batch::Batch>,
+    csv_owner: Option<DocumentId>,
     csv_cancel: Option<Arc<AtomicBool>>,
     document_export_cancel: Option<Arc<AtomicBool>>,
     reference_review: Option<markdown_export::Review>,
     word_markdown_review: Option<word_to_markdown::Review>,
+    comparison: Option<word_compare::Comparison>,
+    amounts: Vec<amounts::Entry>,
     status: String,
 }
 
@@ -557,10 +570,13 @@ impl Workspace {
             group_focus: std::array::from_fn(|_| cx.focus_handle()),
             opening: Default::default(),
             batch: None,
+            csv_owner: None,
             csv_cancel: None,
             document_export_cancel: None,
             reference_review: None,
             word_markdown_review: None,
+            comparison: None,
+            amounts: vec![],
             status,
         };
         for (side, handle) in view.group_focus.iter().enumerate() {
@@ -1084,6 +1100,7 @@ impl Workspace {
             text_pages,
             paragraph,
             word_find: None,
+            review: None,
             grid,
             dirty: draft.is_some(),
             word_export: None,
@@ -1833,6 +1850,8 @@ impl Render for Workspace {
             self.materialize(i, window, cx);
         }
         self.update_visual_resources(cx);
+        self.invalidate_comparison();
+        self.discard_expired_recognition();
         if std::mem::take(&mut self.focus_after_close) {
             self.focus_document(window, cx);
         }
@@ -1890,6 +1909,14 @@ impl Render for Workspace {
             && self.word_markdown_review.is_none();
         #[cfg(any(windows, target_os = "macos"))]
         let document_commands_available = document_commands_available && self.paper.is_none();
+        let amount_commands = OFFICE.amounts
+            && document_commands_available
+            && self.active.is_some_and(|i| match &self.tabs[i].doc {
+                WorkspaceFile::Word(_) | WorkspaceFile::Excel(_) => true,
+                #[cfg(any(target_os = "macos", windows))]
+                WorkspaceFile::Pdf(_) => true,
+                _ => false,
+            });
         let word_commands = document_commands_available
             && self
                 .active
@@ -2063,6 +2090,21 @@ impl Render for Workspace {
                     .tooltip(crate::tr("视图"))
                     .dropdown_menu(move |menu, _, _| {
                         menu.action_context(focus.clone())
+                            .when(amount_commands, |m| {
+                                m.menu(
+                                    ui_format!("加入金额核对", "Compare selected amount"),
+                                    Box::new(amounts::AddAmount),
+                                )
+                            })
+                            .when(word_commands && OFFICE.review, |m| {
+                                m.menu(crate::tr("审阅修订"), Box::new(word_review::ReviewWord))
+                            })
+                            .when(word_commands && OFFICE.compare, |m| {
+                                m.menu(
+                                    crate::tr("比较双栏正文"),
+                                    Box::new(word_compare::CompareWord),
+                                )
+                            })
                             .when(can_outline, |m| {
                                 m.menu(crate::tr("文档大纲"), Box::new(crate::ShowOutline))
                             })
@@ -2531,6 +2573,15 @@ impl Render for Workspace {
             {
                 content = content.child(self.word_find_panel(find, cx));
             }
+            if let Some(panel) = self.amount_panel(cx) {
+                content = content.child(panel);
+            }
+            if let Some(panel) = self.comparison_panel(cx) {
+                content = content.child(panel);
+            }
+            if let Some(panel) = self.review_panel(index, cx) {
+                content = content.child(panel);
+            }
             if let Some(panel) = self.external_panel(index, cx) {
                 content = content.child(panel);
             }
@@ -2737,6 +2788,9 @@ impl Render for Workspace {
                     c.notify();
                 }))
             })
+            .when(amount_commands, |el| {
+                el.on_action(cx.listener(|s, _: &amounts::AddAmount, _, c| s.add_amount(c)))
+            })
             .when(word_commands, |el| {
                 el.on_action(cx.listener(|s, _: &crate::WordReplaceField, w, c| {
                     s.open_word_find(w, c);
@@ -2748,6 +2802,16 @@ impl Render for Workspace {
                         f.replacement.focus_handle(c).focus(w);
                     }
                 }))
+                .when(OFFICE.review, |el| {
+                    el.on_action(
+                        cx.listener(|s, _: &word_review::ReviewWord, _, c| s.open_review(c)),
+                    )
+                })
+                .when(OFFICE.compare, |el| {
+                    el.on_action(
+                        cx.listener(|s, _: &word_compare::CompareWord, _, c| s.compare_word(c)),
+                    )
+                })
                 .on_action(cx.listener(|s, _: &crate::FindWord, w, c| s.open_word_find(w, c)))
             })
             .on_action(cx.listener(|s, _: &crate::FocusStyles, w, c| s.focus_styles(w, c)))

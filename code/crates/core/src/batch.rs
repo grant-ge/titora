@@ -401,6 +401,7 @@ pub enum ReviewChoice {
     Publish,
     IncludeComments,
     WrapText,
+    VisibleCsv,
 }
 
 pub fn execute(
@@ -448,7 +449,9 @@ pub fn execute_with_review(
                 } else {
                     match confirm(entry, &review) {
                         ReviewChoice::Publish => review.publish(&cancel).map(Progress::Written),
-                        choice @ (ReviewChoice::IncludeComments | ReviewChoice::WrapText) => review
+                        choice @ (ReviewChoice::IncludeComments
+                        | ReviewChoice::WrapText
+                        | ReviewChoice::VisibleCsv) => review
                             .publish_alternate(choice, &cancel)
                             .map(Progress::Written),
                         ReviewChoice::Skip if cancel() => Err(cancelled()),

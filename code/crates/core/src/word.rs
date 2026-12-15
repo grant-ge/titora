@@ -1,12 +1,18 @@
 //! Edit body and table paragraphs while retaining the original WordprocessingML.
 mod clauses;
+mod compare;
+pub use compare::WordDifference;
 #[cfg(any(windows, target_os = "macos"))]
 pub(crate) mod comments;
 mod find;
+mod inline;
+pub use inline::WordEmphasis;
 pub(crate) mod footnotes;
 mod pictures;
 mod properties;
 pub use pictures::{WordPictureFile, WordPictureKey, WordPictureSource};
+mod review;
+pub use review::{RevisionKind, WordReviewSource, WordRevision};
 mod rows;
 use crate::office::{Package, attr, invalid, ns_is};
 use crate::pagination::{Paragraph, PrintSection};
@@ -138,6 +144,7 @@ pub struct WordDocument {
     pub(crate) print_issue: Option<String>,
     pub(crate) text_changes: TextChanges,
     pub(crate) has_comments: bool,
+    inline: BTreeMap<usize, Vec<inline::Operation>>,
     edits: BTreeMap<usize, WordEdit>,
     alignments: BTreeMap<usize, Option<Alignment>>,
     style_edits: BTreeMap<usize, Option<String>>,
@@ -181,7 +188,12 @@ pub(crate) struct WordDraft {
     path: std::path::PathBuf,
     baseline: [u8; 32],
     snapshot: [u8; 32],
-    edits: BTreeMap<usize, WordEdit>,
+    // Older clients require "edits". Omit it for V1 so a downgrade cannot
+    // silently restore the text while dropping decisions and formatting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    edits: Option<BTreeMap<usize, WordEdit>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    inline_v1: Option<inline::Draft>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     alignments: BTreeMap<usize, Option<Alignment>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -273,6 +285,7 @@ impl WordDocument {
             print_issue,
             has_comments,
             text_changes,
+            inline: Default::default(),
             edits: BTreeMap::new(),
             alignments: BTreeMap::new(),
             style_edits: BTreeMap::new(),
@@ -292,7 +305,11 @@ impl WordDocument {
             path: self.path().into(),
             baseline,
             snapshot,
-            edits: self.edits.clone(),
+            edits: self.inline.is_empty().then(|| self.edits.clone()),
+            inline_v1: (!self.inline.is_empty()).then(|| inline::Draft {
+                edits: self.edits.clone(),
+                operations: self.inline.clone(),
+            }),
             alignments: self.alignments.clone(),
             style_edits: self.style_edits.clone(),
         }
@@ -307,7 +324,15 @@ impl WordDocument {
         doc.restore_table_rows(draft.inserted_rows, draft.deleted_rows, draft.empty_tables)?;
         doc.restore_clauses(draft.inserted, draft.clause_slots)?;
         doc.restore_pictures(base, draft.picture_assets)?;
-        for (index, mut edit) in draft.edits {
+        let edits = match (draft.edits, draft.inline_v1) {
+            (Some(edits), None) => edits,
+            (None, Some(v1)) => {
+                doc.restore_inline(v1.operations)?;
+                v1.edits
+            }
+            _ => return Err(invalid(crate::i18n::tr("恢复草稿的段落文字与格式不一致"))),
+        };
+        for (index, mut edit) in edits {
             doc.set_text(index, edit.text())?;
             if let WordEdit::Runs { text, runs } = &mut edit {
                 let p = &doc.paragraphs[index];

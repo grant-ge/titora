@@ -18,6 +18,7 @@ impl Tab {
     }
     pub(super) fn advance_document(&mut self) {
         self.text_save = None;
+        self.review = None;
         self.generation = self.generation.wrapping_add(1);
         self.watch = Arc::new(std::sync::Mutex::new(self.doc.watch_disk()));
     }
@@ -168,6 +169,12 @@ impl Workspace {
             }
         };
         self.clear_disk_preview(index);
+        if self.csv_owner == Some(self.tabs[index].document_id())
+            && let Some(job) = &self.csv_cancel
+        {
+            job.store(true, Ordering::Relaxed)
+        }
+        self.forget_amounts(self.tabs[index].document_id());
         self.tabs.remove(index);
         self.pinned = self.pinned.and_then(remap);
         let peer = self.edit_groups.and_then(|g| g.peer).and_then(remap);

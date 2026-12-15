@@ -178,35 +178,58 @@ impl BatchRevision {
                 if route == Route::SheetCsv {
                     let mut job = book.csv_export(i)?;
                     Box::new(move |entry, cancel| {
-                        let impact = job.visibility(cancel)?;
+                        let impact = job.hidden_summary(cancel)?;
                         let hidden = impact.hidden_values();
-                        let entry = entry.clone();
-                        let note = if hidden > 0 {
-                            Some(impact.describe(&name))
-                        } else {
-                            None
-                        };
-                        let write = move |c: &dyn Fn() -> bool| {
-                            entry.stage_single(c, |stage| {
-                                job.write_cancellable(stage, CsvDelimiter::Comma, true, c)?;
-                                Ok(if hidden > 0 {
-                                    crate::ui_format!(
-                                        "{name} · 包含 {hidden} 个隐藏单元格的数据",
-                                        "{name} · includes data from {hidden} hidden cells"
-                                    )
-                                } else {
-                                    name
+                        // Both actions consume the same decoded snapshot. Only the
+                        // action selected by the reviewer may take it.
+                        let snapshot = std::sync::Arc::new(std::sync::Mutex::new(Some(job)));
+                        let action = |scope: crate::CsvScope| -> Publish {
+                            let snapshot = snapshot.clone();
+                            let entry = entry.clone();
+                            let name = name.clone();
+                            Box::new(move |c| {
+                                let job = snapshot.lock().unwrap().take().ok_or_else(|| {
+                                    crate::office::invalid("CSV job already consumed")
+                                })?;
+                                entry.stage_single(c, |stage| {
+                                    job.with_scope(scope).write_cancellable(
+                                        stage,
+                                        CsvDelimiter::Comma,
+                                        true,
+                                        c,
+                                    )?;
+                                    Ok(if scope == crate::CsvScope::Visible {
+                                        crate::ui_format!(
+                                            "{name} · 仅可见行列",
+                                            "{name} · visible rows and columns"
+                                        )
+                                    } else if hidden > 0 {
+                                        crate::ui_format!(
+                                            "{name} · 包含 {hidden} 个隐藏单元格的数据",
+                                            "{name} · includes data from {hidden} hidden cells"
+                                        )
+                                    } else {
+                                        name
+                                    })
                                 })
                             })
                         };
-                        if let Some(notes) = note {
+                        if impact.hidden_axes || hidden > 0 {
+                            let notes = crate::ui_format!(
+                                "{} 选择仅可见行列时，公式仍按原工作簿计算，可能包含隐藏数据。",
+                                "{} Visible-only export keeps workbook formula results, which may include hidden data.",
+                                impact.describe(&name)
+                            );
                             Ok(Conversion::Review(Box::new(FormatReview {
-                                alternate: None,
+                                alternate: Some((
+                                    ReviewChoice::VisibleCsv,
+                                    action(crate::CsvScope::Visible),
+                                )),
                                 notes,
-                                publish: Box::new(write),
+                                publish: action(crate::CsvScope::All),
                             })))
                         } else {
-                            write(cancel).map(Conversion::Written)
+                            action(crate::CsvScope::All)(cancel).map(Conversion::Written)
                         }
                     })
                 } else {

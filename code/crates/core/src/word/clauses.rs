@@ -164,6 +164,7 @@ struct ParagraphText {
 }
 
 enum Change {
+    Inline(inline::Change),
     Text(ParagraphText),
     Picture(pictures::PictureChange),
     Paragraph(Splice),
@@ -172,6 +173,7 @@ enum Change {
 impl Change {
     fn info(&self) -> (usize, &'static str) {
         match self {
+            Self::Inline(s) => (s.index, crate::i18n::tr("文字格式或修订")),
             Self::Text(s) => (s.index, crate::i18n::tr("段落文字")),
             Self::Picture(s) => (s.paragraph, crate::i18n::tr("替换图片")),
             Self::Paragraph(s) => (
@@ -195,6 +197,7 @@ impl Change {
 }
 #[derive(Default, Clone)]
 struct ParagraphEdits {
+    inline: Option<Vec<inline::Operation>>,
     text: Option<WordEdit>,
     style: Option<Option<String>>,
     alignment: Option<Option<Alignment>>,
@@ -236,7 +239,13 @@ impl WordDocument {
         }
     }
     pub fn can_insert_clause_after(&self, i: usize) -> bool {
-        self.can_style(i) && self.paragraphs[i].cell.is_none() && !self.paragraphs[i].clause.blocked
+        self.can_style(i)
+            && !self.inline.get(&i).is_some_and(|ops| {
+                ops.iter()
+                    .any(|op| matches!(op, inline::Operation::Resolve(_)))
+            })
+            && self.paragraphs[i].cell.is_none()
+            && !self.paragraphs[i].clause.blocked
     }
     pub fn can_delete_clause(&self, i: usize) -> bool {
         self.can_insert_clause_after(i)
@@ -258,6 +267,7 @@ impl WordDocument {
         };
         Some(match inverse {
             Change::Text(s) => (s.index, 0, 0),
+            Change::Inline(s) => (s.index, 0, 0),
             Change::Picture(s) => (s.paragraph, 0, 0),
             Change::Paragraph(s) => (s.index, usize::from(s.add.is_some()), usize::from(s.remove)),
             Change::Row(s) => {
@@ -329,7 +339,13 @@ impl WordDocument {
         })
     }
     fn clause_focusable(&self, i: usize) -> bool {
-        self.can_style(i) && self.paragraphs[i].cell.is_none() && self.paragraphs[i].editable()
+        self.can_style(i)
+            && !self.inline.get(&i).is_some_and(|ops| {
+                ops.iter()
+                    .any(|op| matches!(op, inline::Operation::Resolve(_)))
+            })
+            && self.paragraphs[i].cell.is_none()
+            && self.paragraphs[i].editable()
     }
     fn commit_clause(&mut self, change: Splice) -> io::Result<usize> {
         self.commit_change(Change::Paragraph(change))
@@ -367,6 +383,9 @@ impl WordDocument {
     }
     fn apply_change(&mut self, change: &Change) -> io::Result<(usize, Change)> {
         match change {
+            Change::Inline(s) => self
+                .apply_inline(s)
+                .map(|(p, inverse)| (p, Change::Inline(inverse))),
             Change::Text(s) => {
                 if self.edits.get(&s.index) != s.expected.as_ref()
                     || !self.paragraphs.get(s.index).is_some_and(|p| p.editable())
@@ -401,6 +420,9 @@ impl WordDocument {
     }
     pub(super) fn commit_picture(&mut self, picture: pictures::PictureChange) -> io::Result<usize> {
         self.commit_change(Change::Picture(picture))
+    }
+    pub(super) fn commit_inline(&mut self, change: inline::Change) -> io::Result<usize> {
+        self.commit_change(Change::Inline(change))
     }
     fn commit_change(&mut self, change: Change) -> io::Result<usize> {
         let (focus, inverse) = self.apply_change(&change)?;
@@ -473,6 +495,7 @@ impl WordDocument {
         let removed = old.map(|mut f| {
             self.clauses.origins.remove(i);
             f.edits = ParagraphEdits {
+                inline: self.inline.remove(&i),
                 text: self.edits.remove(&i),
                 style: self.style_edits.remove(&i),
                 alignment: self.alignments.remove(&i),
@@ -481,12 +504,16 @@ impl WordDocument {
         });
         if s.remove != s.add.is_some() {
             let insert = s.add.is_some();
+            move_edits(&mut self.inline, i, insert, 1);
             move_edits(&mut self.edits, i, insert, 1);
             move_edits(&mut self.style_edits, i, insert, 1);
             move_edits(&mut self.alignments, i, insert, 1);
         }
         if let Some(f) = &s.add {
             self.clauses.origins.insert(i, f.origin);
+            if let Some(ops) = &f.edits.inline {
+                self.inline.insert(i, ops.clone());
+            }
             if let Some(t) = &f.edits.text {
                 self.edits.insert(i, t.clone());
             }
@@ -545,7 +572,7 @@ impl WordDocument {
             },
         ))
     }
-    fn replace_clause_body(&mut self, xml: String) -> io::Result<()> {
+    pub(super) fn replace_clause_body(&mut self, xml: String) -> io::Result<()> {
         let parsed = paragraphs(&xml, false, false, &|| Ok(()))?;
         self.text_changes = parsed.text_changes;
         self.xml = xml.into();

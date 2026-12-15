@@ -471,10 +471,17 @@ fn poppler_checks_reordered_contract_pages_against_their_originals() {
         &dir.join("assembled.pdf"),
     )
     .unwrap();
+    doc.export_ranges_cancellable(
+        &[2..=2, 3..=3, 2..=2],
+        &[],
+        &dir.join("repeated.pdf"),
+        || false,
+    )
+    .unwrap();
     doc.export_pages(3..=3, &[], &dir.join("title-only.pdf"))
         .unwrap();
     doc.save_as(&out).unwrap();
-    for name in ["contract", "reordered", "assembled"] {
+    for name in ["contract", "reordered", "assembled", "repeated"] {
         assert!(
             Command::new("pdftoppm")
                 .args(["-r", "144", "-cropbox", "-png"])
@@ -485,7 +492,13 @@ fn poppler_checks_reordered_contract_pages_against_their_originals() {
                 .success()
         );
     }
-    for name in ["contract", "reordered", "assembled", "title-only"] {
+    for name in [
+        "contract",
+        "reordered",
+        "assembled",
+        "title-only",
+        "repeated",
+    ] {
         assert!(
             Command::new("pdftohtml")
                 .args(["-q", "-i", "-xml"])
@@ -515,6 +528,8 @@ for new,old in enumerate([2,3,1],1):
     compare(img,original,1.5)
 for new,(source,old) in enumerate([('reordered',1),('reordered',2),('contract',1),('contract',2),('contract',3)],1):
     compare(rgb(f'assembled-{new}.png'),rgb(f'{source}-{old}.png'),1.5)
+for new,old in enumerate([3,1,3],1):
+    compare(rgb(f'repeated-{new}.png'),rgb(f'contract-{old}.png'),1.5)
 def inspect(name,destinations,link):
     root=ET.parse(p/f'{name}.xml')
     items=[(node.text,int(node.attrib['page'])) for node in root.iter('item')]
@@ -525,6 +540,7 @@ inspect('contract',[('Contract',1),('Revisions',2),('Scanned appendix',3)],[3])
 inspect('reordered',[('Contract',3),('Revisions',1),('Scanned appendix',2)],[2])
 inspect('assembled',[('Revisions',1),('Scanned appendix',2),('Contract',3),('Revisions',4),('Scanned appendix',5)],[5])
 inspect('title-only',[('Contract',1)],[])
+inspect('repeated',[('Contract',2),('Scanned appendix',1)],[1])
 pages=ET.parse(p/'reordered.xml').findall('page')
 text=[' '.join(page.itertext()) for page in pages]
 assert '215.00' in text[0] and not text[1].strip() and '100.00' in text[2],text
@@ -773,5 +789,123 @@ fn type1_text_survives_selection_merge_and_another_save() -> io::Result<()> {
         }
     }
     assert_eq!(fs::read(&path)?, original);
+    Ok(())
+}
+
+#[test]
+fn disjoint_pages_keep_independent_notes_and_first_destinations() {
+    let tmp = tempdir().unwrap();
+    let doc = annotated_contract(tmp.path());
+    let path = tmp.path().join("ordered.pdf");
+    let ranges = [3..=3, 1..=1, 3..=3];
+    assert!(
+        doc.export_ranges_cancellable(&ranges, &[], &path, || true)
+            .is_err()
+    );
+    assert!(
+        doc.export_ranges_cancellable(&[1..=1, 3..=4], &[], &path, || false)
+            .is_err()
+    );
+    assert!(!path.exists());
+    assert_eq!(
+        doc.export_ranges_cancellable(&ranges, &[], &path, || false)
+            .unwrap(),
+        3
+    );
+    let mut copy = PdfDocument::open(&path).unwrap();
+    assert_eq!(
+        copy.outline()
+            .unwrap()
+            .iter()
+            .map(|entry| entry.page)
+            .collect::<Vec<_>>(),
+        [Some(2), Some(1)]
+    );
+    assert_eq!(copy.annotations(1).unwrap()[0].contents, "扫描附件备注");
+    copy.set_annotation_text(3, 0, "单独修改").unwrap();
+    copy.save().unwrap();
+    let copy = PdfDocument::open(&path).unwrap();
+    assert_eq!(copy.annotations(1).unwrap()[0].contents, "扫描附件备注");
+    assert_eq!(copy.annotations(3).unwrap()[0].contents, "单独修改");
+}
+
+#[test]
+fn filled_form_reopens_with_new_value_and_new_appearance() -> io::Result<()> {
+    let dir = tempdir()?;
+    let original = dir.path().join("review.pdf");
+    let bytes = include_bytes!("fixtures/review-form.pdf");
+    fs::write(&original, bytes)?;
+    let doc = PdfDocument::open(&original)?;
+    let mut fields = doc.form_fields(|| false)?;
+    assert_eq!(fields.len(), 1);
+    assert_eq!(fields[0].value, "42,150.75");
+    let out = dir.path().join("filled.pdf");
+    fields[0].value = "128000.00".into();
+    assert!(doc.export_filled_form(&out, &fields, || true).is_err());
+    assert!(!out.exists());
+    doc.export_filled_form(&out, &fields, || false)?;
+    let saved = PdfDocument::open(&out)?;
+    assert_eq!(saved.form_fields(|| false)?, fields);
+    let pixels = |doc: &PdfDocument| -> io::Result<Vec<u8>> {
+        let data = doc.render(1, 320, None)?;
+        let img = image::load_from_memory(&data.png)
+            .map_err(io::Error::other)?
+            .to_luma8();
+        Ok(image::imageops::crop_imm(&img, 62, 82, 132, 26)
+            .to_image()
+            .into_raw())
+    };
+    let after = pixels(&saved)?;
+    assert!(after.iter().filter(|&&b| b < 110).count() > 80);
+    assert_ne!(pixels(&doc)?, after);
+    let before = fs::read(&out)?;
+    assert!(doc.export_filled_form(&out, &fields, || false).is_err());
+    assert_eq!(fs::read(&out)?, before);
+    assert_eq!(fs::read(original)?, bytes);
+    Ok(())
+}
+
+#[test]
+fn standard_button_fields_keep_the_selected_option() -> io::Result<()> {
+    use std::io::Write;
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R] >> >>",
+        "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /Annots [4 0 R 6 0 R 7 0 R] >>",
+        "<< /FT /Btn /Type /Annot /Subtype /Widget /T (confirmed) /Rect [20 20 40 40] /F 4 /P 3 0 R /V /Off /AS /Off /AP << /N << /Off 8 0 R /Yes 9 0 R >> >> >>",
+        "<< /FT /Btn /T (delivery) /Ff 32768 /Kids [6 0 R 7 0 R] /V /Post >>",
+        "<< /Type /Annot /Subtype /Widget /Rect [20 60 40 80] /F 4 /P 3 0 R /Parent 5 0 R /AS /Post /AP << /N << /Off 8 0 R /Post 9 0 R >> >> >>",
+        "<< /Type /Annot /Subtype /Widget /Rect [20 100 40 120] /F 4 /P 3 0 R /Parent 5 0 R /AS /Off /AP << /N << /Off 8 0 R /Site 9 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << >> /Length 0 >>\nstream\n\nendstream",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << >> /Length 15 >>\nstream\n0 0 20 20 re f\nendstream",
+    ];
+    let mut bytes = b"%PDF-1.5\n".to_vec();
+    let mut xref = String::from("xref\n0 10\n0000000000 65535 f \n");
+    for (i, obj) in objects.iter().enumerate() {
+        xref.push_str(&format!("{:010} 00000 n \n", bytes.len()));
+        writeln!(bytes, "{} 0 obj\n{obj}\nendobj", i + 1)?;
+    }
+    let offset = bytes.len();
+    writeln!(
+        bytes,
+        "{xref}trailer\n<< /Size 10 /Root 1 0 R >>\nstartxref\n{offset}\n%%EOF"
+    )?;
+    let dir = tempdir()?;
+    let src = dir.path().join("choices.pdf");
+    fs::write(&src, bytes)?;
+    let doc = PdfDocument::open(&src)?;
+    let mut fields = doc.form_fields(|| false)?;
+    assert_eq!(fields.len(), 3);
+    assert_eq!(fields[0].kind, "check");
+    assert_eq!(fields[1].kind, "radio");
+    assert_eq!(fields[2].kind, "radio");
+    fields[0].value = "1".into();
+    fields[2].value = "1".into();
+    let out = dir.path().join("selected.pdf");
+    assert!(doc.export_filled_form(&out, &fields, || false).is_err());
+    assert!(!out.exists());
+    fields[1].value = "0".into();
+    doc.export_filled_form(&out, &fields, || false)?;
+    assert_eq!(PdfDocument::open(&out)?.form_fields(|| false)?, fields);
     Ok(())
 }

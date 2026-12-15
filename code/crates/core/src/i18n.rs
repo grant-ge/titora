@@ -14,6 +14,64 @@ pub fn tr(source: &str) -> &str {
         return source;
     }
     match source {
+        "没有可填写字段，或此 PDF 表单暂不支持安全另存" => {
+            "No fields or unsupported PDF form"
+        }
+        "表单重开校验未通过，未生成副本" => {
+            "Form verification failed. No copy created."
+        }
+        "填表…" => "Fill form…",
+        "另存表单副本…" => "Save filled copy…",
+        "识别本页" => "Recognize page",
+        "识别无文字页" => "Recognize image-only pages",
+        "清除识别结果" => "Clear OCR results",
+        "取消识别" => "Cancel OCR",
+        "本地文字识别失败" => "Local OCR failed",
+        " · 未完成" => " · incomplete",
+        "修订内容过多，请缩小文档后再审阅" => {
+            "Too many revisions. Review a smaller document."
+        }
+        "文字格式或修订" => "Text formatting or revisions",
+        "此操作仅支持单段普通文字或一组简单修订" => {
+            "Select plain text in one paragraph or one simple revision group"
+        }
+        "超出局部排版或修订处理上限" => {
+            "Document or edit count exceeds the inline editing limit"
+        }
+        "审阅修订" => "Review revisions",
+        "正文过长，无法比较" => "Body text exceeds the comparison limit",
+        "比较双栏正文" => "Compare pane text",
+        "正在读取文字修订…" => "Reading text revisions…",
+        "没有找到正文中的文字增删" => "No body text insertions or deletions found",
+        "审阅内容已过期，请重新打开" => "Review is out of date. Reopen it.",
+        "仅列出正文文字增删" => "Body text insertions and deletions only",
+        "所有作者" => "All authors",
+        "未署名" => "Unknown author",
+        "请选择至少两行，首行为公式" => {
+            "Select at least two rows, starting with formulas"
+        }
+        "请选择可编辑的工作表" => "Select an editable worksheet",
+        "没有可填充的可见单元格" => "No visible cells to fill",
+        "填充范围过大，请分区操作" => "Fill range too large. Select a smaller area.",
+        "工作表已变化，请重新填充" => "Worksheet changed. Try filling again.",
+        "不能填充隐藏的首行、合并区域、受保护或组合公式工作表" => {
+            "Cannot fill a hidden source row, merged cells, protected sheets or grouped formulas"
+        }
+        "向下填充公式…" => "Fill formulas down…",
+        "正在检查填充范围…" => "Checking fill range…",
+        "取消填充" => "Cancel fill",
+        "已取消填充" => "Fill cancelled",
+        "表格或导出范围已变，请重新预览" => {
+            "Worksheet or export scope changed. Preview again."
+        }
+        "正在检查 CSV 导出范围…" => "Checking CSV export scope…",
+        "预览并导出…" => "Preview and export…",
+        "CSV 范围过大，请缩小选区" => "CSV range too large. Select a smaller area.",
+        "没有可导出的可见数据" => "No visible data to export",
+        "仅可见行列" => "Visible rows and columns",
+        "选区内可见行列" => "Visible cells in selection",
+        "仅导出可见行列" => "Export visible rows and columns",
+        "导出整表" => "Export entire sheet",
         " · 只读" => " · Read-only",
         " · 扫描中" => " · scanning",
         "0 B · 正文按需读取" => "0 B · Text is read on demand",
@@ -1492,8 +1550,8 @@ pub fn tr(source: &str) -> &str {
         }
         "请勾选至少一个值或空白" => "Select at least one value or blank",
         "请在文字上开始和结束拖选" => "Start and end the selection on text",
-        "请检查公式、工作表名称和引用；当前支持算术、百分比、SUM、COUNT、COUNTA、COUNTIF、SUMIF、COUNTIFS、SUMIFS、AVERAGEIF、AVERAGEIFS、MIN、MAX、AVERAGE、ROUND、ROUNDUP、ROUNDDOWN、VLOOKUP、IFNA、NA 和可见行 SUBTOTAL(101/102/103/104/105/109)" => {
-            "Check the formula, sheet names and references. Supported functions include SUM, COUNT, COUNTA, COUNTIF, SUMIF, COUNTIFS, SUMIFS, AVERAGEIF, AVERAGEIFS, MIN, MAX, AVERAGE, ROUND, ROUNDUP, ROUNDDOWN, VLOOKUP, IFNA, NA and visible-row SUBTOTAL(101/102/103/104/105/109), plus arithmetic and percentages."
+        "请检查公式、工作表名称和引用；当前支持算术、百分比、SUM、COUNT、COUNTA、COUNTIF、SUMIF、COUNTIFS、SUMIFS、AVERAGEIF、AVERAGEIFS、MIN、MAX、AVERAGE、ROUND、ROUNDUP、ROUNDDOWN、VLOOKUP、XLOOKUP、IF、IFERROR、IFNA、NA 和可见行 SUBTOTAL(101/102/103/104/105/109)" => {
+            "Check the formula, sheet names and references. Supported functions include SUM, COUNT, COUNTA, COUNTIF, SUMIF, COUNTIFS, SUMIFS, AVERAGEIF, AVERAGEIFS, MIN, MAX, AVERAGE, ROUND, ROUNDUP, ROUNDDOWN, VLOOKUP, XLOOKUP, IF, IFERROR, IFNA, NA and visible-row SUBTOTAL(101/102/103/104/105/109), plus arithmetic and percentages."
         }
         "请输入备注内容" => "Enter a note",
         "请输入备注内容并选择有效位置" => {

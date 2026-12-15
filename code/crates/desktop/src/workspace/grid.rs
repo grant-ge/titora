@@ -1,4 +1,6 @@
 mod colors;
+mod csv;
+mod fill;
 mod filter;
 #[cfg(feature = "native-checks")]
 mod freeze_check;
@@ -41,6 +43,7 @@ actions!(
         EditFilter,
         GridUndo,
         GridRedo,
+        FillDown,
         FreezeFirstRow,
         FreezeFirstColumn,
         FreezeAtSelection,
@@ -77,6 +80,8 @@ pub(super) struct GridState {
     pub(super) location: Entity<InputState>,
     pub(super) filter_panel: Option<filter::FilterPanel>,
     show_export: bool,
+    csv_mode: csv::Mode,
+    fill_request: Option<Arc<()>>,
     delimiter: CsvDelimiter,
     bom: bool,
 }
@@ -214,6 +219,8 @@ impl GridState {
             focus: cx.focus_handle(),
             filter_panel: None,
             show_export: false,
+            csv_mode: csv::Mode::All,
+            fill_request: None,
             delimiter: CsvDelimiter::Comma,
             bom: true,
             location: cx.new(|cx| InputState::new(window, cx).default_value(addr)),
@@ -254,48 +261,6 @@ impl Workspace {
         }
     }
 
-    fn export_sheet(&mut self, index: usize, cx: &mut Context<Self>) {
-        if self.csv_cancel.is_some() {
-            self.status = crate::tr("CSV 导出正在进行中").into();
-            cx.notify();
-            return;
-        }
-        let tab = &mut self.tabs[index];
-        let ready = (|| -> io::Result<_> {
-            tab.sync_editor(cx)?;
-            let (WorkspaceFile::Excel(book), Some(grid)) = (&tab.doc, &tab.grid) else {
-                return Ok(None);
-            };
-            let filename = book.path().with_extension("csv");
-            let response = FileDialog::new()
-                .set_title(crate::tr("导出当前工作表的值"))
-                .set_directory(book.path().parent().unwrap_or(Path::new(".")))
-                .add_filter("CSV", &["csv"])
-                .set_file_name(name(&filename))
-                .save_file();
-            Ok(Some((
-                response,
-                book.csv_export(grid.sheet)?,
-                grid.delimiter,
-                grid.bom,
-            )))
-        })();
-        match ready {
-            Ok(Some((response, export, delimiter, bom))) => {
-                dialogs::run(cx, response, move |s, path, cx| {
-                    if let Some(path) = path {
-                        s.start_csv_export(path.path().into(), export, delimiter, bom, cx);
-                    }
-                });
-            }
-            Err(err) => {
-                self.status = ui_format!("CSV 导出失败：{err}", "CSV export failed: {err}");
-                cx.notify();
-            }
-            Ok(None) => {}
-        }
-    }
-
     pub(super) fn cancel_csv_export(&mut self, cx: &mut Context<Self>) {
         if let Some(token) = &self.csv_cancel {
             token.store(true, Ordering::Relaxed);
@@ -306,6 +271,7 @@ impl Workspace {
 
     pub(super) fn start_csv_export(
         &mut self,
+        owner: DocumentId,
         path: PathBuf,
         export: titora_core::CsvExport,
         delimiter: CsvDelimiter,
@@ -314,8 +280,10 @@ impl Workspace {
     ) {
         self.status = ui_format!("正在导出 {}", "Exporting {}", name(&path));
         let token = Arc::new(AtomicBool::new(false));
+        self.csv_owner = Some(owner);
         self.csv_cancel = Some(token.clone());
         let task = cx.background_executor().spawn(async move {
+            let _permit = csv::CSV_JOBS.acquire().await;
             let result =
                 export.write_cancellable(&path, delimiter, bom, || token.load(Ordering::Relaxed));
             (path, result)
@@ -323,6 +291,7 @@ impl Workspace {
         cx.spawn(async move |view, cx| {
             let (path, result) = task.await;
             let _ = view.update(cx, |view, cx| {
+                view.csv_owner = None;
                 view.csv_cancel = None;
                 match result {
                     Ok(()) => {
@@ -1134,6 +1103,10 @@ impl Workspace {
             let has_range = grid.range.is_some();
             let undo = book.can_undo();
             let redo = book.can_redo();
+            let filling = grid.fill_request.is_some();
+            let fillable = grid
+                .range
+                .is_some_and(|r| r.top_left().0 != r.bottom_right().0);
             let data_items = move |menu: PopupMenu, _: &mut Window, _: &mut Context<PopupMenu>| {
                 let mut menu = content_tools::popup(menu).action_context(focus.clone());
                 if let Some(col) = filter_col {
@@ -1166,6 +1139,17 @@ impl Workspace {
                         );
                 }
                 menu.separator()
+                    .when(OFFICE.fill, |menu| {
+                        menu.menu_with_enable(
+                            if filling {
+                                crate::tr("取消填充")
+                            } else {
+                                crate::tr("向下填充公式…")
+                            },
+                            Box::new(FillDown),
+                            filling || fillable,
+                        )
+                    })
                     .menu_with_enable(crate::tr("撤销单元格操作"), Box::new(GridUndo), undo)
                     .menu_with_enable(crate::tr("重做单元格操作"), Box::new(GridRedo), redo)
             };
@@ -1305,9 +1289,36 @@ impl Workspace {
                     CsvDelimiter::Semicolon => crate::tr("分号"),
                     CsvDelimiter::Tab => crate::tr("制表符"),
                 };
+                let mut modes = div().flex().flex_wrap().gap_1().items_center();
+                for (n, mode) in [csv::Mode::All, csv::Mode::Visible, csv::Mode::Selection]
+                    .into_iter()
+                    .enumerate()
+                {
+                    if !OFFICE.csv && mode != csv::Mode::All {
+                        continue;
+                    }
+                    let label = if mode == csv::Mode::Selection
+                        && let Some(range) = grid.range
+                    {
+                        format!("{} · {range}", mode.label())
+                    } else {
+                        mode.label().to_string()
+                    };
+                    let button = content_tools::button(("csv-mode", n), label)
+                        .when(grid.csv_mode == mode, |b| b.primary())
+                        .disabled(mode == csv::Mode::Selection && grid.range.is_none())
+                        .on_click(cx.listener(move |s, _, _, c| {
+                            if let Some(g) = &mut s.tabs[index].grid {
+                                g.csv_mode = mode;
+                            }
+                            c.notify();
+                        }));
+                    modes = modes.child(button);
+                }
                 let controls = div()
                     .flex()
-                    .gap_3()
+                    .flex_wrap()
+                    .gap_1()
                     .items_center()
                     .child(
                         content_tools::button(
@@ -1342,7 +1353,8 @@ impl Workspace {
                         })),
                     )
                     .child(
-                        content_tools::button("csv-write", crate::tr("选择保存位置…"))
+                        content_tools::button("csv-write", crate::tr("预览并导出…"))
+                            .disabled(grid.csv_mode == csv::Mode::Selection && grid.range.is_none())
                             .on_click(cx.listener(move |s, _, _, c| s.export_sheet(index, c))),
                     )
                     .child(
@@ -1354,17 +1366,21 @@ impl Workspace {
                                 cx.listener(move |s, _, _, c| s.toggle_csv_options(index, c)),
                             ),
                     );
-                let note = match book.csv_visibility(sheet, || false) {
-                    Ok(impact) => impact.describe(&book.sheets()[sheet].name),
-                    Err(error) => ui_format!(
-                        "无法检查 CSV 导出内容：{error}",
-                        "Could not check CSV contents: {error}"
-                    ),
+                let note = if grid.csv_mode != csv::Mode::All {
+                    ui_format!("跳过隐藏行列。公式按原工作簿计算，可能包含未导出的数据。","Hidden rows and columns are skipped. Formula results may include other data.").to_string()
+                } else {
+                    match book.csv_visibility(sheet, || false) {
+                        Ok(impact) => impact.describe(&book.sheets()[sheet].name),
+                        Err(error) => ui_format!(
+                            "无法检查 CSV 导出内容：{error}",
+                            "Could not check CSV contents: {error}"
+                        ),
+                    }
                 };
                 #[cfg(any(target_os = "macos", windows))]
                 #[cfg(feature = "native-checks")]
                 let note = super::grid_check::csv_note(note, cx);
-                pane = pane.child(div().px_2().py_1().child(note).child(controls));
+                pane = pane.child(div().px_2().py_1().child(modes).child(note).child(controls));
             }
             let location = grid.location.clone();
             let address = div()
@@ -1549,6 +1565,9 @@ impl Workspace {
                         s.toggle_filter(index, col, w, c);
                     }
                 }))
+                .when(OFFICE.fill, |el| {
+                    el.on_action(cx.listener(move |s, _: &FillDown, w, c| s.fill_down(index, w, c)))
+                })
                 .on_action(
                     cx.listener(move |s, _: &GridUndo, w, c| s.grid_history(index, false, w, c)),
                 )

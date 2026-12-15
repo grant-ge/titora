@@ -3775,3 +3775,144 @@ fn unresolved_or_custom_footnotes_report_the_reason_before_delivery() -> std::io
     }
     Ok(())
 }
+
+#[test]
+fn review_preserves_authors_deleted_text_and_table_anchors() -> std::io::Result<()> {
+    use titora_core::RevisionKind::*;
+    let dir = tempdir()?;
+    let input = dir.path().join("review.docx");
+    let bytes = include_bytes!("fixtures/revised-contract.docx");
+    fs::write(&input, bytes)?;
+    let doc = WordDocument::open(&input)?;
+    let items = doc.review_source().revisions(|| false)?;
+    assert_eq!(
+        items
+            .iter()
+            .map(|i| (i.paragraph, i.kind, i.id.as_str(), i.text.trim()))
+            .collect::<Vec<_>>(),
+        [
+            (1, Delete, "1", "6,800.00"),
+            (1, Insert, "2", "7,250.50"),
+            (3, Delete, "3", "邮寄"),
+            (3, Insert, "4", "现场验收")
+        ]
+    );
+    assert!(items.iter().all(|i| i.author == "DocOne"));
+    assert!(doc.paragraphs()[3].cell.is_some());
+    assert_eq!(
+        doc.review_source().revisions(|| true).unwrap_err().kind(),
+        std::io::ErrorKind::Interrupted
+    );
+    assert_eq!(fs::read(input)?, bytes);
+    Ok(())
+}
+
+#[test]
+fn inline_choices_survive_undo_draft_and_reopen() -> std::io::Result<()> {
+    use titora_core::{DraftStore, Session, WordEmphasis, WorkspaceFile};
+    let dir = tempdir()?;
+    let src = dir.path().join("review.docx");
+    let bytes = include_bytes!("fixtures/revised-contract.docx");
+    fs::write(&src, bytes)?;
+    let mut d = WordDocument::open(&src)?;
+    d.resolve_revisions(1, true)?;
+    assert_eq!(d.text(1), Some("交付金额为7,250.50元。"));
+    assert_eq!(d.review_source().revisions(|| false)?.len(), 2);
+    d.resolve_revisions(3, false)?;
+    assert_eq!(d.text(3), Some("邮寄"));
+    assert_eq!(d.undo_clause()?, Some(3));
+    assert_eq!(d.text(3), Some("现场验收"));
+    assert_eq!(d.redo_clause()?, Some(3));
+    assert!(d.review_source().revisions(|| false)?.is_empty());
+    d.format_selection(0, 0..6, WordEmphasis::Bold)?;
+    let i = d.insert_clause_after(0)?;
+    d.set_text(i, "新条款")?;
+    let store = DraftStore::new(dir.path().join("drafts"))?;
+    store.checkpoint_word(None, &d)?;
+    let mut restored = Session::default().restore_tabs(Some(&store));
+    assert!(restored.warnings.is_empty(), "{:?}", restored.warnings);
+    let WorkspaceFile::Word(ref mut r) = restored.tabs[0].document else {
+        panic!()
+    };
+    assert_eq!(r.text(1), Some("新条款"));
+    assert_eq!(r.text(4), Some("邮寄"));
+    let out = dir.path().join("resolved.docx");
+    r.save_as(&out)?;
+    let saved = WordDocument::open(&out)?;
+    assert_eq!(saved.text(2), Some("交付金额为7,250.50元。"));
+    assert_eq!(saved.text(4), Some("邮寄"));
+    let data = parts(&out);
+    let xml = std::str::from_utf8(&data["word/document.xml"]).unwrap();
+    assert!(!xml.contains("<w:del") && !xml.contains("<w:ins"));
+    assert_eq!(xml.matches("<w:b/>").count(), 2);
+    assert_eq!(fs::read(src)?, bytes);
+    Ok(())
+}
+
+#[test]
+fn selection_preserves_clusters_and_unrelated_run_properties() -> std::io::Result<()> {
+    use titora_core::WordEmphasis::*;
+    let dir = tempdir()?;
+    let src = dir.path().join("styles.docx");
+    let body = BODY
+        .replace("d:", "w:")
+        .replace("xmlns:d=", "xmlns:w=")
+        .replace("合同金额 ", "e\u{301}😀金额 ");
+    fixture(&src, &body, RELS);
+    let original = parts(&src);
+    let mut doc = WordDocument::open(&src)?;
+    assert!(doc.format_selection(0, 0..1, Bold).is_err());
+    assert!(doc.format_selection(0, 3..4, Red).is_err());
+    assert!(!doc.can_undo_clause());
+    let end = doc.text(0).unwrap().find("200").unwrap();
+    doc.format_selection(0, 3..end, Underline)?;
+    doc.format_selection(0, 3..end, Red)?;
+    doc.undo_clause()?;
+    doc.redo_clause()?;
+    doc.set_paragraph_input(0, "示例", 1)?;
+    doc.undo_clause()?;
+    let out = dir.path().join("out.docx");
+    doc.save_as(&out)?;
+    let mut result = parts(&out);
+    let xml = String::from_utf8(result.remove(MAIN).unwrap()).unwrap();
+    assert!(xml.contains("<w:b/><w:color") && xml.contains("w:val=\"single\""));
+    for (name, data) in result {
+        assert_eq!(original[&name], data)
+    }
+    assert_eq!(
+        WordDocument::open(&out)?.text(0),
+        Some("e\u{301}😀金额 1200 元")
+    );
+    Ok(())
+}
+
+#[test]
+fn inline_undo_preserves_previous_typing_and_safe_draft_replay() -> std::io::Result<()> {
+    use titora_core::{DraftStore, Session, WordEmphasis, WorkspaceFile};
+    let dir = tempdir()?;
+    let src = dir.path().join("type.docx");
+    fs::write(&src, include_bytes!("fixtures/revised-contract.docx"))?;
+    let mut doc = WordDocument::open(&src)?;
+    let original = doc.text(0).unwrap().to_owned();
+    let text = "新合同 A&B <客户>";
+    doc.set_paragraph_input(0, text, 2)?;
+    doc.format_selection(0, 0..9, WordEmphasis::Italic)?;
+    doc.undo_clause()?;
+    assert_eq!(doc.text(0), Some(text));
+    doc.undo_clause()?;
+    assert_eq!(doc.text(0), Some(original.as_str()));
+    doc.redo_clause()?;
+    doc.redo_clause()?;
+    let store = DraftStore::new(dir.path().join("drafts"))?;
+    store.checkpoint_word(None, &doc)?;
+    let restored = Session::default().restore_tabs(Some(&store));
+    assert!(restored.warnings.is_empty(), "{:?}", restored.warnings);
+    let WorkspaceFile::Word(r) = &restored.tabs[0].document else {
+        panic!()
+    };
+    assert_eq!(r.text(0), Some(text));
+    let target = dir.path().join("typed.docx");
+    doc.save_as(&target)?;
+    assert_eq!(WordDocument::open(&target)?.text(0), Some(text));
+    Ok(())
+}

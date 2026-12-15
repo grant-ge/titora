@@ -4,20 +4,29 @@
 
 void *titora_empty_pdf(void) { return (__bridge_retained void *)[[PDFDocument alloc] init]; }
 
-static PDFDestination *mappedDestination(PDFDestination *original, PDFDocument *source, NSRange range,
+typedef struct { size_t start, count, offset; } TitoraPageSpan;
+typedef struct { const TitoraPageSpan *spans; size_t length; } TitoraPagePlan;
+
+static PDFDestination *mappedDestination(PDFDestination *original, PDFDocument *source, TitoraPagePlan plan,
                                          PDFDocument *output, NSUInteger offset) {
     if (!original.page || original.page.document != source)
         return nil;
     NSUInteger index = [source indexForPage:original.page];
-    if (!NSLocationInRange(index, range))
-        return nil;
-    PDFPage *page = [output pageAtIndex:offset + (index - range.location)];
+    PDFPage *page = nil;
+    for (size_t i = 0; i < plan.length; ++i) {
+        TitoraPageSpan span = plan.spans[i];
+        if (index >= span.start && index - span.start < span.count) {
+            page = [output pageAtIndex:offset + span.offset + (index - span.start)];
+            break;
+        }
+    }
+    if (!page) return nil;
     PDFDestination *dest = [[PDFDestination alloc] initWithPage:page atPoint:original.point];
     dest.zoom = original.zoom;
     return dest;
 }
 
-static void copyOutline(PDFDocument *source, NSRange range, PDFDocument *output, NSUInteger offset) {
+static void copyOutline(PDFDocument *source, TitoraPagePlan plan, PDFDocument *output, NSUInteger offset) {
     PDFOutline *root = source.outlineRoot;
     if (!root.numberOfChildren)
         return;
@@ -33,7 +42,7 @@ static void copyOutline(PDFDocument *source, NSRange range, PDFDocument *output,
             continue;
         [seen addObject:node];
         if (node != root) {
-            PDFDestination *dest = mappedDestination(node.destination, source, range, output, offset);
+            PDFDestination *dest = mappedDestination(node.destination, source, plan, output, offset);
             // If a target was excluded, promote any retained children to the nearest retained ancestor.
             if (dest || (!node.destination && (node.action || node.numberOfChildren))) {
                 PDFOutline *copy = [[PDFOutline alloc] init];
@@ -54,20 +63,28 @@ static void copyOutline(PDFDocument *source, NSRange range, PDFDocument *output,
     }
 }
 
-int titora_append_pages(void *out, void *in, size_t start, size_t count, const void *context,
+int titora_append_pages(void *out, void *in, const TitoraPageSpan *spans, size_t length, const void *context,
                         bool (*cancelled)(const void *)) {
     @autoreleasepool {
         PDFDocument *source = (__bridge PDFDocument *)in, *output = (__bridge PDFDocument *)out;
-        if (!count || start >= source.pageCount || count > source.pageCount - start)
-            return 0;
+        if (!spans || !length || length > 128) return 0;
+        size_t count = 0;
+        for (size_t i = 0; i < length; ++i) {
+            TitoraPageSpan span = spans[i];
+            if (!span.count || span.offset != count || span.start >= source.pageCount ||
+                span.count > source.pageCount - span.start || span.count > SIZE_MAX - count) return 0;
+            count += span.count;
+        }
         NSUInteger offset = output.pageCount;
-        NSRange range = NSMakeRange(start, count);
+        TitoraPagePlan plan = {spans, length};
         NSPredicate *primary = [NSPredicate predicateWithFormat:@"type != %@", @"Popup"];
-        for (NSUInteger i = 0; i < count; ++i) {
+        for (NSUInteger i = 0, k = 0; i < count; ++i) {
+            if (k + 1 < length && i == spans[k + 1].offset) ++k;
+            NSUInteger input = spans[k].start + (i - spans[k].offset);
             if (cancelled(context))
                 return -2;
             @autoreleasepool {
-                PDFPage *page = [source pageAtIndex:start + i];
+                PDFPage *page = [source pageAtIndex:input];
                 for (PDFAnnotation *a in page.annotations) {
                     // Widget field trees belong to the document catalog, not the page being copied.
                     if ([a.type isEqualToString:@"Widget"])
@@ -79,11 +96,13 @@ int titora_append_pages(void *out, void *in, size_t start, size_t count, const v
                 [output insertPage:copy atIndex:output.pageCount];
             }
         }
-        for (NSUInteger i = 0; i < count; ++i) {
+        for (NSUInteger i = 0, k = 0; i < count; ++i) {
+            if (k + 1 < length && i == spans[k + 1].offset) ++k;
+            NSUInteger input = spans[k].start + (i - spans[k].offset);
             if (cancelled(context))
                 return -2;
             @autoreleasepool {
-                NSArray<PDFAnnotation *> *before = [source pageAtIndex:start + i].annotations;
+                NSArray<PDFAnnotation *> *before = [source pageAtIndex:input].annotations;
                 PDFPage *copy = [output pageAtIndex:offset + i];
                 NSArray<PDFAnnotation *> *after = copy.annotations;
                 // PDFKit can materialize a note's implicit popup while copying.
@@ -100,7 +119,7 @@ int titora_append_pages(void *out, void *in, size_t start, size_t count, const v
                         return 0;
                     if (![a.type isEqualToString:@"Link"] || !a.destination)
                         continue;
-                    PDFDestination *dest = mappedDestination(a.destination, source, range, output, offset);
+                    PDFDestination *dest = mappedDestination(a.destination, source, plan, output, offset);
                     if (dest)
                         b.destination = dest;
                     else
@@ -108,7 +127,7 @@ int titora_append_pages(void *out, void *in, size_t start, size_t count, const v
                 }
             }
         }
-        copyOutline(source, range, output, offset);
+        copyOutline(source, plan, output, offset);
         return 1;
     }
 }

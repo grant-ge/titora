@@ -517,11 +517,20 @@ impl Aggregate {
 
 trait Operands {
     fn sheets(&self) -> &[SheetInfo];
-    fn catch_not_available(&mut self) -> bool {
+    fn catch_error(&mut self, _any: bool) -> bool {
         false
     }
     fn formula_error(&mut self, error: FormulaError) -> Option<f64>;
     fn sheet_index(&self, name: &str) -> Option<usize>;
+    fn exact_lookup(
+        &mut self,
+        _key: Input,
+        _keys: &ReferenceArea,
+        _values: &ReferenceArea,
+        _depth: usize,
+    ) -> Option<Option<Calculated>> {
+        Some(Some(Calculated::Number(1.)))
+    }
     fn lookup(
         &mut self,
         key: Input,
@@ -621,7 +630,7 @@ pub(super) fn validate(expression: &str, sheet: usize, sheets: &[SheetInfo]) -> 
         Ok(())
     } else {
         Err(super::invalid(crate::i18n::tr(
-            "请检查公式、工作表名称和引用；当前支持算术、百分比、SUM、COUNT、COUNTA、COUNTIF、SUMIF、COUNTIFS、SUMIFS、AVERAGEIF、AVERAGEIFS、MIN、MAX、AVERAGE、ROUND、ROUNDUP、ROUNDDOWN、VLOOKUP、IFNA、NA 和可见行 SUBTOTAL(101/102/103/104/105/109)",
+            "请检查公式、工作表名称和引用；当前支持算术、百分比、SUM、COUNT、COUNTA、COUNTIF、SUMIF、COUNTIFS、SUMIFS、AVERAGEIF、AVERAGEIFS、MIN、MAX、AVERAGE、ROUND、ROUNDUP、ROUNDDOWN、VLOOKUP、XLOOKUP、IF、IFERROR、IFNA、NA 和可见行 SUBTOTAL(101/102/103/104/105/109)",
         )))
     }
 }
@@ -880,13 +889,25 @@ impl Operands for Evaluator<'_> {
     fn sheets(&self) -> &[SheetInfo] {
         self.revision.sheets
     }
-    fn catch_not_available(&mut self) -> bool {
-        if matches!(self.error, Some(FormulaError::NotAvailable)) {
+    fn catch_error(&mut self, any: bool) -> bool {
+        if self.load_error.is_none()
+            && (matches!(self.error, Some(FormulaError::NotAvailable))
+                || (any && self.error.is_some()))
+        {
             self.error = None;
             true
         } else {
             false
         }
+    }
+    fn exact_lookup(
+        &mut self,
+        key: Input,
+        keys: &ReferenceArea,
+        values: &ReferenceArea,
+        depth: usize,
+    ) -> Option<Option<Calculated>> {
+        self.xlookup(key, keys, values, depth)
     }
     fn lookup(
         &mut self,
@@ -1212,7 +1233,18 @@ impl Parser<'_, '_> {
                     return None;
                 }
                 if name.eq_ignore_ascii_case("IFNA") || name.eq_ignore_ascii_case("_xlfn.IFNA") {
-                    let result = self.ifna_args(depth + 1)?;
+                    let result = self.if_error_args(depth + 1, false)?;
+                    self.take(')').then_some(result)?
+                } else if name.eq_ignore_ascii_case("IFERROR") {
+                    let result = self.if_error_args(depth + 1, true)?;
+                    self.take(')').then_some(result)?
+                } else if name.eq_ignore_ascii_case("IF") {
+                    let result = self.if_args(depth + 1)?;
+                    self.take(')').then_some(result)?
+                } else if name.eq_ignore_ascii_case("XLOOKUP")
+                    || name.eq_ignore_ascii_case("_xlfn.XLOOKUP")
+                {
+                    let result = self.xlookup_args(depth + 1)?;
                     self.take(')').then_some(result)?
                 } else if name.eq_ignore_ascii_case("NA") {
                     self.take(')').then_some(())?;

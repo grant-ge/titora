@@ -289,6 +289,17 @@ impl PdfViewer {
             nav = nav.child(crate::tr("只读"));
         }
         nav = self.page_button(nav, c);
+        #[cfg(target_os = "macos")]
+        if OFFICE.forms
+            && self.form.is_none()
+            && self.document.allows_annotations()
+            && self.document.allows_text_export()
+        {
+            nav = nav.child(
+                content_tools::button("open-form", crate::tr("填表…"))
+                    .on_click(c.listener(|v, _, w, c| v.open_form(w, c))),
+            );
+        }
         nav = nav.child(self.action("annotations", crate::tr("批注"), c, |v, c| {
             v.editing.show_annotations = !v.editing.show_annotations;
             if v.editing.show_annotations {
@@ -310,6 +321,10 @@ impl PdfViewer {
             c,
             |v, c| {
                 v.show_search = !v.show_search;
+                #[cfg(target_os = "macos")]
+                if !v.show_search {
+                    v.ocr.clear();
+                }
                 c.notify();
             },
         ));
@@ -321,6 +336,10 @@ impl PdfViewer {
             .p_2()
             .child(nav)
             .when(self.show_search, |p| p.child(self.search_bar(c)));
+        #[cfg(target_os = "macos")]
+        if let Some(fields) = self.form_panel(c) {
+            panel = panel.child(fields);
+        }
         if self.show_pages {
             panel = panel.child(self.page_controls(c));
             panel = panel.child(self.assembly_controls(c));
