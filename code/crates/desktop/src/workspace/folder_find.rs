@@ -159,6 +159,7 @@ impl Workspace {
                         book.update(c, |s, c| s.jump(line.saturating_sub(1), true, w, c));
                         return;
                     }
+                    tab.markdown_reading = false;
                     tab.format_views[usize::from(self.edit_groups.is_some_and(|g| g.right))]
                         .source = true;
                     tab.editor

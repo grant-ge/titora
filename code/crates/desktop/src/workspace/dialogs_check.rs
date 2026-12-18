@@ -39,8 +39,8 @@ impl DialogsCheck {
                     }).map_err(io::Error::other)??;
                     c.background_executor().timer(Duration::from_millis(100)).await;
                     probe.update_in(c, |s, w, _| -> io::Result<()> {
-                        if !s.narrow_preview {
-                            return Err(io::Error::other("窄窗切换预览按钮不可点击"));
+                        if !s.markdown_reading() {
+                            return Err(io::Error::other("窄窗阅读按钮不可点击"));
                         }
                         super::composition_check::native_click(point(px(98.), px(20.)), false, w)?;
                         Ok(())
@@ -51,6 +51,7 @@ impl DialogsCheck {
                             return Err(io::Error::other("窄窗导航按钮不可点击"));
                         }
                         super::composition_check::native_click(point(px(98.), px(20.)), false, w)?;
+                        w.dispatch_action(Box::new(crate::ToggleMarkdownReading), c);
                         w.dispatch_action(Box::new(crate::TogglePreview), c);
                         Ok(())
                     }).map_err(io::Error::other)??;

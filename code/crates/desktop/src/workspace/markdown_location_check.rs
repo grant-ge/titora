@@ -164,9 +164,45 @@ impl MarkdownLocationCheck {
                     return Err(io::Error::other("浏览预览移动了源码光标"));
                 }
                 self.scrolled = top;
-                key("shift-f6", w, c);
+                super::composition_check::native_click(
+                    point(w.viewport_size().width - px(24.), px(20.)),
+                    false,
+                    w,
+                )?;
             }
             5 => {
+                if !ws.markdown_reading() || top.is_none() {
+                    return Ok(None);
+                }
+                if !ws.preview
+                    || caret != self.paragraph
+                    || top != Some(self.scrolled)
+                    || editor.focus_handle(c).is_focused(w)
+                    || ws.editable_preview(editor.entity_id().as_u64(), tab.local_edits)
+                {
+                    return Err(io::Error::other("阅读时丢失预览位置、移动光标或仍能编辑"));
+                }
+                if pane.unwrap().viewport.bounds().size.width < px(650.) {
+                    return Ok(None);
+                }
+                key("secondary-shift-r", w, c);
+            }
+            6 => {
+                if ws.markdown_reading() || !editor.focus_handle(c).is_focused(w) {
+                    return Ok(None);
+                }
+                if !ws.preview || top != Some(self.scrolled) || caret != self.paragraph {
+                    return Err(io::Error::other("返回分栏后阅读位置或源码光标错误"));
+                }
+                key("secondary-shift-r", w, c);
+            }
+            7 => {
+                if !ws.markdown_reading() {
+                    return Ok(None);
+                }
+                key("shift-f6", w, c);
+            }
+            8 => {
                 if caret != self.scrolled {
                     return Ok(None);
                 }
@@ -178,7 +214,7 @@ impl MarkdownLocationCheck {
                 });
                 w.resize(size(px(590.), px(480.)));
             }
-            6 => {
+            9 => {
                 if w.viewport_size().width > px(600.) {
                     return Ok(None);
                 }
@@ -186,14 +222,14 @@ impl MarkdownLocationCheck {
                 editor.update(c, |input, c| input.select_source_range(pos..pos, w, c));
                 key("f6", w, c);
             }
-            7 => {
+            10 => {
                 if !ws.narrow_preview || top != Some(self.heading) {
                     return Ok(None);
                 }
                 self.old = rendered.and_then(|r| r.source_at(None, c));
                 key("shift-f6", w, c);
             }
-            8 => {
+            11 => {
                 if ws.narrow_preview || caret != self.heading {
                     return Ok(None);
                 }
@@ -203,11 +239,13 @@ impl MarkdownLocationCheck {
                 editor.update(c, |input, c| {
                     input.replace_and_mark_text_in_range(None, "修", Some(1..1), w, c)
                 });
+                key("secondary-shift-r", w, c);
                 key("f6", w, c);
             }
-            9 => {
+            12 => {
                 if !editor.read(c).is_composing()
                     || ws.narrow_preview
+                    || ws.markdown_reading()
                     || editor.read(c).committed_value().as_str() != self.source
                 {
                     return Err(io::Error::other("输入法预编辑期间定位改变了文档或当前栏"));
@@ -216,14 +254,14 @@ impl MarkdownLocationCheck {
                     input.replace_text_in_range(None, "修订", w, c)
                 });
             }
-            10 => {
+            13 => {
                 let old = self.old.as_ref().unwrap();
                 if old.revision == tab.local_edits {
                     return Ok(None);
                 }
                 w.dispatch_action(Box::new(old.clone()), c);
             }
-            11 => {
+            14 => {
                 if caret != self.heading + "修订".len()
                     || fs::read(self.directory.join(NAME))? != self.source.as_bytes()
                 {
@@ -231,9 +269,41 @@ impl MarkdownLocationCheck {
                         "旧版预览移动了已修订源码的光标或修改了磁盘文件",
                     ));
                 }
+                w.dispatch_action(Box::new(crate::TogglePreview), c);
+            }
+            15 => {
+                if ws.preview || pane.is_some() {
+                    return Ok(None);
+                }
+                key("secondary-shift-r", w, c);
+            }
+            16 => {
+                if !ws.markdown_reading() || top.is_none() {
+                    return Ok(None);
+                }
+                if ws.preview
+                    || !tab.dirty
+                    || pane.unwrap().display.as_ref() != Some(&editor.read(c).committed_value())
+                    || fs::read(self.directory.join(NAME))? != self.source.as_bytes()
+                {
+                    return Err(io::Error::other("单栏阅读未显示当前草稿或改写了磁盘文件"));
+                }
+                super::composition_check::native_click(
+                    point(w.viewport_size().width - px(24.), px(20.)),
+                    false,
+                    w,
+                )?;
+            }
+            17 => {
+                if ws.markdown_reading() || !editor.focus_handle(c).is_focused(w) {
+                    return Ok(None);
+                }
+                if ws.preview || caret != self.heading + "修订".len() {
+                    return Err(io::Error::other("返回单栏编辑后光标或布局错误"));
+                }
                 key("secondary-z", w, c);
             }
-            12 => {
+            18 => {
                 if editor.read(c).committed_value().as_str() != self.source {
                     return Err(io::Error::other("组合输入撤销后源文不同"));
                 }

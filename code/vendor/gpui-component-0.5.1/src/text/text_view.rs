@@ -40,6 +40,7 @@ pub(crate) fn init(cx: &mut App) {
 #[derive(IntoElement, Clone)]
 struct TextViewElement {
     follow: Option<MarkdownCursor>,
+    markdown_read_only: bool,
     list_state: Option<ListState>,
     state: Entity<TextViewState>,
 }
@@ -53,6 +54,7 @@ impl RenderOnce for TextViewElement {
                     Some(Ok(content)) => {
                         let root = content.root_node.render_root(
                             self.list_state.clone(),
+                            self.markdown_read_only,
                             &content.node_cx,
                             window,
                             cx,
@@ -117,6 +119,7 @@ pub(crate) type CodeBlockActionsFn =
 #[derive(Clone)]
 pub struct TextView {
     follow: Option<MarkdownCursor>,
+    markdown_read_only: bool,
     id: ElementId,
     init_state: Option<InitState>,
     raw: SharedString,
@@ -459,6 +462,12 @@ impl TextView {
         MarkdownViewport(self.state.clone())
     }
 
+    /// Keep block navigation and scroll state, but omit task and cell editing handlers.
+    pub fn markdown_read_only(mut self, read_only: bool) -> Self {
+        self.markdown_read_only = read_only;
+        self
+    }
+
     pub fn follow_markdown_cursor(mut self, cursor: Option<MarkdownCursor>) -> Self {
         self.follow = cursor;
         self
@@ -511,6 +520,7 @@ impl TextView {
         Self {
             id,
             follow: None,
+            markdown_read_only: false,
             init_state: Some(init_state),
             raw: markdown.clone(),
             style: StyleRefinement::default(),
@@ -543,6 +553,7 @@ impl TextView {
         Self {
             id,
             follow: None,
+            markdown_read_only: false,
             init_state: Some(init_state),
             style: StyleRefinement::default(),
             state,
@@ -743,6 +754,7 @@ impl Element for TextView {
             })
             .child(TextViewElement {
                 follow: self.follow,
+                markdown_read_only: self.markdown_read_only,
                 list_state: if self.scrollable {
                     Some(list_state.clone())
                 } else {

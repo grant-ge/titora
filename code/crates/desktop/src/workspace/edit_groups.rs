@@ -308,6 +308,7 @@ impl Workspace {
             c.notify();
             return;
         }
+        self.tabs[i].markdown_reading = false;
         self.attach_source_peer(i, None, None, w, c);
         self.tabs[i].temporary = false;
         self.edit_groups = Some(Groups {
@@ -355,6 +356,7 @@ impl Workspace {
     pub(super) fn toggle_edit_groups(&mut self, w: &mut Window, c: &mut Context<Self>) {
         let Some(active) = self.active else { return };
         self.end_source_views();
+        self.tabs[active].markdown_reading = false;
         if self.edit_groups.take().is_none() {
             let peer = self
                 .pinned

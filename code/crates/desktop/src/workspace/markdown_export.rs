@@ -373,6 +373,7 @@ impl Workspace {
                 return;
             }
             self.select_document(i, w, c);
+            self.tabs[i].markdown_reading = false;
             self.narrow_preview = false;
             self.narrow_tree = false;
             self.focus_document(w, c);

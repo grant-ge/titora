@@ -141,6 +141,7 @@ impl Workspace {
         if self.show_settings || !self.outline_focus.is_focused(w) {
             return;
         }
+        let reading = self.markdown_reading();
         let Some(tab) = self.active.and_then(|i| self.tabs.get_mut(i)) else {
             return;
         };
@@ -148,7 +149,11 @@ impl Workspace {
         if key == "escape" {
             self.narrow_tree = false;
             self.narrow_preview = false;
-            tab.editor.focus_handle(c).focus(w);
+            if reading {
+                self.focus.focus(w);
+            } else {
+                tab.editor.focus_handle(c).focus(w);
+            }
             if let Some(state) = &mut tab.outline {
                 state.choice = None;
             }
@@ -224,6 +229,9 @@ impl Workspace {
             }
             self.narrow_tree = false;
             self.narrow_preview = false;
+            if self.markdown_reading() {
+                self.focus.focus(w);
+            }
         } else {
             self.status = crate::tr("请完成当前输入法组词后再定位章节").into();
         }

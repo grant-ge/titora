@@ -6,6 +6,16 @@ pub(super) fn native_wheel(position: Point<Pixels>, lines: i32, _: &Window) -> i
     use objc2_foundation::{NSPoint, NSRect};
     use std::ffi::c_void;
 
+    // AppKit checks the opaque CGEventRef encoding in debug builds.
+    #[repr(C)]
+    struct CGEvent {
+        _private: [u8; 0],
+    }
+    unsafe impl objc2::encode::RefEncode for CGEvent {
+        const ENCODING_REF: objc2::encode::Encoding =
+            objc2::encode::Encoding::Pointer(&objc2::encode::Encoding::Struct("__CGEvent", &[]));
+    }
+
     #[link(name = "CoreGraphics", kind = "framework")]
     unsafe extern "C" {
         fn CGEventCreateScrollWheelEvent(
@@ -39,14 +49,16 @@ pub(super) fn native_wheel(position: Point<Pixels>, lines: i32, _: &Window) -> i
         if wheel.is_null() {
             return Err(io::Error::other("无法创建滚轮事件"));
         }
-        let event: *mut AnyObject = msg_send![class!(NSEvent), eventWithCGEvent:wheel];
+        let event: *mut AnyObject =
+            msg_send![class!(NSEvent), eventWithCGEvent:wheel.cast::<CGEvent>()];
         let local: NSPoint = msg_send![event, locationInWindow];
         let global = CGEventGetLocation(wheel);
         CGEventSetLocation(
             wheel,
             NSPoint::new(global.x + target.x - local.x, global.y - target.y + local.y),
         );
-        let positioned: *mut AnyObject = msg_send![class!(NSEvent), eventWithCGEvent:wheel];
+        let positioned: *mut AnyObject =
+            msg_send![class!(NSEvent), eventWithCGEvent:wheel.cast::<CGEvent>()];
         let receiver: *mut AnyObject = msg_send![view, hitTest:target];
         let actual: NSPoint = msg_send![positioned, locationInWindow];
         let dx: f64 = msg_send![positioned, scrollingDeltaX];

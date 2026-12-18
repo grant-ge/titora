@@ -311,6 +311,7 @@ struct Tab {
     recovered_checkpoint: Option<SystemTime>,
     word_export: Option<titora_core::WordExportOptions>,
     markdown_export: Option<titora_core::MarkdownExportOptions>,
+    markdown_reading: bool,
     _changes: Subscription,
     _format_controls: Option<Subscription>,
     pending: Option<Task<()>>,
@@ -729,6 +730,7 @@ impl Workspace {
 
     fn focus_document(&self, window: &mut Window, cx: &App) {
         let focus = match self.active.and_then(|i| self.tabs.get(i)) {
+            Some(_) if self.markdown_reading() => self.focus.clone(),
             Some(tab) if tab.text_pages[0].is_some() => {
                 let pane = usize::from(self.edit_groups.is_some_and(|g| g.right));
                 tab.text_pages[pane]
@@ -1110,6 +1112,7 @@ impl Workspace {
             dirty: draft.is_some(),
             word_export: None,
             markdown_export: None,
+            markdown_reading: false,
             recovered_checkpoint: draft
                 .as_ref()
                 .and_then(|path| fs::metadata(path).ok()?.modified().ok()),
@@ -1532,13 +1535,12 @@ impl Workspace {
     }
 
     fn toggle_preview(&mut self, cx: &mut Context<Self>) {
-        if self.active.is_none() {
-            return;
-        }
+        let Some(i) = self.active else { return };
         self.narrow_preview = false;
         self.end_source_views();
         self.edit_groups = None;
-        self.preview = !self.preview;
+        self.preview = self.tabs[i].markdown_reading || !self.preview;
+        self.tabs[i].markdown_reading = false;
         self.pinned = None;
         self.save_session(cx);
         cx.notify();
@@ -1871,7 +1873,9 @@ impl Render for Workspace {
         let book_only = self.active.is_some_and(|i| {
             self.tabs[i].book.is_some() && self.pinned.is_none_or(|peer| peer == i)
         });
-        let split = self.active.is_some()
+        let reading = self.markdown_reading();
+        let split = !reading
+            && self.active.is_some()
             && ((self.preview && !book_only) || comparing_disk || groups.is_some());
         let geometry = self.pane_layout(window.viewport_size().width, split);
         if geometry.sidebar > 0. {
@@ -1884,7 +1888,7 @@ impl Render for Workspace {
             })
         });
         let narrow_split = split && left.is_none();
-        let right_only = narrow_split && self.narrow_preview;
+        let right_only = reading || (narrow_split && self.narrow_preview);
         let ui_size = f32::from(self.settings.interface.size);
         let writing = self.settings.writing;
         let can_save_as = self
@@ -1918,13 +1922,8 @@ impl Render for Workspace {
             && self
                 .active
                 .is_some_and(|i| matches!(self.tabs[i].doc, WorkspaceFile::Word(_)));
-        let markdown_location = document_commands_available
-            && !comparing_disk
-            && groups.is_none()
-            && self.pinned.is_none_or(|i| Some(i) == self.active)
-            && self
-                .active
-                .is_some_and(|i| matches!(self.tabs[i].doc, WorkspaceFile::Markdown(_)));
+        let markdown_location =
+            document_commands_available && self.markdown_preview_tab().is_some();
         #[cfg(any(windows, target_os = "macos"))]
         let can_print =
             document_commands_available && self.active.is_some_and(|i| self.printable(i));
@@ -2028,7 +2027,9 @@ impl Render for Workspace {
                 ))
             })
             .when(
-                !cfg!(target_os = "macos") && can_save && !(compact && narrow_split),
+                !cfg!(target_os = "macos")
+                    && can_save
+                    && !(compact && (narrow_split || markdown_location)),
                 |row| {
                     row.child(self.toolbar_icon(
                         "save",
@@ -2051,7 +2052,12 @@ impl Render for Workspace {
         let mut trailing = div().flex().items_center().flex_shrink_0();
         if let Some(i) = self.active {
             let focus = self.focus.clone();
-            let preview_label = if self.preview {
+            let reading_label = if reading {
+                crate::tr("返回编辑")
+            } else {
+                crate::tr("阅读模式")
+            };
+            let preview_label = if self.preview && !reading {
                 crate::tr("收起预览")
             } else {
                 crate::tr("分栏预览")
@@ -2068,7 +2074,7 @@ impl Render for Workspace {
             } else {
                 crate::tr("固定对照文档")
             };
-            let preview = self.preview;
+            let preview = self.preview && !reading;
             trailing = trailing.child(self.toolbar_icon(
                 "close-document",
                 crate::tr("关闭文档"),
@@ -2105,6 +2111,9 @@ impl Render for Workspace {
                             .when(can_outline, |m| {
                                 m.menu(crate::tr("文档大纲"), Box::new(crate::ShowOutline))
                             })
+                            .when(markdown_location, |m| {
+                                m.menu(reading_label, Box::new(crate::ToggleMarkdownReading))
+                            })
                             .when(!book_only, |m| {
                                 m.menu(preview_label, Box::new(crate::TogglePreview))
                             })
@@ -2129,7 +2138,20 @@ impl Render for Workspace {
                 ))
             });
         }
-        let trailing = trailing.when(narrow_split, |b| {
+        let reading_button = markdown_location && !(narrow_split && self.narrow_preview);
+        let trailing = trailing.when(reading_button, |b| {
+            b.child(self.toolbar_button(
+                "markdown-reading",
+                if reading {
+                    crate::tr("编辑")
+                } else {
+                    crate::tr("阅读")
+                },
+                cx,
+                Self::toggle_markdown_reading,
+            ))
+        });
+        let trailing = trailing.when(narrow_split && !reading_button, |b| {
             b.child(self.toolbar_button(
                 "switch-pane",
                 if groups.is_some() {
@@ -2297,9 +2319,12 @@ impl Render for Workspace {
                     .collect();
                 let owner = cx.weak_entity();
                 let label = tab_label(self.tabs[index].doc.path());
-                let reserved = if narrow_split { 294. } else { 248. }
-                    + f32::from(content_tools::HEIGHT)
-                        * if self.history.is_empty() { 1. } else { 2. };
+                let reserved = if narrow_split || reading_button {
+                    294.
+                } else {
+                    248.
+                } + f32::from(content_tools::HEIGHT)
+                    * if self.history.is_empty() { 1. } else { 2. };
                 let name_width =
                     (f32::from(window.viewport_size().width) - reserved).clamp(40., 200.);
                 tabs = div()
@@ -2409,7 +2434,7 @@ impl Render for Workspace {
                             }),
                     );
                 }
-            } else if split && (!narrow_split || right_only) {
+            } else if right_only || (split && !narrow_split) {
                 let right = self.pinned.unwrap_or(index);
                 #[cfg(target_os = "macos")]
                 let web_button = if !comparing_disk && (right_only || right != index) {
@@ -2431,6 +2456,8 @@ impl Render for Workspace {
                 };
                 let title = if comparing_disk {
                     crate::tr("磁盘快照 · 只读")
+                } else if reading {
+                    crate::tr("阅读")
                 } else {
                     crate::tr("预览")
                 };
@@ -2454,7 +2481,13 @@ impl Render for Workspace {
                             .flex()
                             .items_center()
                             .justify_between()
-                            .child(format!("{title} · {}", name(tab.doc.path())))
+                            .gap_2()
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .truncate()
+                                    .child(format!("{title} · {}", name(tab.doc.path()))),
+                            )
                             .children(web_button)
                             .when(
                                 !comparing_disk
@@ -2464,6 +2497,7 @@ impl Render for Workspace {
                                     bar.child(
                                         div()
                                             .id("locate-preview-source")
+                                            .flex_shrink_0()
                                             .cursor_pointer()
                                             .text_color(cx.theme().muted_foreground)
                                             .child(crate::tr("定位源码"))
@@ -2513,7 +2547,13 @@ impl Render for Workspace {
                                     &mut self.markdown_pane,
                                     tab,
                                     writing,
-                                    !comparing_disk && right == index,
+                                    if reading {
+                                        markdown_preview::Mode::Reading
+                                    } else if !comparing_disk && right == index {
+                                        markdown_preview::Mode::Split
+                                    } else {
+                                        markdown_preview::Mode::Snapshot
+                                    },
                                     cx,
                                 ))
                                 .into_any_element()
@@ -2541,6 +2581,7 @@ impl Render for Workspace {
             }
             if matches!(self.tabs[index].doc, WorkspaceFile::Markdown(_))
                 && !compact
+                && !right_only
                 && Self::format_controls_visible(&self.tabs[index].editor, window, cx)
             {
                 for (id, name, style) in [
@@ -2799,16 +2840,19 @@ impl Render for Workspace {
                     }))
                 })
             })
-            .when(document_commands_available && self.preview, |el| {
-                el.on_action(cx.listener(|s, _: &crate::PinPreview, _, c| {
-                    s.pinned = if s.pinned.is_some() { None } else { s.active };
-                    if let Some(i) = s.pinned {
-                        s.tabs[i].temporary = false;
-                    }
-                    s.save_session(c);
-                    c.notify();
-                }))
-            })
+            .when(
+                document_commands_available && self.preview && !reading,
+                |el| {
+                    el.on_action(cx.listener(|s, _: &crate::PinPreview, _, c| {
+                        s.pinned = if s.pinned.is_some() { None } else { s.active };
+                        if let Some(i) = s.pinned {
+                            s.tabs[i].temporary = false;
+                        }
+                        s.save_session(c);
+                        c.notify();
+                    }))
+                },
+            )
             .when(amount_commands, |el| {
                 el.on_action(cx.listener(|s, _: &amounts::AddAmount, _, c| s.add_amount(c)))
             })
@@ -2937,11 +2981,14 @@ impl Render for Workspace {
                 }),
             )
             .when(markdown_location, |el| {
-                el.on_action(cx.listener(|s, _: &crate::LocateMarkdownPreview, w, c| {
-                    s.locate_markdown_preview(w, c)
+                el.on_action(cx.listener(|s, _: &crate::ToggleMarkdownReading, w, c| {
+                    s.toggle_markdown_reading(w, c)
                 }))
+                .on_action(cx.listener(
+                    |s, _: &crate::LocateMarkdownPreview, w, c| s.locate_markdown_preview(w, c),
+                ))
             })
-            .when(markdown_location && self.preview, |el| {
+            .when(markdown_location && (self.preview || reading), |el| {
                 el.on_action(cx.listener(|s, _: &crate::LocatePreviewSource, w, c| {
                     if let Some(action) = s
                         .markdown_pane
@@ -2987,7 +3034,10 @@ impl Render for Workspace {
                 el.on_action(
                     cx.listener(|s, _: &crate::CloseDocument, w, c| s.close_document(w, c)),
                 )
-                .on_action(cx.listener(|s, _: &crate::TogglePreview, _, c| s.toggle_preview(c)))
+                .on_action(cx.listener(|s, _: &crate::TogglePreview, w, c| {
+                    s.toggle_preview(c);
+                    s.focus_document(w, c);
+                }))
             })
             .on_drop(
                 cx.listener(|s, files: &ExternalPaths, w, cx| s.open_files(files.paths(), w, cx)),

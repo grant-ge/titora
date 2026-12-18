@@ -50,3 +50,6 @@ boundaries in the line index and share the editor rope across all rows.
 
 Titora adds inline object sizing and painting to paragraph inputs. The input
 preserves object positions through wrapping, IME composition and hit testing.
+
+Titora updated src/text/text_view.rs and src/text/node.rs so Markdown reading
+mode preserves block navigation while disabling task and table editing.

@@ -709,6 +709,7 @@ impl Paragraph {
 
 #[derive(Default, Clone, Copy)]
 struct NodeRenderOptions {
+    markdown_editor: Option<(u64, u64)>,
     in_list: bool,
     todo: bool,
     ordered: bool,
@@ -1001,7 +1002,7 @@ impl Node {
                                         .when_some(checked.filter(|_| child_ix == 0), |row, checked| {
                                             row.child(Self::task_checkbox(
                                                 checked,
-                                                node_cx.style.markdown_editor.zip(*item_start),
+                                                options.markdown_editor.zip(*item_start),
                                                 cx,
                                             ))
                                         })
@@ -1033,6 +1034,7 @@ impl Node {
 
     fn render_table(
         item: &Node,
+        options: NodeRenderOptions,
         node_cx: &NodeContext,
         window: &mut Window,
         cx: &mut App,
@@ -1097,7 +1099,7 @@ impl Node {
                                                 cells.push(
                                                     div()
                                                         .id(("cell", ix))
-                                                        .when_some(node_cx.style.markdown_editor.zip(cell.source_start), |el, ((owner, revision), cell_start)| {
+                                                        .when_some(options.markdown_editor.zip(cell.source_start), |el, ((owner, revision), cell_start)| {
                                                             el.on_click(move |event, w, cx| {
                                                                 if event.click_count() == 2 {
                                                                     cx.stop_propagation();
@@ -1143,11 +1145,13 @@ impl Node {
     pub(super) fn render_root(
         &self,
         list_state: Option<ListState>,
+        markdown_read_only: bool,
         node_cx: &Arc<NodeContext>,
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
         let options = NodeRenderOptions {
+            markdown_editor: node_cx.style.markdown_editor.filter(|_| !markdown_read_only),
             is_last: true,
             ..Default::default()
         };
@@ -1281,7 +1285,7 @@ impl Node {
                 })
                 .into_any_element(),
             Node::CodeBlock(code_block) => code_block.render(&options, node_cx, window, cx),
-            Node::Table { .. } => Self::render_table(self, node_cx, window, cx).into_any_element(),
+            Node::Table { .. } => Self::render_table(self, options, node_cx, window, cx).into_any_element(),
             Node::Divider => div()
                 .pb(mb)
                 .child(div().id("divider").bg(cx.theme().border).h(px(2.)))

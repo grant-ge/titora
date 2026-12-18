@@ -307,19 +307,25 @@ impl Workspace {
                     .active
                     .and_then(|i| s.tabs.get(i))
                     .is_some_and(|t| t.editor == editor && t.local_edits == revision)
-                    || !editor.focus_handle(c).is_focused(w)
+                    || !(editor.focus_handle(c).is_focused(w)
+                        || (s.markdown_reading() && s.focus.is_focused(w)))
                     || editor.read(c).is_composing()
                 {
                     return;
                 }
                 match row {
-                    Ok(row) => editor.update(c, |input, c| {
-                        input.set_cursor_position(
-                            gpui_component::input::Position::new(row, 0),
-                            w,
-                            c,
-                        )
-                    }),
+                    Ok(row) => {
+                        editor.update(c, |input, c| {
+                            input.set_cursor_position(
+                                gpui_component::input::Position::new(row, 0),
+                                w,
+                                c,
+                            )
+                        });
+                        if s.markdown_reading() {
+                            s.focus.focus(w);
+                        }
+                    }
                     Err(e) => s.status = e.to_string(),
                 }
                 c.notify();

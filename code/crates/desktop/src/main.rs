@@ -116,6 +116,7 @@ actions!(
         NavigateBack,
         ReopenDocument,
         TogglePreview,
+        ToggleMarkdownReading,
         PinPreview,
         NewDocument,
         FindFile,
@@ -251,6 +252,7 @@ fn install_menus(cx: &mut App) {
             items: vec![
                 MenuItem::action(crate::tr("返回上一位置"), NavigateBack),
                 MenuItem::action(crate::tr("文档大纲"), ShowOutline),
+                MenuItem::action(crate::tr("切换 Markdown 阅读模式"), ToggleMarkdownReading),
                 MenuItem::action(crate::tr("切换分栏预览"), TogglePreview),
                 MenuItem::action(crate::tr("固定或取消固定对照文档"), PinPreview),
                 MenuItem::action(crate::tr("双栏编辑"), ToggleEditGroups),
@@ -517,6 +519,7 @@ fn main() {
             KeyBinding::new("enter", SubmitTableCell, Some("TitoraCell > Input")),
             KeyBinding::new("escape", CancelTableCell, Some("TitoraCell > Input")),
             KeyBinding::new("f7", ToggleMarkdownWriting, Some("TitoraMarkdown")),
+            KeyBinding::new("secondary-shift-r", ToggleMarkdownReading, Some("Titora")),
             KeyBinding::new("f6", LocateMarkdownPreview, Some("Titora")),
             KeyBinding::new("shift-f6", LocatePreviewSource, Some("Titora")),
             KeyBinding::new("secondary-alt-e", EditTableCell, Some("TitoraMarkdown")),

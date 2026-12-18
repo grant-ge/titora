@@ -46,6 +46,13 @@ impl ImageCache for LocalImages {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Mode {
+    Snapshot,
+    Split,
+    Reading,
+}
+
 pub(super) struct MarkdownPane {
     pub(super) viewport: ScrollHandle,
     owner: EntityId,
@@ -57,7 +64,7 @@ pub(super) struct MarkdownPane {
     path: PathBuf,
     revision: u64,
     source: SharedString,
-    editable: bool,
+    mode: Mode,
     displayed_revision: u64,
     pub(super) display: Option<SharedString>,
     cache: Entity<LocalImages>,
@@ -130,7 +137,7 @@ impl MarkdownPane {
         slot: &mut Option<Entity<Self>>,
         tab: &Tab,
         writing: Writing,
-        editable: bool,
+        mode: Mode,
         cx: &mut Context<Workspace>,
     ) -> Entity<Self> {
         let id = tab.editor.entity_id();
@@ -146,13 +153,13 @@ impl MarkdownPane {
                     s.source = text;
                     s.revision = revision;
                     s.writing = writing;
-                    s.editable = editable;
+                    s.mode = mode;
                     s.prepare(false, c);
                 });
-            } else if view.read(cx).writing != writing || view.read(cx).editable != editable {
+            } else if view.read(cx).writing != writing || view.read(cx).mode != mode {
                 view.update(cx, |s, c| {
                     s.writing = writing;
-                    s.editable = editable;
+                    s.mode = mode;
                     c.notify();
                 });
             }
@@ -166,7 +173,7 @@ impl MarkdownPane {
                 let input = editor.read(c);
                 if !input.is_composing() && pane.caret != input.cursor() {
                     pane.caret = input.cursor();
-                    if pane.editable {
+                    if pane.mode != Mode::Snapshot {
                         c.notify();
                     }
                 }
@@ -183,7 +190,7 @@ impl MarkdownPane {
                 revision,
                 source: text,
                 displayed_revision: revision,
-                editable,
+                mode,
                 writing,
                 cache,
                 display: None,
@@ -236,15 +243,15 @@ impl Render for MarkdownPane {
         if let Some(text) = &self.display {
             let size = f32::from(self.writing.size);
             let style = gpui_component::text::TextViewStyle {
-                markdown_editor: self
-                    .editable
+                markdown_editor: (self.mode != Mode::Snapshot)
                     .then_some((self.owner.as_u64(), self.displayed_revision)),
                 link_base: url::Url::from_file_path(&self.path).ok(),
                 ..Default::default()
             };
             let view = TextView::markdown("document-preview", text.clone(), w, c)
+                .markdown_read_only(self.mode == Mode::Reading)
                 .follow_markdown_cursor(
-                    (self.editable && !self.editor.read(c).is_composing()).then_some(
+                    (self.mode != Mode::Snapshot && !self.editor.read(c).is_composing()).then_some(
                         MarkdownCursor {
                             owner: self.owner.as_u64(),
                             revision: self.revision,
@@ -284,19 +291,54 @@ impl Render for MarkdownPane {
 }
 
 impl Workspace {
+    /// Only a preview of the active Markdown source can replace its editor.
+    pub(super) fn markdown_preview_tab(&self) -> Option<usize> {
+        let i = self.active?;
+        let tab = &self.tabs[i];
+        (matches!(tab.doc, WorkspaceFile::Markdown(_))
+            && self.edit_groups.is_none()
+            && self.pinned.is_none_or(|p| p == i)
+            && !self
+                .disk_preview
+                .as_ref()
+                .is_some_and(|(watch, _)| Arc::ptr_eq(watch, &tab.watch)))
+        .then_some(i)
+    }
+
+    pub(super) fn markdown_reading(&self) -> bool {
+        self.markdown_preview_tab()
+            .is_some_and(|i| self.tabs[i].markdown_reading)
+    }
+
+    pub(super) fn toggle_markdown_reading(&mut self, w: &mut Window, c: &mut Context<Self>) {
+        let Some(i) = self.markdown_preview_tab() else {
+            return;
+        };
+        if self.ribbon_blocked() || self.tabs[i].editor.read(c).is_composing() {
+            return;
+        }
+        // Leave the workspace split preference and the live editor untouched.
+        self.tabs[i].markdown_reading = !self.tabs[i].markdown_reading;
+        self.narrow_preview = false;
+        self.focus_document(w, c);
+        c.notify();
+    }
+
     pub(super) fn locate_markdown_source(
         &mut self,
         action: &LocateMarkdownBlock,
         w: &mut Window,
         c: &mut Context<Self>,
     ) {
-        if !self.editable_preview(action.owner, action.revision) {
+        if !self.current_markdown_preview(action.owner, action.revision) {
             return;
         }
-        let editor = self.tabs[self.active.unwrap()].editor.clone();
+        let tab = &mut self.tabs[self.active.unwrap()];
+        let editor = tab.editor.clone();
         if editor.read(c).is_composing() {
             return;
         }
+        tab.markdown_reading = false;
         self.narrow_preview = false;
         editor.update(c, |input, c| {
             input.select_source_range(action.start..action.start, w, c)
@@ -305,31 +347,23 @@ impl Workspace {
     }
 
     pub(super) fn locate_markdown_preview(&mut self, w: &mut Window, c: &mut Context<Self>) {
-        let Some(tab) = self.active.map(|index| &self.tabs[index]) else {
+        let Some(i) = self.markdown_preview_tab() else {
             return;
         };
-        if !matches!(&tab.doc, WorkspaceFile::Markdown(_))
-            || tab.editor.read(c).is_composing()
-            || self.edit_groups.is_some()
-            || self
-                .disk_preview
-                .as_ref()
-                .is_some_and(|(watch, _)| Arc::ptr_eq(watch, &tab.watch))
-            || self.show_settings
-            || self.quick_open.is_some()
-            || self.link_panel.is_some()
-            || self.pinned.is_some_and(|p| Some(p) != self.active)
-        {
+        if self.ribbon_blocked() || self.tabs[i].editor.read(c).is_composing() {
             return;
         }
-        if !self.preview {
-            self.toggle_preview(c);
-        }
-        let panes = self.pane_layout(w.viewport_size().width, true);
-        self.narrow_preview = panes.left.is_none();
-        if self.narrow_preview {
-            // The source field leaves the dispatch tree while only the preview is visible.
-            self.focus.focus(w);
+        if !self.tabs[i].markdown_reading {
+            if !self.preview {
+                self.toggle_preview(c);
+            }
+            self.narrow_preview = self
+                .pane_layout(w.viewport_size().width, true)
+                .left
+                .is_none();
+            if self.narrow_preview {
+                self.focus.focus(w);
+            }
         }
         if let Some(pane) = &self.markdown_pane {
             pane.update(c, |pane, c| {
@@ -341,22 +375,17 @@ impl Workspace {
     }
 
     pub(super) fn editable_preview(&self, owner: u64, revision: u64) -> bool {
-        let Some(i) = self.active else {
+        !self.markdown_reading() && self.current_markdown_preview(owner, revision)
+    }
+
+    fn current_markdown_preview(&self, owner: u64, revision: u64) -> bool {
+        let Some(i) = self.markdown_preview_tab() else {
             return false;
         };
         let tab = &self.tabs[i];
-        self.preview
-            && !self.show_settings
-            && self.quick_open.is_none()
-            && self.link_panel.is_none()
-            && self.pinned.is_none_or(|p| p == i)
-            && self.edit_groups.is_none()
-            && !self
-                .disk_preview
-                .as_ref()
-                .is_some_and(|(w, _)| Arc::ptr_eq(w, &tab.watch))
+        (self.preview || tab.markdown_reading)
+            && !self.ribbon_blocked()
             && tab.editor.entity_id().as_u64() == owner
             && tab.local_edits == revision
-            && matches!(tab.doc, WorkspaceFile::Markdown(_))
     }
 }

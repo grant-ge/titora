@@ -12,6 +12,12 @@ Open [`Titora-0.1.149-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titor
 
 **The new ribbon** opens on Home in Word and Excel. In split view, click either document to switch tools. Press `Ctrl+F1` to collapse or expand the ribbon. The Excel formula bar stays visible. [See native screenshots](docs/Word与Excel功能区设计.md)
 
+## Markdown reading mode (0.1.150 source build)
+
+Choose **Read** in the top right to hide the editor and center the rendered document. Choose **Edit** in the same spot to restore the previous layout and cursor position. Use `⌘⇧R` on macOS or `Ctrl+Shift+R` on Windows to switch modes.
+
+You can copy text, follow links and navigate the outline while reading. Shift-click a paragraph to edit its source. Tasks and tables are read-only in this mode. [Compare the two views](docs/功能区布局.md#markdown-阅读模式)
+
 ## Work with multiple folders
 
 Open several folders in one window. The sidebar lists each folder and follows the active tab. Choose **Close Folder** to close the tabs that belong to that folder. If any have unsaved changes, Titora lists them together so you can save all, discard the changes or cancel. Other folders stay open.
