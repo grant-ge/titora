@@ -2,6 +2,8 @@
 
 2026-12-18 · [构建源码](https://github.com/grant-ge/titora/commit/935389cb13b9d9ee39f048a9a34d624d9cb7ecd2) · [操作说明](功能区布局.md#markdown-阅读模式) · [上一版](macOS发布-0.1.149.md)
 
+[GitHub Release](https://github.com/grant-ge/titora/releases/tag/v0.1.150) · [下载签名 DMG](https://github.com/grant-ge/titora/releases/download/v0.1.150/Titora-0.1.150-macOS-arm64-signed.dmg) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.150/SHA256SUMS.txt)
+
 ## Markdown 阅读模式
 
 点右上角的「阅读」即可收起左侧编辑区和分隔线。正文居中显示，宽度沿用「Markdown 写作」设置。未保存的修改也会出现在阅读视图中。文件树和大纲仍可单独收起。
@@ -18,11 +20,11 @@
 
 ## 安装与校验
 
-将签名 DMG 和同名的 `.dmg.sha256` 文件放在一起，进入所在目录执行以下命令。校验通过后打开映像，将 Titora 拖入「应用程序」，推出映像再启动。
+将签名 DMG 和发布页的 `SHA256SUMS.txt`放在一起，进入所在目录执行以下命令。校验通过后打开映像，将 Titora 拖入「应用程序」，推出映像再启动。
 
 ```sh
 dmg=Titora-0.1.150-macOS-arm64-signed.dmg
-shasum -a 256 -c "$dmg.sha256"
+shasum -a 256 -c SHA256SUMS.txt
 codesign --verify --strict "$dmg"
 xcrun stapler validate "$dmg"
 spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"

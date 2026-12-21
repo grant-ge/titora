@@ -8,11 +8,11 @@ Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 
 
 ## 在 Apple 芯片 Mac 上安装
 
-打开 [`Titora-0.1.149-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.149/Titora-0.1.149-macOS-arm64-signed.dmg)，将 **Titora** 拖入「应用程序」，推出磁盘映像，再从「应用程序」打开。安装包为 256.0 MiB，已通过 Apple 公证，内含 calibre 和 DjVuLibre，可离线阅读。[0.1.149 更新内容、签名与校验值](docs/macOS发布-0.1.149.md) · [发布页](https://github.com/grant-ge/titora/releases/tag/v0.1.149) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.149/SHA256SUMS.txt)
+打开 [`Titora-0.1.150-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.150/Titora-0.1.150-macOS-arm64-signed.dmg)，将 **Titora** 拖入「应用程序」，推出磁盘映像，再从「应用程序」打开。安装包为 256.0 MiB，已通过 Apple 公证，内含 calibre 和 DjVuLibre，可离线阅读。[0.1.150 更新内容、签名与校验值](docs/macOS发布-0.1.150.md) · [发布页](https://github.com/grant-ge/titora/releases/tag/v0.1.150) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.150/SHA256SUMS.txt)
 
 打开 Word 或 Excel 时，**新版功能区**默认展开「开始」。双栏编辑时，点击合同或报价表即可切换工具。按 `Ctrl+F1` 收起或展开，Excel 公式栏始终保留。[查看实机截图](docs/Word与Excel功能区设计.md)
 
-## Markdown 阅读模式（0.1.150 源码版）
+## Markdown 阅读模式
 
 在单栏编辑或分栏预览中，点右上角「阅读」收起编辑区，排版后的正文会在文档区居中。点原位的「编辑」回到原来的布局和光标位置。也可以按 `⌘⇧R`（Windows 用 `Ctrl+Shift+R`）切换。
 
