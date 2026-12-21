@@ -8,7 +8,11 @@ Titora is a local document workspace for editing Word and Markdown files, checki
 
 ## Install on Apple Silicon
 
-Open [`Titora-0.1.150-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.150/Titora-0.1.150-macOS-arm64-signed.dmg), drag **Titora** to **Applications**, eject the disk image and open Titora from Applications. The notarized installer is 256.0 MiB and includes calibre and DjVuLibre for offline reading. [0.1.150 release notes, signature and checksum (Chinese)](docs/macOS发布-0.1.150.md) · [GitHub Release](https://github.com/grant-ge/titora/releases/tag/v0.1.150) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.150/SHA256SUMS.txt)
+Open [`Titora-0.1.151-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.151/Titora-0.1.151-macOS-arm64-signed.dmg), drag **Titora** to **Applications**, eject the disk image and open Titora from Applications. Choose **Replace** when updating an earlier installation. The notarized download is 11.2 MiB and the app occupies about 38 MiB. DjVuLibre is included. [0.1.151 release notes, signature and checksum (Chinese)](docs/macOS发布-0.1.151.md) · [GitHub Release](https://github.com/grant-ge/titora/releases/tag/v0.1.151) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.151/SHA256SUMS.txt)
+
+- **Updates** · Starting with 0.1.151, choose **Titora → Check for Updates…**. Save your work before confirming. Titora verifies the signed download and replaces `/Applications/Titora.app` in place.
+- **Finder** · Choose **Titora → Enable Finder Folder Quick Action…** once. Right-click a folder and choose **用 Titora 打开** under Quick Actions or Services.
+- **Kindle** · For DRM-free MOBI, AZW, AZW3 and PRC, install [calibre](https://calibre-ebook.com/download_osx) in Applications when prompted and reopen your book. EPUB, AZW4 and DjVu work without it.
 
 **The new ribbon** opens on Home in Word and Excel. In split view, click either document to switch tools. Press `Ctrl+F1` to collapse or expand the ribbon. The Excel formula bar stays visible. [See native screenshots](docs/Word与Excel功能区设计.md)
 
@@ -69,7 +73,7 @@ The preparation step downloads and verifies the locked dependencies. Packaging r
 The following project documents are in Chinese.
 
 - [Product requirements](docs/产品需求.md) · [Interaction prototype](code/demo/index.html) · [Desktop visual guidelines](docs/桌面视觉规范.md)
-- [0.1.150 macOS build and verification notes (Chinese)](docs/macOS发布-0.1.150.md) · [Markdown reading mode](#markdown-reading-mode)
+- [0.1.151 macOS build and verification notes (Chinese)](docs/macOS发布-0.1.151.md) · [Markdown reading mode](#markdown-reading-mode)
 - [0.1.149 signed build](docs/macOS发布-0.1.149.md) · [Word and Excel ribbon with native screenshots](docs/Word与Excel功能区设计.md)
 - [0.1.148 signed build](docs/macOS发布-0.1.148.md) · [Word, Excel and PDF features and limitations](docs/Office与PDF实施与验收.md)
 - [Build and installation checks](docs/原生工程包复核.md) · [GitHub release process](docs/GitHub发布.md) · [Iteration plan](docs/迭代计划.md)

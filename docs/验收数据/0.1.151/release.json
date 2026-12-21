@@ -1,0 +1,30 @@
+{
+  "version": "0.1.151",
+  "platform": "macOS-arm64",
+  "appDiskKiB": 38756,
+  "priorAppDiskKiB": 993160,
+  "bytes": 11750485,
+  "sha256": "3c9cd46ef0894eed87e230b422cbea237003035511e48081492d9154fe487f1e",
+  "teamID": "3X5DVPNRS7",
+  "notarization": "57c9b3a2-2268-4864-be45-365abf846bcf",
+  "gatekeeper": [
+    "DMG",
+    "Titora.app"
+  ],
+  "mountedChecks": [
+    "Office",
+    "ribbon",
+    "Markdown"
+  ],
+  "rustPassed": {
+    "final-test": 361,
+    "extra": 65,
+    "books": 1,
+    "search-native": 1,
+    "swap": 1
+  },
+  "python": {
+    "passed": 56,
+    "skipped": 1
+  }
+}

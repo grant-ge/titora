@@ -20,7 +20,9 @@ gh run list --repo grant-ge/titora --workflow desktop-candidates.yml
 
 按[原生工程包复核](原生工程包复核.md)执行签名和检查。签名凭据由发布维护者保管。将来把签名迁到 GitHub Actions 时，使用受控的发布环境和 GitHub Secrets，限制为已审核的发行标签。
 
-[v0.1.150](https://github.com/grant-ge/titora/releases/tag/v0.1.150) 提供 Apple 芯片版签名 DMG 和 `SHA256SUMS.txt`。清单与本地同名 `.dmg.sha256` 校验文件内容一致。公证、装订和 Gatekeeper 检查针对最终映像执行。建立草稿时，按实际交付平台列出资产，校验清单使用装订后的摘要。[DMG 制作与复核](原生工程包复核.md#apple-芯片版-dmg) · [0.1.150 验收记录](macOS发布-0.1.150.md)
+[v0.1.151](https://github.com/grant-ge/titora/releases/tag/v0.1.151) 提供 Apple 芯片版签名 DMG 和 `SHA256SUMS.txt`。清单与本地同名 `.dmg.sha256` 校验文件内容一致。公证、装订和 Gatekeeper 检查针对最终映像执行。建立草稿时，按实际交付平台列出资产，校验清单使用装订后的摘要。[DMG 制作与复核](原生工程包复核.md#apple-芯片版-dmg) · [0.1.151 验收记录](macOS发布-0.1.151.md)
+
+应用内「检查更新」读取本仓库的 Latest 正式版。标签需为 `v主版本.次版本.修订号`，资产名需为 `Titora-版本号-macOS-arm64-signed.dmg`，大小不超过 350 MiB。先核对 GitHub 资产的 `digest` 与装订后的 SHA-256，再将该版设为 Latest。应用更新器还会核对 Developer ID 团队、应用标识、版本和 Gatekeeper 评估结果。
 
 ## 建立 Release 草稿
 

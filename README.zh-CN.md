@@ -8,7 +8,11 @@ Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 
 
 ## 在 Apple 芯片 Mac 上安装
 
-打开 [`Titora-0.1.150-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.150/Titora-0.1.150-macOS-arm64-signed.dmg)，将 **Titora** 拖入「应用程序」，推出磁盘映像，再从「应用程序」打开。安装包为 256.0 MiB，已通过 Apple 公证，内含 calibre 和 DjVuLibre，可离线阅读。[0.1.150 更新内容、签名与校验值](docs/macOS发布-0.1.150.md) · [发布页](https://github.com/grant-ge/titora/releases/tag/v0.1.150) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.150/SHA256SUMS.txt)
+打开 [`Titora-0.1.151-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.151/Titora-0.1.151-macOS-arm64-signed.dmg)，将 **Titora** 拖入「应用程序」，推出磁盘映像，再从「应用程序」打开。升级旧版时请选择「替换」。安装包已通过 Apple 公证，下载约 11.2 MiB，应用占用约 38 MiB，保留 DjVuLibre。[0.1.151 更新内容、签名与校验值](docs/macOS发布-0.1.151.md) · [发布页](https://github.com/grant-ge/titora/releases/tag/v0.1.151) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.151/SHA256SUMS.txt)
+
+- **后续升级**　从 0.1.151 起，选择「Titora → 检查更新…」。先保存文档，再确认更新。Titora 校验安装包和签名后，原位替换 `/Applications/Titora.app`。
+- **Finder 打开文件夹**　首次选择「Titora → 启用 Finder 文件夹快速操作…」。之后右键点按文件夹，在「快速操作」或「服务」下选择「用 Titora 打开」。
+- **Kindle 阅读**　首次打开无 DRM 的 MOBI、AZW、AZW3 或 PRC 时，按提示将 [calibre](https://calibre-ebook.com/download_osx) 安装到「应用程序」，再重新打开原书。EPUB、AZW4 和 DjVu 可直接阅读。
 
 打开 Word 或 Excel 时，**新版功能区**默认展开「开始」。双栏编辑时，点击合同或报价表即可切换工具。按 `Ctrl+F1` 收起或展开，Excel 公式栏始终保留。[查看实机截图](docs/Word与Excel功能区设计.md)
 
@@ -67,7 +71,7 @@ python3 scripts/build_desktop.py package --offline
 ## 工程资料
 
 - [产品需求](docs/产品需求.md) · [交互原型](code/demo/index.html) · [桌面视觉规范](docs/桌面视觉规范.md)
-- [0.1.150 签名包与验收记录](docs/macOS发布-0.1.150.md) · [Markdown 阅读模式与实机截图](docs/功能区布局.md#markdown-阅读模式)
+- [0.1.151 签名包与验收记录](docs/macOS发布-0.1.151.md) · [Markdown 阅读模式与实机截图](docs/功能区布局.md#markdown-阅读模式)
 - [0.1.149 签名包记录](docs/macOS发布-0.1.149.md) · [Word 与 Excel 功能区操作和实机截图](docs/Word与Excel功能区设计.md)
 - [0.1.148 签名包记录](docs/macOS发布-0.1.148.md) · [Word、Excel 与 PDF 新功能和使用限制](docs/Office与PDF实施与验收.md)
 - [构建、安装和验收](docs/原生工程包复核.md) · [GitHub 构建与发行](docs/GitHub发布.md) · [迭代计划](docs/迭代计划.md)
