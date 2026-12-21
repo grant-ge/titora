@@ -1,0 +1,52 @@
+{
+  "markdownLocation": "OK",
+  "officeTrials": {
+    "office": {
+      "comparison": "stage 1 · Err(Custom { kind: Other, error: \"read-only comparison changed a file\" }) ·",
+      "base.docx": {
+        "matchesFixture": true,
+        "sha256": "e72d55cfe006762da8d0a7d4b74f21cc7b29fb63a12572bc25dc365af5f774f3"
+      },
+      "revised.docx": {
+        "matchesFixture": true,
+        "sha256": "4e90eefb18dece0bd0179e153639f26b78496370fcbf7dc6dcd74eb40fce7abb"
+      }
+    },
+    "office1": {
+      "comparison": "OK",
+      "ribbon": "OK",
+      "base.docx": {
+        "matchesFixture": true,
+        "sha256": "e72d55cfe006762da8d0a7d4b74f21cc7b29fb63a12572bc25dc365af5f774f3"
+      },
+      "revised.docx": {
+        "matchesFixture": true,
+        "sha256": "4e90eefb18dece0bd0179e153639f26b78496370fcbf7dc6dcd74eb40fce7abb"
+      }
+    },
+    "office2": {
+      "comparison": "OK",
+      "ribbon": "OK",
+      "base.docx": {
+        "matchesFixture": true,
+        "sha256": "e72d55cfe006762da8d0a7d4b74f21cc7b29fb63a12572bc25dc365af5f774f3"
+      },
+      "revised.docx": {
+        "matchesFixture": true,
+        "sha256": "4e90eefb18dece0bd0179e153639f26b78496370fcbf7dc6dcd74eb40fce7abb"
+      }
+    },
+    "office3": {
+      "comparison": "OK",
+      "ribbon": "OK",
+      "base.docx": {
+        "matchesFixture": true,
+        "sha256": "e72d55cfe006762da8d0a7d4b74f21cc7b29fb63a12572bc25dc365af5f774f3"
+      },
+      "revised.docx": {
+        "matchesFixture": true,
+        "sha256": "4e90eefb18dece0bd0179e153639f26b78496370fcbf7dc6dcd74eb40fce7abb"
+      }
+    }
+  }
+}

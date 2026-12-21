@@ -69,6 +69,7 @@ The preparation step downloads and verifies the locked dependencies. Packaging r
 The following project documents are in Chinese.
 
 - [Product requirements](docs/产品需求.md) · [Interaction prototype](code/demo/index.html) · [Desktop visual guidelines](docs/桌面视觉规范.md)
+- [0.1.150 macOS build and verification notes (Chinese)](docs/macOS发布-0.1.150.md) · [Markdown reading mode](#markdown-reading-mode-01150-source-build)
 - [0.1.149 signed build](docs/macOS发布-0.1.149.md) · [Word and Excel ribbon with native screenshots](docs/Word与Excel功能区设计.md)
 - [0.1.148 signed build](docs/macOS发布-0.1.148.md) · [Word, Excel and PDF features and limitations](docs/Office与PDF实施与验收.md)
 - [Build and installation checks](docs/原生工程包复核.md) · [GitHub release process](docs/GitHub发布.md) · [Iteration plan](docs/迭代计划.md)

@@ -67,6 +67,7 @@ python3 scripts/build_desktop.py package --offline
 ## 工程资料
 
 - [产品需求](docs/产品需求.md) · [交互原型](code/demo/index.html) · [桌面视觉规范](docs/桌面视觉规范.md)
+- [0.1.150 签名包与验收记录](docs/macOS发布-0.1.150.md) · [Markdown 阅读模式与实机截图](docs/功能区布局.md#markdown-阅读模式)
 - [0.1.149 签名包记录](docs/macOS发布-0.1.149.md) · [Word 与 Excel 功能区操作和实机截图](docs/Word与Excel功能区设计.md)
 - [0.1.148 签名包记录](docs/macOS发布-0.1.148.md) · [Word、Excel 与 PDF 新功能和使用限制](docs/Office与PDF实施与验收.md)
 - [构建、安装和验收](docs/原生工程包复核.md) · [GitHub 构建与发行](docs/GitHub发布.md) · [迭代计划](docs/迭代计划.md)
