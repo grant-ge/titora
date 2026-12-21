@@ -107,6 +107,9 @@ impl AssetSource for DesktopAssets {
     }
 }
 
+#[cfg(target_os = "macos")]
+actions!(titora, [CheckUpdates, EnableFolderAction, KindleReader]);
+
 actions!(
     titora,
     [
@@ -193,6 +196,12 @@ fn install_menus(cx: &mut App) {
             name: PRODUCT_NAME.into(),
             items: vec![
                 MenuItem::action(crate::tr("设置…"), Preferences),
+                #[cfg(target_os = "macos")]
+                MenuItem::action(crate::tr("检查更新…"), CheckUpdates),
+                #[cfg(target_os = "macos")]
+                MenuItem::action(crate::tr("启用 Finder 文件夹快速操作…"), EnableFolderAction),
+                #[cfg(target_os = "macos")]
+                MenuItem::action(crate::tr("Kindle 阅读支持…"), KindleReader),
                 MenuItem::action(crate::tr("官方网站"), OpenProductWebsite),
                 MenuItem::separator(),
                 MenuItem::action(crate::tr("退出 Titora"), QuitTitora),

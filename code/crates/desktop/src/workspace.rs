@@ -53,6 +53,8 @@ mod format_plugins;
 mod format_preview;
 #[cfg(feature = "native-checks")]
 mod groups_check;
+#[cfg(target_os = "macos")]
+mod mac_tools;
 mod opening;
 #[cfg(any(windows, target_os = "macos"))]
 #[cfg(feature = "native-checks")]
@@ -418,6 +420,8 @@ pub struct Workspace {
     session_task: Option<Task<()>>,
     focus_after_close: bool,
     message_dialog: MessageDialog,
+    #[cfg(target_os = "macos")]
+    updating: bool,
     recent: titora_core::RecentFiles,
     settings: Settings,
     show_settings: bool,
@@ -530,6 +534,8 @@ impl Workspace {
             session_task: None,
             focus_after_close: false,
             message_dialog: MessageDialog::new().set_parent(window),
+            #[cfg(target_os = "macos")]
+            updating: false,
             recent,
             settings,
             show_settings: false,
@@ -3075,6 +3081,16 @@ impl Render for Workspace {
                     s.open_outline(w, c);
                 }
             }))
+            .map(|el| {
+                #[cfg(target_os = "macos")]
+                let el = el
+                    .on_action(cx.listener(|s, _: &crate::CheckUpdates, _, c| s.check_updates(c)))
+                    .on_action(cx.listener(|s, _: &crate::EnableFolderAction, _, c| {
+                        s.enable_folder_action(c)
+                    }))
+                    .on_action(cx.listener(|s, _: &crate::KindleReader, _, c| s.kindle_reader(c)));
+                el
+            })
             .on_action(|_: &crate::OpenProductWebsite, _, cx| {
                 cx.open_url(crate::PRODUCT_WEBSITE);
             })

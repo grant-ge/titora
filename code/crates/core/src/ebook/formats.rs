@@ -67,12 +67,8 @@ pub(super) fn read(
             let source = temp.path().join(format!("book.{ext}"));
             let output = temp.path().join("book.epub");
             let _source = snapshot.persist(&source)?;
-            let exe = calibre().ok_or_else(|| {
-                unsupported(
-                    "阅读此 Kindle 格式需要 calibre。安装后重新打开原书即可。",
-                    "Install calibre, then reopen this Kindle book.",
-                )
-            })?;
+            let exe = calibre()
+                .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, super::MissingCalibre))?;
             let mut command = Command::new(exe);
             command.env("CALIBRE_CONFIG_DIRECTORY", temp.path().join("config"));
             command.arg(&source).arg(&output).args([
@@ -85,7 +81,7 @@ pub(super) fn read(
         }
     }
 }
-fn calibre() -> Option<PathBuf> {
+pub(super) fn calibre() -> Option<PathBuf> {
     let mut candidates = vec![];
     if let Some(p) = std::env::var_os("TITORA_EBOOK_CONVERT") {
         candidates.push(p.into());
@@ -93,14 +89,6 @@ fn calibre() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     {
         let rel = "calibre.app/Contents/MacOS/ebook-convert";
-        if let Ok(exe) = std::env::current_exe()
-            && let Some(contents) = exe.parent().and_then(Path::parent)
-        {
-            candidates.push(contents.join("Helpers").join(rel));
-            if let Some(folder) = contents.parent().and_then(Path::parent) {
-                candidates.push(folder.join(rel));
-            }
-        }
         candidates.push(Path::new("/Applications").join(rel));
         if let Some(home) = std::env::var_os("HOME") {
             candidates.push(Path::new(&home).join("Applications").join(rel));

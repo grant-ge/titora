@@ -225,7 +225,13 @@ impl Workspace {
                         }
                         s.save_session(c);
                     }
-                    Err(e) => s.report_open_error(&path, e),
+                    Err(e) => {
+                        #[cfg(target_os = "macos")]
+                        if activate && titora_core::ebook::missing_calibre(&e) {
+                            s.kindle_reader(c);
+                        }
+                        s.report_open_error(&path, e);
+                    }
                 }
                 c.notify();
             });

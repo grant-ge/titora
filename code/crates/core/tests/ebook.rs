@@ -266,3 +266,24 @@ fn print_replica_preserves_original_pdf_pages_and_rejects_encryption() -> io::Re
     );
     Ok(())
 }
+
+#[test]
+fn kindle_install_prompt_is_specific_to_a_missing_converter() -> io::Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let epub = tmp.path().join("broken.epub");
+    fs::write(&epub, b"invalid")?;
+    let error = WorkspaceFile::open(&epub).err().expect("broken epub");
+    assert!(!titora_core::ebook::missing_calibre(&error));
+    if !titora_core::ebook::calibre_available() {
+        for extension in ["mobi", "azw", "azw3", "prc"] {
+            let path = tmp.path().join(format!("book.{extension}"));
+            fs::write(&path, b"test")?;
+            let error = WorkspaceFile::open(&path).err().expect("no converter");
+            assert!(
+                titora_core::ebook::missing_calibre(&error),
+                "{path:?} {error}"
+            );
+        }
+    }
+    Ok(())
+}

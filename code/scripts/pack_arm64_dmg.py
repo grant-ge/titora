@@ -11,6 +11,8 @@ from build_desktop import mac_application_signer, verify_arm
 
 def pack(app, output):
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    if (app / "Contents/Helpers/calibre.app").exists():
+        raise ValueError("calibre 应按需安装，请移除内置副本")
     verify_arm(app / "Contents/MacOS" / info["CFBundleExecutable"])
     signer = mac_application_signer(app)
     if output.suffix != ".dmg" or output.exists():

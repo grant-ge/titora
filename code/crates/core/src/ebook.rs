@@ -1,5 +1,27 @@
 //! Read local, reflowable EPUB publications in spine order. All resources stay inside the archive.
 mod formats;
+
+#[derive(Debug)]
+struct MissingCalibre;
+impl std::fmt::Display for MissingCalibre {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if crate::i18n::english() {
+            "Install calibre, then reopen this Kindle book."
+        } else {
+            "阅读此 Kindle 格式需要 calibre。安装后重新打开原书即可。"
+        })
+    }
+}
+impl std::error::Error for MissingCalibre {}
+
+pub fn missing_calibre(error: &io::Error) -> bool {
+    error.get_ref().is_some_and(|e| e.is::<MissingCalibre>())
+}
+
+pub fn calibre_available() -> bool {
+    formats::calibre().is_some()
+}
+
 use crate::{Document, WorkspaceFile, file_snapshot, office::invalid};
 use roxmltree::{Document as Xml, Node};
 use std::{
