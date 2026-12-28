@@ -2,7 +2,7 @@
 mod clauses;
 mod compare;
 pub use compare::WordDifference;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(crate) mod comments;
 mod find;
 mod inline;
@@ -552,7 +552,7 @@ pub(crate) struct WordBodyRevision {
     changes: Vec<(Range<usize>, String)>,
 }
 impl WordBodyRevision {
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pub(crate) fn into_shared_xml(self) -> std::sync::Arc<str> {
         if self.changes.is_empty() {
             self.original

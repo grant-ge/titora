@@ -155,7 +155,7 @@ impl Workspace {
             Fold => self.ribbon.folded = !self.ribbon.folded,
             Split => self.toggle_edit_groups(w, c),
             Print => {
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 self.open_paper(w, c);
             }
             Deliver => self.toggle_delivery(w, c),
@@ -176,7 +176,7 @@ impl Workspace {
         c.notify()
     }
     pub(super) fn ribbon_blocked(&self) -> bool {
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if self.paper.is_some() {
             return true;
         }

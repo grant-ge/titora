@@ -485,7 +485,7 @@ fn insertion_point(
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 impl WordDocument {
     // On this print-only revision, replace each relationship ID with its ZIP member.
     // Word assigns IDs independently in each part, even when two images share a page.

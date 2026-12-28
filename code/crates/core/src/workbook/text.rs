@@ -8,12 +8,12 @@ pub(super) struct Layout {
     rich: Option<Box<(String, Vec<Run>)>>,
     locked: bool,
 }
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use crate::word_style::Font;
 struct Run {
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     font: Font,
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     color: Option<super::palette::Color>,
     element: Range<usize>,
     opening: String,
@@ -31,7 +31,7 @@ impl Layout {
     pub fn editable(&self) -> bool {
         !self.locked
     }
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pub fn print_runs(
         &self,
         original: &str,
@@ -167,7 +167,7 @@ pub(super) fn read_item(
     let mut path = Vec::<Vec<u8>>::new();
     let mut runs = Vec::new();
     let mut rich = false;
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     let (mut font, mut color) = (Font::default(), None);
     loop {
         let pos = r.buffer_position() as usize;
@@ -178,7 +178,7 @@ pub(super) fn read_item(
             Event::Start(e) | Event::Empty(e) => {
                 let local = e.local_name();
                 let tag = if valid { local.as_ref() } else { b"?" };
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 if path.is_empty() && tag == b"r" {
                     font = Font::default();
                     color = None;
@@ -200,9 +200,9 @@ pub(super) fn read_item(
                         .map_err(invalid)?
                         .to_owned();
                     runs.push(Run {
-                        #[cfg(any(windows, target_os = "macos"))]
+                        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                         font,
-                        #[cfg(any(windows, target_os = "macos"))]
+                        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                         color,
                         opening: sparse::tag_with_attribute(
                             &e,

@@ -242,7 +242,7 @@ fn install_menus(cx: &mut App) {
                 MenuItem::action(crate::tr("保存"), Save),
                 MenuItem::action(crate::tr("另存为…"), SaveAs),
                 MenuItem::action(crate::tr("导出…"), ToggleExport),
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 MenuItem::action(crate::tr("排印预览…"), ShowPrintPreview),
                 MenuItem::action(crate::tr("批量转换…"), ShowBatch),
                 MenuItem::separator(),

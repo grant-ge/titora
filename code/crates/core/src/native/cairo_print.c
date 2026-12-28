@@ -3,7 +3,9 @@
 #include "print_span.h"
 #include <pango/pangocairo.h>
 #include <cairo-pdf.h>
+#ifndef __linux__
 #include <turbojpeg.h>
+#endif
 #include <math.h>
 #include <string.h>
 #include <limits.h>
@@ -23,6 +25,7 @@ cairo_surface_t *titora_image(const unsigned char *data, size_t size) {
     if (size >= 8 && memcmp(data, "\x89PNG\r\n\x1a\n", 8) == 0) {
         Bytes bytes = { data, size };
         image = cairo_image_surface_create_from_png_stream(read_png, &bytes);
+#ifndef __linux__
     } else if (size >= 2 && data[0] == 0xff && data[1] == 0xd8) {
         tjhandle decoder = tj3Init(TJINIT_DECOMPRESS);
         if (!decoder) return NULL;
@@ -39,6 +42,7 @@ cairo_surface_t *titora_image(const unsigned char *data, size_t size) {
             if (image) cairo_surface_mark_dirty(image);
         }
         tj3Destroy(decoder);
+#endif
     }
     if (image && cairo_surface_status(image) != CAIRO_STATUS_SUCCESS) {
         cairo_surface_destroy(image);
@@ -151,6 +155,8 @@ int titora_shape(const TitoraSpan *spans, size_t count, double width, bool works
             if (!units(s->font_size, &font_size)) goto done;
 #ifdef _WIN32
             const char *name = s->mono ? "Consolas, Microsoft YaHei" : "Microsoft YaHei, Segoe UI";
+#elif defined(__linux__)
+            const char *name = s->mono ? "DejaVu Sans Mono, Noto Sans Mono CJK SC" : "DejaVu Sans, Noto Sans CJK SC";
 #else
             const char *name = s->mono ? "Menlo" : worksheet ? "Hiragino Sans GB" : "PingFang SC";
 #endif

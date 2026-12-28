@@ -554,7 +554,7 @@ impl Workspace {
                     s.refresh_batch(false, c);
                 },
             ));
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             {
                 controls = controls.child(self.button(
                     "batch-all-pdf",

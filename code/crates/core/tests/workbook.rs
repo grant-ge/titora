@@ -513,7 +513,7 @@ assert 798<float(first.get('xMax'))<802.5 and abs(float(last.get('xMax'))-float(
     );
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn print_ranges_do_not_publish_partial_files_or_replace_existing_pdf() {
     let dir = tempdir().unwrap();
@@ -1328,7 +1328,7 @@ fn quote_formulas_handle_precedence_ranges_rounding_and_pending_results() {
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "independently reads rounded purchase and credit amounts with openpyxl and Poppler"]
 fn directed_quote_rounding_survives_repricing_undo_and_delivery() -> std::io::Result<()> {
@@ -1399,7 +1399,7 @@ assert all(str(n) in pdf for n in (price,credit)),pdf
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "checks saved XLSX, CSV and a two-page PDF with openpyxl and Poppler"]
 fn independent_readers_agree_after_pasting_quote_lines() {
@@ -1617,7 +1617,7 @@ fn local_sheet_names_ranges_and_cycles_use_the_current_revision() {
     formula(&mut w, 1, "B1", "'O''Brien 明细'!D2", None);
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "Poppler independently reads the cross-sheet total from the captured PDF revision"]
 fn cross_sheet_pdf_prints_the_clicked_revision_after_source_is_removed() {
@@ -1753,7 +1753,7 @@ fn styled_grid_preserves_precision_and_edits_from_the_pasted_display() {
     assert_eq!(reopened.display_cell(0, "D2").unwrap().text, "-¥152.41");
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "openpyxl, Python csv and Poppler independently read the grid's displayed and stored values"]
 fn independent_readers_match_styled_grid_currency_percentage_and_formula() {
@@ -1840,7 +1840,7 @@ fn unreadable_display_format_exposes_the_raw_value_and_typed_formula_caches_stay
     let pending = w.display_cell(0, "D2").unwrap();
     assert_eq!(pending.text, "待重算");
     assert!(pending.notice.is_some());
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     {
         let path = dir.path().join("交付.pdf");
         let err = w.export_sheet_pdf(0, &path).unwrap_err();
@@ -1849,7 +1849,7 @@ fn unreadable_display_format_exposes_the_raw_value_and_typed_formula_caches_stay
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "verifies worksheet print options and margins with Poppler"]
 fn sheet_print_options_use_captured_formulas_and_clip_to_the_chosen_rectangle()
@@ -3541,7 +3541,7 @@ fn insert_column_splits_styled_runs_and_refuses_xfd_data_loss_atomically() {
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "independent XLSX, CSV and PDF readers for an edited quote"]
 fn insert_column_exports_current_values_and_keeps_the_saved_print_boundary() -> std::io::Result<()>
@@ -3679,7 +3679,7 @@ fn delete_columns_releases_owned_rows_keeps_manual_hides_and_adjusts_frozen_view
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "requires openpyxl and Poppler for independent deliverable checks"]
 fn delete_columns_reopens_all_saved_stages_and_exports_uncommitted_values() -> std::io::Result<()> {
@@ -3897,7 +3897,7 @@ fn conditional_quote_strings_errors_and_uncomputed_amounts_stay_distinct() -> st
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "independent openpyxl, CSV, and Poppler checks on the current quote revision"]
 fn conditional_quote_file_deliverables_match_the_editor_revision() -> std::io::Result<()> {
@@ -4059,7 +4059,7 @@ fn csv_review_tracks_nonempty_hidden_cells_across_edit_undo_and_visibility_chang
     assert_eq!(book.csv_visibility(0, || false).unwrap(), initial);
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn print_review_deduplicates_overlapping_areas_and_repeating_title_cells() -> std::io::Result<()> {
     let dir = tempdir()?;
@@ -5013,7 +5013,7 @@ fn uncached_external_ifna_honors_saved_error_types_and_unavailable_recalculation
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn printing_a_selection_only_recalculates_formulas_it_depends_on() -> std::io::Result<()> {
     use titora_core::{SheetPrintArea, SheetPrintOptions};
@@ -5048,7 +5048,7 @@ fn printing_a_selection_only_recalculates_formulas_it_depends_on() -> std::io::R
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn clipped_addresses_follow_visible_rows_selection_and_repeated_titles() -> std::io::Result<()> {
     use titora_core::{SheetPrintArea, SheetPrintOptions};
@@ -5087,7 +5087,7 @@ fn clipped_addresses_follow_visible_rows_selection_and_repeated_titles() -> std:
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn selected_sheet_pages_count_across_areas_and_preserve_full_scope() -> std::io::Result<()> {
     let tmp = tempdir()?;

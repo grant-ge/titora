@@ -16,7 +16,7 @@ mod number_format;
 pub use display::CellDisplay;
 mod palette;
 mod pane;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(crate) mod print;
 mod range;
 mod visibility;
@@ -885,7 +885,7 @@ impl Workbook {
     }
     /// Capture the current edits and immutable package for a background print job.
     /// The worker loads its own worksheet and retains the source even after the tab closes.
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pub fn sheet_pdf_export(
         &self,
         index: usize,
@@ -894,7 +894,7 @@ impl Workbook {
         move |path| snapshot.export_sheet_pdf(index, path)
     }
     /// A reusable print job for previews of different ranges of the captured revision.
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pub fn sheet_pdf_range_export(&self, index: usize) -> crate::PrintJob {
         self.sheet_print_revision(index).job(Default::default())
     }

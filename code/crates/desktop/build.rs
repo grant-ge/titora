@@ -13,6 +13,9 @@ fn run(tool: &str, args: &[&str], outputs: &[&std::path::Path]) {
 }
 
 fn main() {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+        println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN/../lib/titora");
+    }
     println!("cargo:rerun-if-changed=native/web_preview.m");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
         return;

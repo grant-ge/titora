@@ -33,6 +33,20 @@ impl Drop for NativeLine {
 struct NativeImage(*mut c_void);
 impl NativeImage {
     fn decode(bytes: &[u8]) -> io::Result<Self> {
+        // Ubuntu 24.04 ships TurboJPEG 2. Use our existing Rust decoder for
+        // JPEG input and pass lossless PNG data to Cairo on Linux.
+        #[cfg(target_os = "linux")]
+        let mut converted = io::Cursor::new(Vec::new());
+        #[cfg(target_os = "linux")]
+        let bytes = if bytes.starts_with(&[0xff, 0xd8]) {
+            let jpg = image::load_from_memory_with_format(bytes, image::ImageFormat::Jpeg)
+                .map_err(invalid)?;
+            jpg.write_to(&mut converted, image::ImageFormat::Png)
+                .map_err(invalid)?;
+            converted.get_ref().as_slice()
+        } else {
+            bytes
+        };
         let image = unsafe { titora_image(bytes.as_ptr(), bytes.len()) };
         if image.is_null() {
             return Err(invalid(crate::i18n::tr("需要可读取的 PNG 或 JPEG 图片")));
@@ -78,7 +92,7 @@ unsafe extern "C" {
         clip_width: f64,
         clip_height: f64,
     );
-    #[cfg(any(windows, feature = "cairo-print-validation"))]
+    #[cfg(any(windows, target_os = "linux", feature = "cairo-print-validation"))]
     fn titora_pdf_cluster_labels(
         pdf: *mut c_void,
         context: *mut c_void,
@@ -580,7 +594,7 @@ fn write_pages(
         if pdf.is_null() {
             return Err(io::Error::other(crate::i18n::tr("无法创建 PDF 输出")));
         }
-        #[cfg(any(windows, feature = "cairo-print-validation"))]
+        #[cfg(any(windows, target_os = "linux", feature = "cairo-print-validation"))]
         let mut labels = crate::cairo_tags::Labels::default();
         let mut pages = 0;
         let mut source_page = 0;
@@ -590,7 +604,7 @@ fn write_pages(
                 return;
             }
             pages += 1;
-            #[cfg(any(windows, feature = "cairo-print-validation"))]
+            #[cfg(any(windows, target_os = "linux", feature = "cairo-print-validation"))]
             {
                 labels.page = pages;
                 titora_pdf_cluster_labels(
@@ -658,7 +672,7 @@ fn write_pages(
                 crate::quartz_tags::index(output.as_file_mut(), tagged, check)?;
             }
         }
-        #[cfg(any(windows, feature = "cairo-print-validation"))]
+        #[cfg(any(windows, target_os = "linux", feature = "cairo-print-validation"))]
         labels.apply(output.as_file_mut(), check)?;
         output.as_file_mut().sync_all()?;
         check()?;

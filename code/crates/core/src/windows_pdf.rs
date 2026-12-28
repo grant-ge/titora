@@ -1,4 +1,5 @@
-//! Windows.Data.Pdf keeps each open snapshot in one WinRT apartment and rasterizes on demand.
+//! Shared PDFium reader. Windows also uses a WinRT apartment for rasterization.
+//! Linux renders the same snapshot with PDFium, including uncommitted page edits.
 use crate::pdfium_text::{
     TextDocument,
     annotations::MarkEdit,
@@ -8,12 +9,17 @@ use serde::{Deserialize, Serialize};
 use std::{
     fs::File,
     io,
-    os::windows::ffi::OsStrExt,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, atomic::AtomicBool, mpsc},
+    sync::{Arc, atomic::AtomicBool},
+};
+#[cfg(windows)]
+use std::{
+    os::windows::ffi::OsStrExt,
+    sync::{Mutex, mpsc},
     thread,
 };
 use tempfile::{NamedTempFile, TempPath};
+#[cfg(windows)]
 use windows::{
     Data::Pdf::{PdfDocument as NativePdf, PdfPageRenderOptions},
     Graphics::Imaging::{BitmapDecoder, BitmapEncoder, BitmapRotation},
@@ -33,6 +39,7 @@ pub struct PdfRaster {
     pub height: usize,
 }
 
+#[cfg(windows)]
 struct PageRequest {
     cancel: Arc<AtomicBool>,
     index: u32,
@@ -59,7 +66,9 @@ pub struct PdfDocument {
     assemblable: bool,
     annotatable: bool,
     edits: PageEdits,
+    #[cfg(windows)]
     form_preview: Arc<Mutex<Option<Arc<TempPath>>>>,
+    #[cfg(windows)]
     requests: mpsc::Sender<PageRequest>,
 }
 
@@ -80,55 +89,72 @@ impl PdfDocument {
             snapshot_directory,
         )?;
         let snapshot = Arc::new(snapshot.into_temp_path());
-        let (copyable, assemblable, annotatable) = TextDocument::open(&snapshot)
-            .map_or((false, false, false), |d| {
-                (d.copyable, d.allows_page_edits(), d.allows_marks())
-            });
-        let source = snapshot.clone();
-        let (requests, next) = mpsc::channel::<PageRequest>();
-        let (ready, result) = mpsc::channel();
-        thread::Builder::new()
-            .name("Titora PDF".into())
-            .spawn(move || {
-                if let Err(err) = unsafe { RoInitialize(RO_INIT_MULTITHREADED) } {
-                    let _ = ready.send(Err(io::Error::other(err)));
-                    return;
-                }
-                let opened = open_snapshot(&source);
-                match opened {
-                    Ok((native, count)) => {
-                        if ready.send(Ok(count)).is_ok() {
-                            for request in next {
-                                let page = if let Some(path) = &request.preview {
-                                    open_snapshot(path).and_then(|(reviewed, _)| {
+        #[cfg(target_os = "linux")]
+        let (pages, copyable, assemblable, annotatable) = {
+            let reader = TextDocument::open(&snapshot)?;
+            if reader.count == 0 {
+                return Err(io::Error::other(crate::i18n::tr("无效的页面尺寸")));
+            }
+            (
+                reader.count,
+                reader.copyable,
+                reader.allows_page_edits(),
+                reader.allows_marks(),
+            )
+        };
+        #[cfg(windows)]
+        let (pages, copyable, assemblable, annotatable, requests) = {
+            let (copyable, assemblable, annotatable) = TextDocument::open(&snapshot)
+                .map_or((false, false, false), |d| {
+                    (d.copyable, d.allows_page_edits(), d.allows_marks())
+                });
+            let source = snapshot.clone();
+            let (requests, next) = mpsc::channel::<PageRequest>();
+            let (ready, result) = mpsc::channel();
+            thread::Builder::new()
+                .name("Titora PDF".into())
+                .spawn(move || {
+                    if let Err(err) = unsafe { RoInitialize(RO_INIT_MULTITHREADED) } {
+                        let _ = ready.send(Err(io::Error::other(err)));
+                        return;
+                    }
+                    let opened = open_snapshot(&source);
+                    match opened {
+                        Ok((native, count)) => {
+                            if ready.send(Ok(count)).is_ok() {
+                                for request in next {
+                                    let page = if let Some(path) = &request.preview {
+                                        open_snapshot(path).and_then(|(reviewed, _)| {
+                                            rasterize(
+                                                &reviewed,
+                                                request.index,
+                                                request.edge,
+                                                0,
+                                                &request.cancel,
+                                            )
+                                        })
+                                    } else {
                                         rasterize(
-                                            &reviewed,
+                                            &native,
                                             request.index,
                                             request.edge,
-                                            0,
+                                            request.turns,
                                             &request.cancel,
                                         )
-                                    })
-                                } else {
-                                    rasterize(
-                                        &native,
-                                        request.index,
-                                        request.edge,
-                                        request.turns,
-                                        &request.cancel,
-                                    )
-                                };
-                                let _ = request.reply.send(page);
+                                    };
+                                    let _ = request.reply.send(page);
+                                }
                             }
                         }
+                        Err(err) => {
+                            let _ = ready.send(Err(err));
+                        }
                     }
-                    Err(err) => {
-                        let _ = ready.send(Err(err));
-                    }
-                }
-                unsafe { RoUninitialize() };
-            })?;
-        let pages = result.recv().map_err(io::Error::other)??;
+                    unsafe { RoUninitialize() };
+                })?;
+            let pages = result.recv().map_err(io::Error::other)??;
+            (pages, copyable, assemblable, annotatable, requests)
+        };
         Ok(Self {
             path,
             source_digest,
@@ -138,7 +164,9 @@ impl PdfDocument {
             assemblable,
             annotatable,
             edits: PageEdits::default(),
+            #[cfg(windows)]
             form_preview: Arc::default(),
+            #[cfg(windows)]
             requests,
         })
     }
@@ -208,45 +236,57 @@ impl PdfDocument {
                 crate::i18n::tr("页码或渲染尺寸超出范围"),
             ));
         }
-        let (source, turns) = self.edits.source(page, self.pages)?;
-        let changed = self.edits.touched_marks(source);
-        let mut preview = None;
-        // WinRT also paints interactive form controls. Keep their field tree and
-        // current values by opening a full revision when a form page has pending marks.
-        match TextDocument::open(&self.snapshot) {
-            Ok(mut reader) => {
-                let (marks, widgets) = match reader.review_objects(source) {
-                    Ok(types) => types,
-                    Err(e) if changed => return Err(e),
-                    Err(_) => (false, false),
-                };
-                if changed && widgets {
-                    preview = Some(self.form_preview()?);
-                } else if (changed || marks) && !widgets {
-                    reader.apply_display_page(source, turns, &self.edits)?;
-                    crate::check_pdf_render(&cancel)?;
-                    let (png, width, height) = reader.preview(source, long_edge)?;
-                    return Ok(PdfRaster { png, width, height });
-                }
-            }
-            Err(e) if changed => return Err(e),
-            Err(_) => {}
+        #[cfg(target_os = "linux")]
+        {
+            let (reader, source) = self.display_reader(page)?;
+            crate::check_pdf_render(&cancel)?;
+            let (png, width, height) = reader.preview(source, long_edge)?;
+            crate::check_pdf_render(&cancel)?;
+            Ok(PdfRaster { png, width, height })
         }
-        let raster_page = if preview.is_some() { page } else { source };
-        let (reply, response) = mpsc::channel();
-        self.requests
-            .send(PageRequest {
-                cancel,
-                index: (raster_page - 1) as u32,
-                preview,
-                turns,
-                edge: long_edge as u32,
-                reply,
-            })
-            .map_err(|_| io::Error::other(crate::i18n::tr("PDF 阅读线程已退出")))?;
-        response.recv().map_err(io::Error::other)?
+        #[cfg(windows)]
+        {
+            let (source, turns) = self.edits.source(page, self.pages)?;
+            let changed = self.edits.touched_marks(source);
+            let mut preview = None;
+            // WinRT also paints interactive form controls. Keep their field tree and
+            // current values by opening a full revision when a form page has pending marks.
+            match TextDocument::open(&self.snapshot) {
+                Ok(mut reader) => {
+                    let (marks, widgets) = match reader.review_objects(source) {
+                        Ok(types) => types,
+                        Err(e) if changed => return Err(e),
+                        Err(_) => (false, false),
+                    };
+                    if changed && widgets {
+                        preview = Some(self.form_preview()?);
+                    } else if (changed || marks) && !widgets {
+                        reader.apply_display_page(source, turns, &self.edits)?;
+                        crate::check_pdf_render(&cancel)?;
+                        let (png, width, height) = reader.preview(source, long_edge)?;
+                        return Ok(PdfRaster { png, width, height });
+                    }
+                }
+                Err(e) if changed => return Err(e),
+                Err(_) => {}
+            }
+            let raster_page = if preview.is_some() { page } else { source };
+            let (reply, response) = mpsc::channel();
+            self.requests
+                .send(PageRequest {
+                    cancel,
+                    index: (raster_page - 1) as u32,
+                    preview,
+                    turns,
+                    edge: long_edge as u32,
+                    reply,
+                })
+                .map_err(|_| io::Error::other(crate::i18n::tr("PDF 阅读线程已退出")))?;
+            response.recv().map_err(io::Error::other)?
+        }
     }
 
+    #[cfg(windows)]
     fn form_preview(&self) -> io::Result<Arc<TempPath>> {
         let mut cached = self
             .form_preview
@@ -294,7 +334,10 @@ impl PdfDocument {
         let edit = create(&reader, source)?;
         reader.apply_mark(source, &edit)?;
         self.edits.mark(source, self.pages, edit)?;
-        self.form_preview = Arc::default();
+        #[cfg(windows)]
+        {
+            self.form_preview = Arc::default();
+        }
         Ok(())
     }
     pub fn add_highlight(&mut self, hit: crate::PdfHit, text: &str) -> io::Result<()> {
@@ -373,18 +416,27 @@ impl PdfDocument {
     pub fn move_page(&mut self, page: usize, to: usize) -> io::Result<()> {
         self.check_editable()?;
         self.edits.move_page(page, to, self.pages)?;
-        self.form_preview = Arc::default();
+        #[cfg(windows)]
+        {
+            self.form_preview = Arc::default();
+        }
         Ok(())
     }
     pub fn rotate_page(&mut self, page: usize, clockwise: bool) -> io::Result<()> {
         self.check_editable()?;
         self.edits.rotate(page, self.pages, clockwise)?;
-        self.form_preview = Arc::default();
+        #[cfg(windows)]
+        {
+            self.form_preview = Arc::default();
+        }
         Ok(())
     }
     pub fn undo_edit(&mut self) -> Option<usize> {
         let restored = self.edits.undo(self.pages);
-        self.form_preview = Arc::default();
+        #[cfg(windows)]
+        {
+            self.form_preview = Arc::default();
+        }
         restored
     }
     pub(crate) fn checkpoint(&self) -> PdfDraft {
@@ -450,6 +502,7 @@ impl PdfDocument {
     }
 }
 
+#[cfg(windows)]
 fn open_snapshot(path: &Path) -> io::Result<(NativePdf, usize)> {
     let name: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
     let stream: IRandomAccessStream = unsafe {
@@ -474,6 +527,7 @@ fn open_snapshot(path: &Path) -> io::Result<(NativePdf, usize)> {
     Ok((pdf, count as usize))
 }
 
+#[cfg(windows)]
 fn rasterize(
     pdf: &NativePdf,
     index: u32,

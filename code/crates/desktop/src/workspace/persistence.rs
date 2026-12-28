@@ -106,7 +106,7 @@ impl Workspace {
                         .or_else(|| tab.grid.as_ref().and_then(|g| g.bookmark(&tab.doc))),
                 })
                 .collect(),
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             pdf_pages: self
                 .tabs
                 .iter()
@@ -120,16 +120,16 @@ impl Workspace {
                     ))
                 })
                 .collect(),
-            #[cfg(not(any(windows, target_os = "macos")))]
+            #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
             pdf_pages: Default::default(),
             active: self.active,
             preview: self.preview,
             show_outline: self.show_outline,
             pinned: self.pinned,
             editing_peer: self.edit_groups.and_then(|g| g.peer),
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             pdf_views: self.active.and_then(|i| self.tabs[i].pdf_views(cx)),
-            #[cfg(not(any(windows, target_os = "macos")))]
+            #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
             pdf_views: None,
             word_scroll_rows: self.active.and_then(|i| {
                 let tab = &self.tabs[i];
@@ -198,7 +198,7 @@ impl Workspace {
                 WorkspaceFile::Excel(book) => {
                     store.checkpoint_workbook(tab.draft.as_deref(), book)?
                 }
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 WorkspaceFile::Pdf(doc) => store.checkpoint_pdf(tab.draft.as_deref(), doc)?,
                 WorkspaceFile::Word(doc) => store.checkpoint_word(tab.draft.as_deref(), doc)?,
             });

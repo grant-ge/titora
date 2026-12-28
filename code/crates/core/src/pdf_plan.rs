@@ -36,13 +36,13 @@ impl PagePlan {
         }
         Ok(Self { spans, count })
     }
-    #[cfg(any(windows, test))]
+    #[cfg(any(windows, target_os = "linux", test))]
     pub fn pages(&self) -> impl Iterator<Item = usize> + '_ {
         self.spans
             .iter()
             .flat_map(|span| span.start + 1..=span.start + span.count)
     }
-    #[cfg(any(windows, test))]
+    #[cfg(any(windows, target_os = "linux", test))]
     pub fn destination(&self, page: usize) -> Option<usize> {
         self.spans
             .iter()

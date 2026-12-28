@@ -69,7 +69,7 @@ impl Workspace {
 
     pub(super) fn save(&mut self, copy: bool, cx: &mut Context<Self>) {
         let Some(index) = self.active else { return };
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if self.tabs[index].pdf_copy.is_some() {
             self.status = crate::tr("PDF 正在另存，请稍候").into();
             cx.notify();
@@ -88,7 +88,7 @@ impl Workspace {
         if copy {
             let version = tab.document_id();
             let dialog = match &tab.doc {
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 WorkspaceFile::Pdf(_) => FileDialog::new().add_filter("PDF", &["pdf"]),
                 WorkspaceFile::Excel(_) => FileDialog::new().add_filter("Excel", &["xlsx"]),
                 WorkspaceFile::Word(_) => FileDialog::new().add_filter("Word", &["docx"]),
@@ -205,7 +205,7 @@ impl Workspace {
         text: &str,
         cx: &mut Context<Self>,
     ) {
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if let (Some(path), WorkspaceFile::Pdf(_)) = (target, &self.tabs[index].doc) {
             self.start_pdf_copy(index, path.to_owned(), cx).detach();
             return;
@@ -243,7 +243,7 @@ impl Workspace {
 
     pub(super) fn did_save(&mut self, index: usize, copy: bool, cx: &mut Context<Self>) {
         let tab = &mut self.tabs[index];
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if let WorkspaceFile::Pdf(doc) = &tab.doc {
             for pdf in tab.pdf.iter().chain(tab.pdf_peer.iter()) {
                 pdf.view.update(cx, |v, c| v.saved(doc.clone(), c));

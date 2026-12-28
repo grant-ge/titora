@@ -5,7 +5,7 @@ use std::{io, path::Path};
 pub enum WorkspaceFile {
     Markdown(Document),
     Text(Document),
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     Pdf(crate::PdfDocument),
     Word(Box<WordDocument>),
     Excel(Box<Workbook>),
@@ -71,7 +71,7 @@ impl WorkspaceFile {
                     String::new(),
                 ));
             }
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             Some(Adapter::Pdf) => {
                 return Ok((
                     Self::Pdf(crate::PdfDocument::open_checked(
@@ -82,7 +82,7 @@ impl WorkspaceFile {
                     String::new(),
                 ));
             }
-            #[cfg(not(any(windows, target_os = "macos")))]
+            #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
             Some(Adapter::Pdf) => {
                 return Err(io::Error::new(
                     io::ErrorKind::Unsupported,
@@ -111,7 +111,7 @@ impl WorkspaceFile {
             Self::Markdown(doc) | Self::Text(doc) => doc.path(),
             Self::Word(doc) => doc.path(),
             Self::Excel(doc) => doc.path(),
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             Self::Pdf(doc) => doc.path(),
         }
     }
@@ -121,7 +121,7 @@ impl WorkspaceFile {
             Self::Markdown(doc) | Self::Text(doc) => doc.save(text),
             Self::Word(doc) => doc.save(),
             Self::Excel(doc) => doc.save(),
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             Self::Pdf(doc) => doc.save(),
         }
     }
@@ -134,7 +134,7 @@ impl WorkspaceFile {
             }
             Self::Word(doc) => doc.save_as(target),
             Self::Excel(doc) => doc.save_as(target),
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             Self::Pdf(doc) => doc.save_as(target),
         }
     }

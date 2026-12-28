@@ -35,9 +35,10 @@ Icon=titora
 Exec=titora %F
 Terminal=false
 Categories=Office;WordProcessor;Spreadsheet;
-MimeType=text/markdown;text/plain;text/csv;application/epub+zip;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;
+MimeType=application/pdf;text/markdown;text/plain;text/csv;application/epub+zip;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;
 DESKTOP
 desktop-file-validate "$root/usr/share/applications/titora.desktop"
+python3 scripts/linux_pdfium.py "$root"
 PYTHONPATH=scripts python3 - "$root/usr/share/doc/titora" "$version" <<'PY'
 from pathlib import Path
 import sys
@@ -60,7 +61,7 @@ Package: titora
 Architecture: amd64
 Description: Local document workspace
 CONTROL
-deps=$(cd "$temp" && dpkg-shlibdeps -O package/usr/bin/titora)
+deps=$(cd "$temp" && dpkg-shlibdeps -lpackage/usr/lib/titora -O package/usr/bin/titora package/usr/lib/titora/libpdfium.so)
 test -n "${deps#shlibs:Depends=}"
 [[ "$deps" != *libcmark* ]]
 cat > "$root/DEBIAN/control" <<CONTROL

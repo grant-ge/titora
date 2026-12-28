@@ -60,7 +60,7 @@ pub(super) fn read(
             comic(path, pages)
         }
         "djvu" | "djv" => djvu(path, snapshot, check),
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         "azw4" => print_replica(path, snapshot, check),
         _ => {
             let temp = TempDir::new()?;
@@ -410,7 +410,7 @@ fn fictionbook(
 }
 
 pub(super) enum Pages {
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     Pdf(crate::PdfDocument),
     Archive {
         file: NamedTempFile,
@@ -430,7 +430,7 @@ impl Pages {
         let data = match self {
             #[cfg(target_os = "macos")]
             Self::Pdf(pdf) => return Ok(pdf.render(index + 1, 1800, None)?.png),
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "linux"))]
             Self::Pdf(pdf) => return Ok(pdf.render(index + 1, 1800)?.png),
             Self::Archive { file, names } => {
                 let name = names.get(index).ok_or_else(limit)?;
@@ -516,7 +516,7 @@ fn comic(path: &Path, file: NamedTempFile) -> io::Result<Book> {
     let count = names.len();
     fixed(path, Pages::Archive { file, names }, count)
 }
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 impl Book {
     pub fn from_pdf(document: crate::PdfDocument) -> io::Result<Self> {
         let path = document.path().to_owned();
@@ -597,7 +597,7 @@ fn djvu(path: &Path, file: NamedTempFile, check: &dyn Fn() -> io::Result<()>) ->
 }
 
 /// Print Replica stores the original PDF inside an unencrypted Mobipocket database.
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn print_replica(
     path: &Path,
     snapshot: NamedTempFile,

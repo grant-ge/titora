@@ -1,5 +1,5 @@
 //! Exercise the native PDF engine with the display locked or in a build worker.
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod native {
     use serde_json::{Value, json};
     use std::{
@@ -20,7 +20,7 @@ mod native {
     const NOTE: &str = "扫描末页已核对";
 
     fn raster(doc: &PdfDocument, page: usize, cancel: Arc<AtomicBool>) -> io::Result<PdfRaster> {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         return doc.render_cancellable(page, 1440, cancel);
         #[cfg(target_os = "macos")]
         doc.render_cancellable(page, 1440, None, &cancel)
@@ -159,8 +159,8 @@ mod native {
 }
 
 fn main() -> std::io::Result<()> {
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     return native::run();
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     Err(std::io::Error::other("需要 macOS 或 Windows 原生 PDF 引擎"))
 }

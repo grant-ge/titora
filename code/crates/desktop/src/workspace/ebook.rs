@@ -1376,7 +1376,7 @@ impl Render for Reader {
 }
 
 impl Workspace {
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pub(super) fn toggle_pdf_reader(
         &mut self,
         index: usize,

@@ -25,24 +25,24 @@ impl Route {
         use Route::*;
         let ext = |s: &str| path.extension().is_some_and(|v| v.eq_ignore_ascii_case(s));
         if is_markdown(path) {
-            if cfg!(any(windows, target_os = "macos")) {
+            if cfg!(any(windows, target_os = "macos", target_os = "linux")) {
                 &[MarkdownWord, MarkdownPdf]
             } else {
                 &[MarkdownWord]
             }
         } else if ext("docx") {
-            if cfg!(any(windows, target_os = "macos")) {
+            if cfg!(any(windows, target_os = "macos", target_os = "linux")) {
                 &[WordMarkdown, WordPdf]
             } else {
                 &[WordMarkdown]
             }
         } else if ext("xlsx") {
-            if cfg!(any(windows, target_os = "macos")) {
+            if cfg!(any(windows, target_os = "macos", target_os = "linux")) {
                 &[SheetCsv, SheetPdf]
             } else {
                 &[SheetCsv]
             }
-        } else if ext("pdf") && cfg!(any(windows, target_os = "macos")) {
+        } else if ext("pdf") && cfg!(any(windows, target_os = "macos", target_os = "linux")) {
             &[PdfText]
         } else {
             &[]

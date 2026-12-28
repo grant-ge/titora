@@ -141,7 +141,7 @@ impl Workspace {
             cx.notify();
             return;
         }
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if self.tabs[index].pdf_copy.is_some() {
             self.status = crate::tr("已关闭文档，并取消此次另存").into();
         }

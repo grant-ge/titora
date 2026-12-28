@@ -121,7 +121,7 @@ impl WorkspaceFile {
             Self::Markdown(d) | Self::Text(d) => d.digest,
             Self::Word(d) => d.package.digests().1,
             Self::Excel(d) => d.package.digests().1,
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             Self::Pdf(d) => d.source_digest,
         }
     }
@@ -202,7 +202,7 @@ impl WorkspaceFile {
             }
             Self::Word(d) if ext("docx") => d.package.path = path,
             Self::Excel(d) if ext("xlsx") => d.package.path = path,
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             Self::Pdf(d) if ext("pdf") => d.path = path,
             _ => {
                 return Err(io::Error::other(crate::i18n::tr(

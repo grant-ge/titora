@@ -107,7 +107,7 @@ impl BatchRevision {
                     Ok(Conversion::Written(notes))
                 })
             }
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             (Route::WordPdf, WorkspaceFile::Word(doc)) => {
                 let revision = doc.word_print_revision()?;
                 Box::new(move |entry, cancel| {
@@ -233,7 +233,7 @@ impl BatchRevision {
                         }
                     })
                 } else {
-                    #[cfg(any(windows, target_os = "macos"))]
+                    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                     {
                         let revision = book.sheet_print_revision(i);
                         Box::new(move |entry, cancel| {
@@ -281,7 +281,7 @@ impl BatchRevision {
                             }
                         })
                     }
-                    #[cfg(not(any(windows, target_os = "macos")))]
+                    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
                     {
                         return Err(io::Error::other(crate::i18n::tr(
                             "此平台尚未接入工作表排印",
@@ -289,7 +289,7 @@ impl BatchRevision {
                     }
                 }
             }
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             (Route::PdfText, WorkspaceFile::Pdf(doc)) => {
                 let pdf = doc.clone();
                 Box::new(move |e, c| {
@@ -341,7 +341,7 @@ impl Entry {
         let entry = self.clone();
         let write = move |cancel: &dyn Fn() -> bool| {
             entry.stage_single(cancel, |stage| {
-                #[cfg(any(target_os = "macos", windows))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 if entry.route() == Route::MarkdownPdf {
                     return Ok(crate::ui_format!(
                         "{} 页",

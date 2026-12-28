@@ -1,4 +1,4 @@
-#![cfg(any(windows, target_os = "macos"))]
+#![cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use std::{fs, io, path::Path, process::Command};
 use tempfile::tempdir;
 use titora_core::WordDocument;

@@ -64,7 +64,7 @@ impl Workspace {
                     ));
                 }
             }
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             WorkspaceFile::Pdf(_) => {
                 if let Some(pdf) = &tab.pdf {
                     let view = pdf.view.read(c);
@@ -83,7 +83,7 @@ impl Workspace {
                 }
             }
         }
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if self.printable(index) {
             buttons = buttons.child(self.delivery_button(
                 "print-proof",

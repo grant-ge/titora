@@ -71,7 +71,7 @@ impl PdfDocument {
         if !self.has_changes() {
             return Ok(());
         }
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         require_pdf_extension(&self.path)?;
         let prepared = self.stage_pdf(&self.path)?;
         let mut original = open_regular(&prepared.destination)?;

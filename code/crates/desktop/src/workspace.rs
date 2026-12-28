@@ -216,7 +216,7 @@ use crate::settings::{Typeface, apply_theme, font_family};
 pub(crate) use index_usage_check::IndexUsageCheck;
 #[cfg(feature = "native-checks")]
 pub(crate) use preferences_check::PreferencesCheck;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod pdf_save;
 #[cfg(any(windows, target_os = "macos"))]
 #[cfg(feature = "native-checks")]
@@ -224,12 +224,12 @@ mod pdf_save_check;
 #[cfg(any(windows, target_os = "macos"))]
 #[cfg(feature = "native-checks")]
 pub(crate) use pdf_save_check::PdfSaveCheck;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod pdf_view;
 #[cfg(any(windows, target_os = "macos"))]
 #[cfg(feature = "native-checks")]
 mod print_check;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod print_preview;
 #[cfg(any(windows, target_os = "macos"))]
 #[cfg(feature = "native-checks")]
@@ -245,7 +245,7 @@ use gpui_component::{
     text::TextView,
 };
 use grid::GridState;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use pdf_view::{PdfChanged, PdfExported, PdfTab, PdfViewer};
 use rfd::{
     AsyncFileDialog as FileDialog, AsyncMessageDialog as MessageDialog, MessageButtons,
@@ -302,11 +302,11 @@ struct Tab {
     ribbon_page: ribbon::Page,
     alignment: Option<word_alignment::AlignmentControls>,
     grid: Option<GridState>,
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pdf: Option<PdfTab>,
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pdf_peer: Option<PdfTab>,
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pdf_copy: Option<DocumentId>,
     draft: Option<PathBuf>,
     dirty: bool,
@@ -374,7 +374,7 @@ impl Tab {
 
     fn sync_editor(&mut self, cx: &App) -> io::Result<()> {
         self.check_formula_entry(cx)?;
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if let (WorkspaceFile::Pdf(doc), Some(tab)) = (&mut self.doc, &self.pdf) {
             *doc = tab.view.read(cx).document.clone();
         }
@@ -461,9 +461,9 @@ pub struct Workspace {
     pinned: Option<usize>,
     edit_groups: Option<edit_groups::Groups>,
     group_focus: [FocusHandle; 2],
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     paper: Option<print_preview::Preview>,
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     print_previews: Vec<tempfile::TempDir>,
     opening: opening::OpenQueue,
     batch: Option<batch::Batch>,
@@ -563,9 +563,9 @@ impl Workspace {
             outline_focus: cx.focus_handle(),
             directory_scroll: UniformListScrollHandle::new(),
             directory_height: px(0.),
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             paper: None,
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             print_previews: Vec::new(),
             folders: vec![],
             folder_scope: None,
@@ -773,7 +773,7 @@ impl Workspace {
             pending.extend_from_slice(paths);
             return;
         }
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         self.paper.take();
         if self.show_settings {
             self.toggle_preferences(window, cx);
@@ -943,7 +943,7 @@ impl Workspace {
         self.tabs.push(tab);
         self.select_document(self.tabs.len() - 1, window, cx);
     }
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     fn make_pdf_tab(
         doc: titora_core::PdfDocument,
         window: &mut Window,
@@ -1060,7 +1060,7 @@ impl Workspace {
             }
             _ => None,
         };
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         let pdf = if let WorkspaceFile::Pdf(doc) = &doc {
             Some(Self::make_pdf_tab(doc.clone(), window, cx))
         } else {
@@ -1091,11 +1091,11 @@ impl Workspace {
             saved_revision: None,
             outline: None,
             disk_request: 0,
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             pdf,
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             pdf_peer: None,
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             pdf_copy: None,
             word_scroll: match &doc {
                 WorkspaceFile::Word(word) => Some(WordViewport::new(word)),
@@ -1215,7 +1215,7 @@ impl Workspace {
                     if this.tabs[index].grid.as_ref().is_some_and(|g| !g.editing) {
                         return;
                     }
-                    #[cfg(any(windows, target_os = "macos"))]
+                    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                     if this.tabs[index].pdf.is_some() {
                         return;
                     }
@@ -1399,7 +1399,7 @@ impl Workspace {
         }
     }
 
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     fn print_pdf(&mut self, w: &mut Window, c: &mut Context<Self>) {
         let Some(i) = self.active else { return };
         let filename = self.tabs[i].doc.path().with_extension("pdf");
@@ -1420,7 +1420,7 @@ impl Workspace {
         });
     }
 
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     fn start_print_job(
         &mut self,
         i: usize,
@@ -1468,7 +1468,7 @@ impl Workspace {
         Ok(())
     }
 
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     fn finish_pdf(
         &mut self,
         title: &str,
@@ -1499,9 +1499,9 @@ impl Workspace {
         Ok(())
     }
 
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     fn open_printed_pdf(path: &Path) -> io::Result<()> {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         titora_core::open_default(path)?;
         #[cfg(target_os = "macos")]
         {
@@ -1944,14 +1944,14 @@ impl Workspace {
             .is_some_and(|i| !matches!(&self.tabs[i].doc, WorkspaceFile::Text(_)));
         let can_save = can_save_as
             && self.active.is_some_and(|i| {
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 {
                     self.tabs[i].pdf.as_ref().is_none_or(|p| {
                         let doc = &p.view.read(cx).document;
                         doc.allows_annotations() || doc.allows_page_management()
                     })
                 }
-                #[cfg(not(any(windows, target_os = "macos")))]
+                #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
                 self.tabs.get(i).is_some()
             });
         let document_commands_available = self.active.is_some() && !self.ribbon_blocked();
@@ -1959,7 +1959,7 @@ impl Workspace {
             && document_commands_available
             && self.active.is_some_and(|i| match &self.tabs[i].doc {
                 WorkspaceFile::Word(_) | WorkspaceFile::Excel(_) => true,
-                #[cfg(any(target_os = "macos", windows))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 WorkspaceFile::Pdf(_) => true,
                 _ => false,
             });
@@ -1969,10 +1969,10 @@ impl Workspace {
                 .is_some_and(|i| matches!(self.tabs[i].doc, WorkspaceFile::Word(_)));
         let markdown_location =
             document_commands_available && self.markdown_preview_tab().is_some();
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         let can_print =
             document_commands_available && self.active.is_some_and(|i| self.printable(i));
-        #[cfg(not(any(windows, target_os = "macos")))]
+        #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
         let can_print = false;
         let compact = window.viewport_size().width < px(720.);
         if self.directory_height != window.viewport_size().height {
@@ -2607,7 +2607,7 @@ impl Workspace {
                                 ))
                                 .into_any_element()
                         }
-                        #[cfg(any(windows, target_os = "macos"))]
+                        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                         WorkspaceFile::Pdf(_) => tab
                             .pdf
                             .as_ref()
@@ -2952,7 +2952,7 @@ impl Workspace {
             )
             .when(can_print, |el| {
                 el.on_action(cx.listener(|_s, _: &crate::ShowPrintPreview, _w, _c| {
-                    #[cfg(any(windows, target_os = "macos"))]
+                    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                     _s.open_paper(_w, _c);
                 }))
             })
@@ -3224,7 +3224,7 @@ impl Workspace {
                 el.child(self.preferences(window, cx))
             });
         let outer = div().size_full().relative().child(workspace);
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         let outer = outer.when_some(self.paper.as_ref(), |d, p| {
             d.child(self.print_layer(p, window, cx))
         });

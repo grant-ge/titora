@@ -1,5 +1,5 @@
 //! Native PDF readers use the same immutable fixture and page coordinates.
-#![cfg(any(windows, target_os = "macos"))]
+#![cfg(any(windows, target_os = "macos", target_os = "linux"))]
 
 use std::{fs, io, process::Command};
 use tempfile::tempdir;
@@ -8,7 +8,7 @@ use titora_core::{PdfDocument, PdfRaster, SavedTab, Session, WorkspaceFile};
 const SAMPLE: &[u8] = include_bytes!("fixtures/reader.pdf");
 
 fn render(doc: &PdfDocument, page: usize, edge: usize) -> io::Result<PdfRaster> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     return doc.render(page, edge);
     #[cfg(target_os = "macos")]
     doc.render(page, edge, None)
@@ -48,7 +48,7 @@ fn restored_pdf_reads_and_copies_the_open_snapshot() -> io::Result<()> {
         assert!(render(&doc, index, edge).is_err());
     }
     let cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     let stale = doc.render_cancellable(1, 280, cancelled);
     #[cfg(target_os = "macos")]
     let stale = doc.render_cancellable(1, 280, None, &cancelled);
@@ -99,7 +99,7 @@ fn check_pdf_pixels() -> io::Result<()> {
         }
         let png = dir.path().join(format!("read-{page}.png"));
         fs::write(&png, render(&pdf, page, 280)?.png)?;
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         let mut cmd = {
             let mut cmd = Command::new("python3");
             cmd.args(["-c", "import os; from PIL import Image; print(*Image.open(os.environ['DOCONE_PNG']).convert('RGB').getpixel((int(os.environ['DOCONE_X']),int(os.environ['DOCONE_Y']))))"]);

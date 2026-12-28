@@ -121,7 +121,7 @@ impl Workspace {
             .filter(|tab| tab.draft.is_some())
             .count();
         for tab in restored.tabs {
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             let page = session
                 .pdf_pages
                 .get(tab.document.path())
@@ -161,7 +161,7 @@ impl Workspace {
                 let restored = self.tabs.last_mut().unwrap();
                 Self::restore_text_bookmark(restored, mark, window, cx);
             }
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             if let Some(pdf) = self.tabs.last_mut().and_then(|tab| tab.pdf.as_mut()) {
                 pdf.page = pdf.view.update(cx, |v, _| {
                     v.page = page.clamp(1, v.document.page_count());
@@ -184,7 +184,7 @@ impl Workspace {
             && restored.editing_peer == Some(i)
         {
             self.attach_source_peer(i, session.peer_selection, session.peer_grid, window, cx);
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             if let Some(marks) = session.pdf_views {
                 self.tabs[i].restore_pdf_views(marks, cx);
             }
@@ -308,7 +308,7 @@ impl Workspace {
                 if let Some(mark) = info.position {
                     Self::restore_text_bookmark(&mut ready, mark, w, c);
                 }
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 if let (Some(page), Some(pdf)) = (info.page, &mut ready.pdf) {
                     pdf.page = pdf.view.update(c, |v, _| {
                         v.page = page.clamp(1, v.document.page_count());

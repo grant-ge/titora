@@ -208,7 +208,7 @@ fn open_editor_and_sheet_revisions_survive_later_edits_and_external_replacement(
     );
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "independent Pandoc, Poppler and Python CSV readers verify seven conversions"]
 fn independently_reads_seven_outputs_from_one_mixed_directory() {
@@ -481,7 +481,7 @@ fn filtered_csv_reviews_the_captured_revision_before_publication() {
     assert!(!contents.contains("后来修改"));
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn worksheet_pdf_review_tracks_filtered_cells_revision_and_target_collision() -> io::Result<()> {
     use batch::Conversion;
@@ -525,7 +525,7 @@ fn worksheet_pdf_review_tracks_filtered_cells_revision_and_target_collision() ->
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn revised_contract_requires_per_file_consent_and_keeps_prior_delivery() -> io::Result<()> {
     let dir = tempdir()?;
@@ -681,7 +681,7 @@ fn word_markdown_reviews_name_each_contract_location_before_replacing_delivery()
     Ok(())
 }
 
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "checks per-file Word comment disclosure decisions with Poppler"]
 fn batch_word_comments_can_be_included_omitted_or_skipped_per_contract() -> io::Result<()> {
@@ -755,7 +755,7 @@ fn batch_word_comments_can_be_included_omitted_or_skipped_per_contract() -> io::
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "Poppler reopens a PDF delivered by the Word batch route"]
 fn batch_delivers_page_local_footnotes_from_an_existing_contract() -> io::Result<()> {
@@ -822,7 +822,7 @@ fn batch_delivers_page_local_footnotes_from_an_existing_contract() -> io::Result
     Ok(())
 }
 
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn clipped_sheets_keep_per_file_wrap_decisions_and_pending_edits() -> io::Result<()> {
     use batch::ReviewChoice::{Publish, Skip, WrapText};

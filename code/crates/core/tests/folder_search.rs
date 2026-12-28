@@ -95,7 +95,7 @@ fn skips_symlink_files_and_replaced_directories() -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn pdf_search_uses_saved_page_identity_across_moves() -> io::Result<()> {
     let tmp = tempfile::tempdir()?;

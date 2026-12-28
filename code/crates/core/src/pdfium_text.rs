@@ -161,7 +161,7 @@ impl Drop for Handle {
 pub(crate) struct TextDocument {
     raw: NonNull<c_void>,
     _source: Option<(Box<Access>, Box<File>)>,
-    count: usize,
+    pub(crate) count: usize,
     pub(crate) copyable: bool,
 }
 impl Drop for TextDocument {

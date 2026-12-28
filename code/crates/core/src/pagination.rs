@@ -1,5 +1,5 @@
 //! Physical coordinates in PDF points, measured from the top left of each sheet.
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(crate) mod markdown;
 mod table_notes;
 use crate::word_image::InlineImage;
@@ -111,7 +111,7 @@ pub(crate) struct TextClip {
     pub horizontal: Option<(f64, f64)>,
 }
 pub(crate) enum Mark<T> {
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     Fill {
         x: f64,
         top: f64,
@@ -119,7 +119,7 @@ pub(crate) enum Mark<T> {
         height: f64,
         rgb: u32,
     },
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     Destination { name: String, x: f64, top: f64 },
     Text {
         x: f64,
@@ -378,7 +378,7 @@ impl<T> Flow<'_, T> {
             .last_mut()
             .expect("footnotes belong to an existing page");
         let mut top = page.setup.height - page.setup.bottom - self.note_height;
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         page.marks.push(Mark::Fill {
             x: page.setup.left,
             top: top + 3.,

@@ -373,7 +373,7 @@ fn table_positions_keep_rows_columns_and_multi_paragraph_cells_together() {
     );
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn print_fixture() -> String {
     let terms = "付款条款应由双方书面确认。".repeat(60);
     format!(
@@ -388,7 +388,7 @@ fn print_fixture() -> String {
     )
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn exports_updated_word_body_and_keeps_existing_destinations() {
     let d = tempdir().unwrap();
@@ -411,7 +411,7 @@ fn exports_updated_word_body_and_keeps_existing_destinations() {
     assert!(!d.path().join("修订.pdf").exists());
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn word_pdf_reports_the_blocking_object_in_preview_and_batch() {
     use titora_core::batch::{self, Collision, Progress, Request, Route};
@@ -490,7 +490,7 @@ fn word_pdf_reports_the_blocking_object_in_preview_and_batch() {
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn word_print_accepts_single_column_spans_and_explicitly_visible_text() {
     let dir = tempdir().unwrap();
@@ -1777,13 +1777,13 @@ fn inherited_page_break_and_direct_override_survive_style_change_and_reopen() {
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn printed_pages(doc: &WordDocument, path: &Path) -> Vec<String> {
     let count = doc.export_body_pdf(path).unwrap();
     read_printed_pages(path, count)
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn read_printed_pages(path: &Path, count: usize) -> Vec<String> {
     let out = Command::new("pdftotext")
         .args(["-enc", "UTF-8", "-layout"])
@@ -1803,7 +1803,7 @@ fn read_printed_pages(path: &Path, count: usize) -> Vec<String> {
     pages
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "measures inherited keepNext and keepLines after reopening with an independent PDF reader"]
 fn keep_contract_headings_overrides_and_oversized_paragraphs() {
@@ -1846,7 +1846,7 @@ fn keep_contract_headings_overrides_and_oversized_paragraphs() {
     );
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "verifies a linked table caption, long cell and hard page break with Poppler"]
 fn keep_contract_caption_cells_and_manual_break() {
@@ -1896,7 +1896,7 @@ fn keep_contract_caption_cells_and_manual_break() {
     );
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "checks oversized chains, direct keepNext overrides and trailing paragraphs by page"]
 fn keep_contract_long_chains_and_unlinked_tails() {
@@ -1949,7 +1949,7 @@ fn keep_contract_long_chains_and_unlinked_tails() {
     );
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn cancel_word_pdf_while_writing_pages_and_retry() -> std::io::Result<()> {
     let dir = tempdir()?;
@@ -1972,7 +1972,7 @@ fn cancel_word_pdf_while_writing_pages_and_retry() -> std::io::Result<()> {
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "reads text from a selected range with pdftotext"]
 fn contract_print_range_preserves_unicode_and_captured_revision() {
@@ -2118,7 +2118,7 @@ fn clause_insertion_keeps_revision_and_table_boundaries() -> std::io::Result<()>
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "uses Pandoc and Poppler to verify saved numbering and signature page"]
 fn clause_independent_readers_verify_inserted_number_and_signature_page() -> std::io::Result<()> {
@@ -2313,7 +2313,7 @@ fn clause_delete_restores_surviving_siblings_and_reads_legacy_drafts() -> std::i
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "independently verifies the shortened Word list, signature page and embedded image"]
 fn clause_deleted_contract_roundtrips_and_exports() -> std::io::Result<()> {
@@ -2479,7 +2479,7 @@ fn table_row_templates_handle_empty_cells_namespaces_and_protected_content() -> 
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "reads the edited contract table and signature page with Pandoc and Poppler"]
 fn table_row_independent_readers_verify_amount_layout_and_signature() -> std::io::Result<()> {
@@ -2685,7 +2685,7 @@ fn delete_table_row_first_and_last_preserves_repeat_header_and_edit_history() ->
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "independently verifies the shortened contract table, PDF signature, and Word package"]
 fn delete_table_row_independent_readers_verify_remaining_amounts_and_signature()
@@ -2898,7 +2898,7 @@ fn inline_picture_preserves_namespace_aliases_and_avoids_existing_ids_and_parts(
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "independently extracts occurrence-specific pictures from DOCX, Markdown and PDF"]
 fn inline_picture_independent_readers_verify_images_extent_and_signature() -> std::io::Result<()> {
@@ -3035,7 +3035,7 @@ fn paragraph_typing_and_clause_changes_share_one_chronological_history() -> std:
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn projecting_text_revisions_leaves_other_print_issues_and_source_intact() {
     let dir = tempdir().unwrap();
@@ -3201,7 +3201,7 @@ fn oversized_word_drawings_fit_page_and_table_with_native_text_metrics() {
     );
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "reads shaped clusters with Poppler and the platform PDF reader"]
 fn color_glyphs_preserve_source_sequences_in_printed_text() -> std::io::Result<()> {
@@ -3249,7 +3249,7 @@ fn quartz_preserves_composed_text_in_rtl_and_across_run_styles() -> std::io::Res
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "exercises overlapping print previews on a shared Word revision with color fonts"]
 fn concurrent_word_previews_finish_with_searchable_rtl_art() -> std::io::Result<()> {
@@ -3286,7 +3286,7 @@ fn concurrent_word_previews_finish_with_searchable_rtl_art() -> std::io::Result<
     })
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "checks a footer which wraps after the total grows to two digits"]
 fn wrapping_total_fields_keep_range_pages_and_body_in_sync() -> std::io::Result<()> {
@@ -3311,7 +3311,7 @@ fn wrapping_total_fields_keep_range_pages_and_body_in_sync() -> std::io::Result<
     Ok(())
 }
 
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "independently reads the plain contract and the comment appendix with Poppler"]
 fn word_comments_follow_print_options_ranges_and_captured_revision() -> std::io::Result<()> {
@@ -3363,7 +3363,7 @@ fn word_comments_follow_print_options_ranges_and_captured_revision() -> std::io:
     Ok(())
 }
 
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn incomplete_word_comments_keep_body_export_available_and_private() -> std::io::Result<()> {
     let dir = tempdir()?;
@@ -3414,7 +3414,7 @@ fn incomplete_word_comments_keep_body_export_available_and_private() -> std::io:
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "Poppler reads nested Word replies, statuses and the plain body separately"]
 fn threaded_comments_keep_parentage_order_and_privacy_after_reopening() -> std::io::Result<()> {
@@ -3468,7 +3468,7 @@ fn threaded_comments_keep_parentage_order_and_privacy_after_reopening() -> std::
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn broken_or_ambiguous_reply_links_leave_plain_output_available() -> std::io::Result<()> {
     let dir = tempdir()?;
@@ -3516,7 +3516,7 @@ fn broken_or_ambiguous_reply_links_leave_plain_output_available() -> std::io::Re
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "Poppler independently enumerates body and comment images"]
 fn illustrated_reply_images_use_the_owning_part_after_reopening() -> std::io::Result<()> {
@@ -3567,7 +3567,7 @@ fn illustrated_reply_images_use_the_owning_part_after_reopening() -> std::io::Re
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn unresolved_comment_picture_never_uses_the_same_id_from_the_document() -> std::io::Result<()> {
     for (attribute, value) in [
@@ -3607,7 +3607,7 @@ fn unresolved_comment_picture_never_uses_the_same_id_from_the_document() -> std:
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "Poppler verifies page-local note placement and page-range exports"]
 fn footnotes_follow_the_referring_line_across_automatic_page_breaks() -> std::io::Result<()> {
@@ -3658,7 +3658,7 @@ fn footnotes_follow_the_referring_line_across_automatic_page_breaks() -> std::io
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "Poppler verifies continued footnotes and selection of a continuation page"]
 fn long_footnote_continues_without_losing_the_reference_or_repeating_text() -> std::io::Result<()> {
@@ -3721,7 +3721,7 @@ fn long_footnote_continues_without_losing_the_reference_or_repeating_text() -> s
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn unresolved_or_custom_footnotes_report_the_reason_before_delivery() -> std::io::Result<()> {
     for (part, from, to, expected) in [

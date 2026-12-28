@@ -100,7 +100,7 @@ impl DraftStore {
             |output| doc.copy_snapshot(output),
         )
     }
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pub fn checkpoint_pdf(
         &self,
         existing: Option<&Path>,
@@ -204,7 +204,7 @@ impl DraftStore {
     }
 
     pub(crate) fn read_tab(path: &Path) -> io::Result<RestoredTab> {
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if path.extension().is_some_and(|ext| ext == "pdfdraft") {
             let draft = serde_json::from_reader(io::BufReader::new(fs::File::open(path)?))?;
             let doc = crate::PdfDocument::from_checkpoint(&path.with_extension("pdfbase"), draft)?;

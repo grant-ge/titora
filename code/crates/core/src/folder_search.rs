@@ -43,7 +43,7 @@ pub enum Location {
         sheet: String,
         address: String,
     },
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     Pdf {
         page: usize,
         source_page: usize,
@@ -66,7 +66,7 @@ impl Location {
                 crate::ui_format!("第 {} 段", "Paragraph {}", paragraph + 1)
             }
             Self::Excel { sheet, address } => format!("{sheet} · {address}"),
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             Self::Pdf { page, .. } => crate::ui_format!("第 {page} 页", "Page {page}"),
         }
     }
@@ -118,7 +118,7 @@ pub enum SearchDocument {
     Text(std::sync::LazyLock<String, Box<dyn FnOnce() -> String + Send>>),
     Word(WordFindIndex),
     Excel(Box<Workbook>),
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     Pdf(crate::PdfDocument),
 }
 
@@ -140,7 +140,7 @@ impl SearchDocument {
             WorkspaceFile::Text(_) => Self::Text(std::sync::LazyLock::new(Box::new(source))),
             WorkspaceFile::Word(doc) => Self::Word(doc.find_index()),
             WorkspaceFile::Excel(book) => Self::Excel(Box::new(book.export_snapshot())),
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             WorkspaceFile::Pdf(doc) => Self::Pdf(doc.clone()),
         }
     }
@@ -161,7 +161,7 @@ impl SearchDocument {
             }
             WorkspaceFile::Word(doc) => Self::Word(doc.find_index()),
             WorkspaceFile::Excel(book) => Self::Excel(book),
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             WorkspaceFile::Pdf(doc) => Self::Pdf(doc),
         })
     }
@@ -379,7 +379,7 @@ impl Query<'_> {
                     }
                 }
             }
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             SearchDocument::Pdf(doc) => {
                 self.pdf(path, doc)?;
             }
@@ -422,7 +422,7 @@ impl Query<'_> {
         }
         Ok(())
     }
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     fn pdf(&mut self, path: &Path, doc: &crate::PdfDocument) -> io::Result<()> {
         let found = doc.search_pages(
             self.needle,
@@ -450,7 +450,7 @@ impl Query<'_> {
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 impl crate::PdfDocument {
     pub fn resolve_search_page(&self, digest: &[u8; 32], source: usize) -> Option<usize> {
         if digest != &self.source_digest {

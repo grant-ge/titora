@@ -81,7 +81,7 @@ impl PdfViewer {
             let _permit = queue.acquire().await;
             #[cfg(target_os = "macos")]
             let result = doc.render_cancellable(page, EDGE, None, &token);
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "linux"))]
             let result = doc.render_cancellable(page, EDGE, token.clone());
             (doc, result, token)
         });

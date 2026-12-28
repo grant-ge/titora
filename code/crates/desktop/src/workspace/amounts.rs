@@ -76,7 +76,7 @@ impl Tab {
                     Location::Excel(sheet, addr.clone()),
                 )
             }
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             WorkspaceFile::Pdf(_) => {
                 let view = self.pdf.as_ref().ok_or_else(invalid)?.view.read(c);
                 let (value, token) = view.amount_candidate(c).ok_or_else(invalid)?;
@@ -176,13 +176,13 @@ impl Workspace {
                     self.change_grid(i, sheet, row, col, Some(addr), w, c)
                 }
             }
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             Location::Pdf(page) => {
                 if let Some(pdf) = &self.tabs[i].pdf {
                     pdf.view.update(c, |v, c| v.show_page(page, c))
                 }
             }
-            #[cfg(not(any(windows, target_os = "macos")))]
+            #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
             Location::Pdf(_) => {}
         }
         c.notify();

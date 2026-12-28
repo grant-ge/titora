@@ -25,8 +25,9 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libcmark-gfm-dev libcmark-gfm-extensions-dev libxkbcommon-x11-dev libxcb1-dev libwayland-dev libfontconfig1-dev libssl-dev libasound2-dev libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool dbus-x11 desktop-file-utils fonts-dejavu-core fonts-noto-cjk libxcb-xkb-dev libxcb-shape0-dev libxcb-xfixes0-dev libx11-xcb-dev python3-xlib imagemagick
+          sudo apt-get install -y --no-install-recommends libcmark-gfm-dev libcmark-gfm-extensions-dev libxkbcommon-x11-dev libxcb1-dev libwayland-dev libfontconfig1-dev libssl-dev libasound2-dev libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool dbus-x11 desktop-file-utils fonts-dejavu-core fonts-noto-cjk libxcb-xkb-dev libxcb-shape0-dev libxcb-xfixes0-dev libx11-xcb-dev python3-xlib imagemagick libpango1.0-dev libcairo2-dev fonts-noto-color-emoji poppler-utils python3-pil
           rustc -Vv
+          python3 scripts/linux_pdfium.py
       - uses: actions/cache/restore@v4
         id: cache
         with:
@@ -72,6 +73,8 @@ jobs:
           path: code/target/ubuntu-window.png
       - name: Test workspace
         if: "!cancelled()"
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/code/target/dependencies/pdfium-linux
         run: cargo test --locked --workspace --release --no-default-features --no-fail-fast
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:

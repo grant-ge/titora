@@ -85,6 +85,42 @@ fn main() {
     generate_registry();
     println!("cargo:rerun-if-changed=src/native/print_span.h");
     println!("cargo:rerun-if-changed=src/native/cairo_print.c");
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+        let flags = std::process::Command::new("pkg-config")
+            .args(["--cflags", "pangocairo"])
+            .output()
+            .expect("pkg-config for Pango/Cairo");
+        assert!(
+            flags.status.success(),
+            "install libpango1.0-dev and libcairo2-dev"
+        );
+        let mut native = cc::Build::new();
+        for flag in std::str::from_utf8(&flags.stdout)
+            .unwrap()
+            .split_whitespace()
+        {
+            native.flag(flag);
+        }
+        native
+            .file("src/native/cairo_print.c")
+            .compile("titora_cairo_print");
+        for lib in [
+            "pangocairo-1.0",
+            "pango-1.0",
+            "gobject-2.0",
+            "glib-2.0",
+            "cairo",
+        ] {
+            println!("cargo:rustc-link-lib={lib}");
+        }
+        let pdfium = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap())
+            .join("../../target/dependencies/pdfium-linux");
+        println!("cargo:rustc-link-search=native={}", pdfium.display());
+        println!(
+            "cargo:rerun-if-changed={}",
+            pdfium.join("libpdfium.so").display()
+        );
+    }
     let cairo_validation = env::var_os("CARGO_FEATURE_CAIRO_PRINT_VALIDATION").is_some();
     let target = env::var("CARGO_CFG_TARGET_OS").unwrap();
     if target == "macos" && cairo_validation {

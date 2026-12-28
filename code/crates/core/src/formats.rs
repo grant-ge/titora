@@ -32,7 +32,7 @@ pub struct Format {
 
 impl Format {
     fn available(&self) -> bool {
-        self.adapter != Adapter::Pdf || cfg!(any(windows, target_os = "macos"))
+        self.adapter != Adapter::Pdf || cfg!(any(windows, target_os = "macos", target_os = "linux"))
     }
     pub fn is_ebook(&self) -> bool {
         self.adapter == Adapter::Ebook

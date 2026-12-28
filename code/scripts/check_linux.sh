@@ -13,6 +13,7 @@ titora --format-plugin preview "$note" | diff - "$note"
 titora --format-plugin find "$note" 'Markdown check' | grep 'Markdown check'
 titora --format-plugin preview "$fixtures/commented-contract.docx"
 titora --format-plugin preview "$fixtures/quote.xlsx"
+titora --format-plugin preview "$fixtures/reader.pdf"
 # Xvfb has no window manager. Advertise the same frame capabilities GPUI
 # expects from a compositing X11 desktop, keeping the X connection alive.
 /usr/bin/python3 - <<'PYTHON'
@@ -29,7 +30,7 @@ for attempt in {1..60}; do
   kill -0 "$pid"
   if xdotool search --onlyvisible --name '^Titora$'; then
     sleep 3
-    timeout 20 titora "$fixtures/commented-contract.docx" "$fixtures/quote.xlsx"
+    timeout 20 titora "$fixtures/reader.pdf" "$fixtures/commented-contract.docx" "$fixtures/quote.xlsx"
     sleep 3
     kill -0 "$pid"
     wid=$(xdotool search --onlyvisible --name '^Titora$' | head -1)
@@ -47,7 +48,7 @@ import json, sys
 from pathlib import Path
 files = {Path(t['path']).name for t in json.loads(Path(sys.argv[1]).read_text())['tabs']}
 print("Window closed, persisted tabs:", files)
-assert {'Linux check.md', 'commented-contract.docx', 'quote.xlsx'} <= files
+assert {'Linux check.md', 'reader.pdf', 'commented-contract.docx', 'quote.xlsx'} <= files
 PYTHON
     exit 0
   fi

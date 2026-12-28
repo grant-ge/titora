@@ -118,13 +118,13 @@ impl Workspace {
         apply: impl FnOnce(&mut WorkspaceFile) -> io::Result<()>,
     ) -> io::Result<()> {
         let tab = &mut self.tabs[i];
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if let (WorkspaceFile::Pdf(doc), Some(pdf)) = (&mut tab.doc, &tab.pdf) {
             *doc = pdf.view.read(c).document.clone();
         }
         let old = tab.doc.path().to_owned();
         apply(&mut tab.doc)?;
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if let WorkspaceFile::Pdf(doc) = &tab.doc {
             for pdf in tab.pdf.iter().chain(tab.pdf_peer.iter()) {
                 pdf.view.update(c, |v, c| {
@@ -361,7 +361,7 @@ impl Workspace {
                 let old = &s.tabs[i];
                 let grid = old.grid.as_ref().and_then(|g| g.bookmark(&old.doc));
                 let mut fresh = Self::make_tab(&s.data, doc, text, None, grid, w, c);
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 if let (Some(previous), Some(next)) = (&old.pdf, &mut fresh.pdf) {
                     next.page = next.view.update(c, |v, c| {
                         v.page = previous.page.min(v.document.page_count());
@@ -390,7 +390,7 @@ impl Workspace {
                         return;
                     }
                     let shared = old.has_peer();
-                    #[cfg(any(windows, target_os = "macos"))]
+                    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                     let pdf_views = old.pdf_views(c);
                     let peer_mark = old
                         .source_peer
@@ -405,7 +405,7 @@ impl Workspace {
                     s.tabs[i] = fresh;
                     if shared {
                         s.attach_source_peer(i, peer_mark, peer_grid, w, c);
-                        #[cfg(any(windows, target_os = "macos"))]
+                        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                         if let Some(marks) = pdf_views {
                             s.tabs[i].restore_pdf_views(marks, c);
                         }

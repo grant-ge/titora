@@ -1,6 +1,10 @@
 mod amount;
 pub use amount::{AmountCheck, AmountEvidence, check_amounts};
-#[cfg(any(windows, all(target_os = "macos", feature = "cairo-print-validation")))]
+#[cfg(any(
+    windows,
+    target_os = "linux",
+    all(target_os = "macos", feature = "cairo-print-validation")
+))]
 mod cairo_tags;
 mod external;
 pub use external::{DiskContent, DiskReport, DiskWatch};
@@ -20,11 +24,11 @@ mod pagination;
 mod pdf;
 #[cfg(target_os = "macos")]
 pub use pdf::{PdfDocument, PdfField, PdfHit, PdfMatches, PdfRaster, ocr_worker_main};
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod pdf_objects;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod pdf_plan;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod print_pdf;
 #[cfg(target_os = "macos")]
 mod quartz_subset;
@@ -34,7 +38,7 @@ mod quartz_tags;
 mod quartz_text_font;
 #[cfg(target_os = "macos")]
 mod quartz_type1;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub use print_pdf::{MarkdownPrintRevision, PrintJob, WordPrintRevision};
 mod text_runs;
 mod word;
@@ -83,7 +87,7 @@ mod word_story;
 mod word_style;
 pub use word_style::Alignment as WordAlignment;
 mod workbook;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub use workbook::print::{
     SheetOrientation, SheetPrintArea, SheetPrintOptions, SheetPrintRevision, SheetPrintScope,
     SheetScaling,
@@ -104,25 +108,29 @@ mod markdown_references;
 pub use markdown_outline::{MarkdownHeading, MarkdownOutline};
 pub use markdown_references::MarkdownReferenceIssue;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod windows_pdf;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub use windows_pdf::{PdfDocument, PdfRaster};
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod pdf_save;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub use pdf_save::PreparedPdfCopy;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod pdf_text_export;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub use pdf_text_export::PreparedPdfText;
-#[cfg(any(windows, all(test, target_os = "macos", feature = "pdfium-validation")))]
+#[cfg(any(
+    windows,
+    target_os = "linux",
+    all(test, target_os = "macos", feature = "pdfium-validation")
+))]
 mod pdfium_text;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub use pdfium_text::{PdfHit, PdfMatches};
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[derive(Debug, PartialEq, Eq)]
 pub struct PdfBookmark {
     pub title: String,
@@ -130,7 +138,7 @@ pub struct PdfBookmark {
     pub page: Option<usize>,
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(crate) fn check_pdf_render(cancel: &std::sync::atomic::AtomicBool) -> std::io::Result<()> {
     if cancel.load(std::sync::atomic::Ordering::Relaxed) {
         Err(std::io::Error::new(
@@ -142,9 +150,9 @@ pub(crate) fn check_pdf_render(cancel: &std::sync::atomic::AtomicBool) -> std::i
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod pdf_marks;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub use pdf_marks::{PagePoint, PdfAnnotation};
 
 mod markdown_cell;

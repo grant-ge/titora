@@ -48,7 +48,7 @@ impl Workspace {
             .filter(|(i, _)| visible(*i))
             .map(|(_, t)| {
                 let count = usize::from(t.book.is_some());
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 let count =
                     count + usize::from(t.pdf.is_some()) + usize::from(t.pdf_peer.is_some());
                 count
@@ -62,7 +62,7 @@ impl Workspace {
             {
                 book.update(c, |b, c| b.set_budget(budget, c));
             }
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             for pdf in tab.pdf.iter().chain(tab.pdf_peer.iter()) {
                 if pdf.view.read(c).budget != budget {
                     pdf.view.update(c, |v, c| v.set_budget(budget, c));

@@ -35,6 +35,10 @@ def render(payload, target, version):
             'p,ul{margin:.3rem 0}pre{white-space:pre-wrap}a{color:LinkText}</style>',
             '<main><h1>第三方声明</h1>', f'<p>{product} {escape(version)} · {escape(target)}</p>']
     if target == 'x86_64-unknown-linux-gnu':
+        pdf = root / 'pdfium'
+        rows.append('<h2 id="pdfium">PDFium</h2>')
+        rows.append(file_list(link(f.relative_to(root).as_posix(), f.relative_to(pdf).as_posix())
+                              for f in sorted(pdf.rglob('*')) if f.is_file()))
         rows.append('<h2 id="markdown">Markdown</h2>')
         rows.append(file_list(link('markdown/' + file.name, file.name)
                               for file in sorted((root / 'markdown').glob('*.txt'))))

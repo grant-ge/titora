@@ -17,20 +17,20 @@ pub(super) struct SourceView {
 }
 impl Tab {
     pub(super) fn has_peer(&self) -> bool {
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if self.pdf_peer.is_some() {
             return true;
         }
         self.source_peer.is_some()
     }
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pub(super) fn pdf_views(&self, c: &App) -> Option<[titora_core::PdfViewPosition; 2]> {
         Some([
             self.pdf.as_ref()?.view.read(c).position(),
             self.pdf_peer.as_ref()?.view.read(c).position(),
         ])
     }
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pub(super) fn restore_pdf_views(
         &mut self,
         positions: [titora_core::PdfViewPosition; 2],
@@ -49,7 +49,7 @@ impl Tab {
         }
     }
     fn exchange_source_views(&mut self) {
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if self.pdf_peer.is_some() {
             std::mem::swap(&mut self.pdf, &mut self.pdf_peer);
         }
@@ -73,7 +73,7 @@ impl Workspace {
         w: &mut Window,
         c: &mut Context<Self>,
     ) {
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if let Some(pdf) = &self.tabs[i].pdf {
             let doc = pdf.view.read(c).document.clone();
             let mark = pdf.view.read(c).position();
@@ -289,7 +289,7 @@ impl Workspace {
     pub(super) fn end_source_views(&mut self) {
         if let Some(i) = self.active {
             self.tabs[i].source_peer = None;
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             {
                 self.tabs[i].pdf_peer = None;
             }
@@ -603,7 +603,7 @@ impl Workspace {
             });
             primary = primary.child(div().flex_1().min_h_0().min_w_0().child(content));
         } else {
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             let reader = if groups.is_some_and(|g| g.right != right) {
                 self.tabs[index]
                     .pdf_peer
@@ -613,7 +613,7 @@ impl Workspace {
                 self.tabs[index].pdf.as_ref()
             }
             .map(|p| p.view.clone().into_any_element());
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             let reader = if self.tabs[index].pdf.is_some() && groups.is_none() && !right {
                 let book = self.tabs[index].book.clone();
                 let label = if book.is_some() {
@@ -631,7 +631,7 @@ impl Workspace {
             } else {
                 reader
             };
-            #[cfg(not(any(windows, target_os = "macos")))]
+            #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
             let reader: Option<AnyElement> = None;
             let editor = if groups.is_some_and(|g| g.right != right) {
                 self.tabs[index]

@@ -23,7 +23,10 @@ unicode-segmentation = "1"
 url = "2"
 percent-encoding = "2"
 
-[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+[target.'cfg(target_os = "linux")'.dependencies]
+png = "0.17"
+
+[target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
 flate2 = "1"
 
 [target.'cfg(unix)'.dependencies]

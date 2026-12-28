@@ -88,7 +88,7 @@ fn batch_review_freezes_the_revision_and_never_replaces_the_target_on_decline() 
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn batch_pdf_checks_disk_links_and_isolates_required_failures() {
     let dir = tempdir().unwrap();
@@ -130,7 +130,7 @@ fn batch_pdf_checks_disk_links_and_isolates_required_failures() {
     );
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 #[ignore = "independently reads PDF hyperlink annotations with Poppler"]
 fn moved_delivery_keeps_pdf_attachments_relative_in_single_and_batch_exports() -> io::Result<()> {

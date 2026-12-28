@@ -6,7 +6,7 @@ use std::{
     io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write},
 };
 
-#[cfg(any(windows, feature = "cairo-print-validation"))]
+#[cfg(any(windows, target_os = "linux", feature = "cairo-print-validation"))]
 mod cairo;
 
 fn check(cancelled: &impl Fn() -> bool) -> io::Result<()> {
@@ -237,7 +237,7 @@ pub(crate) fn tokens(data: &[u8]) -> impl Iterator<Item = io::Result<Value>> {
     })
 }
 pub(crate) struct Objects<'a> {
-    #[cfg(any(windows, feature = "cairo-print-validation"))]
+    #[cfg(any(windows, target_os = "linux", feature = "cairo-print-validation"))]
     packed: Option<cairo::Packed>,
     file: &'a mut File,
     ranges: BTreeMap<u32, (u64, u64)>,
@@ -293,7 +293,7 @@ impl<'a> Objects<'a> {
         let trailer = latest.ok_or_else(invalid)?;
         let next = trailer.get(b"Size")?.number()?;
         Ok(Self {
-            #[cfg(any(windows, feature = "cairo-print-validation"))]
+            #[cfg(any(windows, target_os = "linux", feature = "cairo-print-validation"))]
             packed: None,
             file,
             ranges,
@@ -474,7 +474,7 @@ impl<'a> Objects<'a> {
         if let Some(v) = self.changes.get(&id) {
             return Ok(v.clone());
         }
-        #[cfg(any(windows, feature = "cairo-print-validation"))]
+        #[cfg(any(windows, target_os = "linux", feature = "cairo-print-validation"))]
         if let Some(&(container, index)) = self.packed.as_ref().and_then(|p| p.members.get(&id)) {
             return self.packed_value(container, index, id);
         }
@@ -629,7 +629,7 @@ impl<'a> Objects<'a> {
             self.file.write_all(b"\nendobj\n")?;
         }
         let offset = self.file.stream_position()?;
-        #[cfg(any(windows, feature = "cairo-print-validation"))]
+        #[cfg(any(windows, target_os = "linux", feature = "cairo-print-validation"))]
         if self.packed.is_some() {
             return cairo::finish(
                 self.file,

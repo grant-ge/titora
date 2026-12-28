@@ -7,7 +7,7 @@ pub(super) struct Place {
     grid: Option<GridBookmark>,
     word_row: Option<(usize, f32)>,
     scroll: Point<Pixels>,
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pdf: Option<titora_core::PdfViewPosition>,
     format_views: [titora_core::formats::ViewPosition; 2],
 }
@@ -25,7 +25,7 @@ impl Place {
                 .map(WordViewport::offset)
                 .or_else(|| t.grid.as_ref().map(|g| g.scroll_handle().offset()))
                 .unwrap_or_else(|| t.editor.read(c).source_scroll_offset()),
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             pdf: t.pdf.as_ref().map(|p| p.view.read(c).position()),
             format_views: t.format_views,
         }
@@ -113,7 +113,7 @@ impl Workspace {
             tab.editor
                 .update(c, |field, c| field.restore_source_scroll(place.scroll, c));
         }
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if let (Some(pdf), Some(mark)) = (&tab.pdf, place.pdf) {
             pdf.view.update(c, |v, c| v.restore_position(mark, c));
         }

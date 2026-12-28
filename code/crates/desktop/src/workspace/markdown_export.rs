@@ -4,9 +4,9 @@ use titora_core::{WordExportOptions, WordPaper, WordSpacing};
 
 pub(super) enum Output {
     Word,
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     Preview,
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     Pdf(Option<tempfile::TempDir>),
 }
 
@@ -86,7 +86,7 @@ impl Workspace {
                 c.notify();
             }));
         if self.document_export_cancel.is_none() {
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             {
                 row = row
                     .child(self.button(
@@ -195,7 +195,7 @@ impl Workspace {
                         s.document_export_cancel = None;
                         s.status = crate::tr("已取消文档导出").into();
                     }
-                    #[cfg(any(windows, target_os = "macos"))]
+                    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                     Ok(_)
                         if matches!(job.output, Output::Preview)
                             && !s.current_print_source(&job) =>
@@ -415,7 +415,7 @@ impl Workspace {
         self.write_markdown_export(review.job, w, c);
     }
 
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     fn current_print_source(&self, job: &Export) -> bool {
         !self.show_settings
             && self.quick_open.is_none()
@@ -432,7 +432,7 @@ impl Workspace {
     }
 
     fn write_markdown_export(&mut self, job: Export, w: &mut Window, c: &mut Context<Self>) {
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         if matches!(job.output, Output::Preview) {
             self.document_export_cancel = None;
             if self.current_print_source(&job) {
@@ -474,13 +474,13 @@ impl Workspace {
         let task = c.background_executor().spawn(async move {
             let cancel = || token.load(Ordering::Relaxed);
             let result = match &job.output {
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 Output::Preview => unreachable!(),
                 Output::Word => job
                     .document
                     .export_docx_cancellable(&job.source, &job.target, job.options, cancel)
                     .map(|()| 0),
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 Output::Pdf(_) => {
                     job.document
                         .export_markdown_pdf(&job.source, &job.target, job.options, cancel)
@@ -492,7 +492,7 @@ impl Workspace {
             let (job, result) = task.await;
             let _ = view.update(c, |s, c| {
                 match (job.output, result) {
-                    #[cfg(any(windows, target_os = "macos"))]
+                    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                     (Output::Pdf(folder), Ok(pages)) => {
                         s.document_export_cancel = None;
                         if let Err(e) =

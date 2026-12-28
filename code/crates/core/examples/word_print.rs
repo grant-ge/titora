@@ -1,7 +1,7 @@
 //! Measure a frozen Word revision through the same print job used by desktop preview.
 use std::io;
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn main() -> io::Result<()> {
     use serde_json::json;
     use std::{
@@ -69,7 +69,7 @@ fn main() -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 fn main() -> io::Result<()> {
     Err(io::Error::other("需要 macOS 或 Windows 原生排印后端"))
 }

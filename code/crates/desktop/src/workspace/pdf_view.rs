@@ -276,7 +276,7 @@ impl PdfViewer {
             {
                 document.render_cancellable(page, edge, hit, &cancel)
             }
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "linux"))]
             {
                 document.render_cancellable(page, edge, cancel)
             }
@@ -398,7 +398,7 @@ impl PdfViewer {
             } else {
                 picture
             };
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "linux"))]
             let picture = {
                 let mut picture = picture;
                 if let Some(hit) = self.highlight() {

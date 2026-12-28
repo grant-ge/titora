@@ -225,7 +225,7 @@ impl Workspace {
                     return;
                 }
             }
-            #[cfg(any(windows, target_os = "macos"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             (
                 WorkspaceFile::Pdf(_),
                 Location::Pdf {

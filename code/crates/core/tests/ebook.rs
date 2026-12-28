@@ -230,7 +230,7 @@ fn plain_text_reading_uses_the_current_text_and_recognizes_chapters() -> io::Res
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[test]
 fn print_replica_preserves_original_pdf_pages_and_rejects_encryption() -> io::Result<()> {
     let dir = tempfile::tempdir()?;
