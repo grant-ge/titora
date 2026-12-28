@@ -23,7 +23,7 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libcmark-gfm-dev libcmark-gfm-extensions-dev libxkbcommon-x11-dev libxcb1-dev libwayland-dev libfontconfig1-dev libssl-dev libasound2-dev libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool dbus-x11 desktop-file-utils fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends libcmark-gfm-dev libcmark-gfm-extensions-dev libxkbcommon-x11-dev libxcb1-dev libwayland-dev libfontconfig1-dev libssl-dev libasound2-dev libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool dbus-x11 desktop-file-utils fonts-dejavu-core fonts-noto-cjk libxcb-xkb-dev libxcb-shape0-dev libxcb-xfixes0-dev libx11-xcb-dev
           rustc -Vv
       - uses: actions/cache/restore@v4
         id: cache
@@ -32,7 +32,9 @@ jobs:
             ~/.cargo/registry
             code/target/release
           key: linux-amd64-${{ hashFiles('code/Cargo.lock') }}-${{ github.run_id }}
-          restore-keys: linux-amd64-${{ hashFiles('code/Cargo.lock') }}-
+          restore-keys: |
+            linux-amd64-${{ hashFiles('code/Cargo.lock') }}-
+            linux-amd64-
       - name: Compile Titora
         run: cargo build --locked --release --no-default-features -p titora
       - uses: actions/cache/save@v4
@@ -42,5 +44,20 @@ jobs:
             ~/.cargo/registry
             code/target/release
           key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: Package Debian installer
+        run: |
+          cargo fetch --locked --target x86_64-unknown-linux-gnu
+          bash scripts/package_linux.sh
+      - name: Install and check documents and window
+        run: |
+          sudo apt-get install -y --no-install-recommends ./target/packages/*.deb
+          dbus-run-session -- xvfb-run -a bash scripts/check_linux.sh
+          sudo apt-get remove -y titora
       - name: Test workspace
+        if: success() || failure()
         run: cargo test --locked --workspace --release --no-default-features --no-fail-fast
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: titora-linux-amd64
+          path: code/target/packages/
+          if-no-files-found: error

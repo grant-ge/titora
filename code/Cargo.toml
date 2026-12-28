@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/core", "crates/desktop", "crates/markdown-layout"]
+members = ["crates/core", "crates/desktop", "crates/markdown-layout", "crates/xattr-compat"]
 exclude = ["vendor/gpui-component-0.5.1", "vendor/gpui-component-assets-0.5.1"]
 default-members = ["crates/desktop"]
 resolver = "2"
@@ -7,3 +7,4 @@ resolver = "2"
 [patch.crates-io]
 gpui-component = { path = "vendor/gpui-component-0.5.1" }
 gpui-component-assets = { path = "vendor/gpui-component-assets-0.5.1" }
+xattr = { path = "crates/xattr-compat" }
