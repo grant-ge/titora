@@ -12,6 +12,7 @@ jobs:
     env:
       CARGO_INCREMENTAL: '0'
       RUST_BACKTRACE: '1'
+      TITORA_CMARK_STATIC_DIR: /usr/lib/x86_64-linux-gnu
       CARGO_PROFILE_RELEASE_STRIP: debuginfo
       CARGO_PROFILE_RELEASE_OPT_LEVEL: '2'
     defaults:
@@ -49,6 +50,16 @@ jobs:
         run: |
           cargo fetch --locked --target x86_64-unknown-linux-gnu
           bash scripts/package_linux.sh
+      - name: Verify installation without Ubuntu universe
+        run: |
+          docker run --rm -v "$PWD/target/packages:/packages:ro" ubuntu:24.04 bash -euc '
+            sed -i "s/^Components:.*/Components: main restricted/" /etc/apt/sources.list.d/ubuntu.sources
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends /packages/*.deb
+            if dpkg-query -W "libcmark-gfm*" 2>/dev/null; then exit 1; fi
+            printf "# Markdown\n\n## Test\n" > /tmp/test.md
+            titora --format-plugin preview /tmp/test.md | diff - /tmp/test.md
+          '
       - name: Install and check documents and window
         run: |
           sudo apt-get install -y --no-install-recommends ./target/packages/*.deb

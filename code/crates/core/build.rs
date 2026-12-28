@@ -105,9 +105,22 @@ fn main() {
         println!("cargo:rerun-if-changed={file}");
         cc::Build::new().file(file).compile("titora_file_location");
     }
+    println!("cargo:rerun-if-env-changed=TITORA_CMARK_STATIC_DIR");
     // The macOS SDK exports the parser and its GFM extensions in one library.
     match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
         Ok("macos") => println!("cargo:rustc-link-lib=cmark-gfm"),
+        Ok("linux") if env::var_os("TITORA_CMARK_STATIC_DIR").is_some() => {
+            // Debian and Ubuntu use different SONAMEs for these libraries.
+            // Keep the parser and its GFM extensions in the same executable.
+            let dir = PathBuf::from(env::var_os("TITORA_CMARK_STATIC_DIR").unwrap());
+            println!("cargo:rustc-link-search=native={}", dir.display());
+            for name in ["cmark-gfm-extensions", "cmark-gfm"] {
+                let archive = dir.join(format!("lib{name}.a"));
+                assert!(archive.is_file(), "missing {}", archive.display());
+                println!("cargo:rerun-if-changed={}", archive.display());
+                println!("cargo:rustc-link-lib=static={name}");
+            }
+        }
         Ok("windows") => {
             #[cfg(windows)]
             vcpkg::find_package("cmark-gfm")

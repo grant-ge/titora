@@ -34,6 +34,10 @@ def render(payload, target, version):
             'h3{font-size:1.05rem;margin:0}article{border-top:1px solid GrayText;padding:1rem 0}'
             'p,ul{margin:.3rem 0}pre{white-space:pre-wrap}a{color:LinkText}</style>',
             '<main><h1>第三方声明</h1>', f'<p>{product} {escape(version)} · {escape(target)}</p>']
+    if target == 'x86_64-unknown-linux-gnu':
+        rows.append('<h2 id="markdown">Markdown</h2>')
+        rows.append(file_list(link('markdown/' + file.name, file.name)
+                              for file in sorted((root / 'markdown').glob('*.txt'))))
     if target == 'x86_64-pc-windows-msvc':
         pdfium_runtime.check_pinned_payload(payload)
         print_runtime.verify(payload)

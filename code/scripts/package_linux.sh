@@ -5,13 +5,24 @@ cd "$(dirname "$0")/.."
 test "$(dpkg --print-architecture)" = amd64
 version=$(python3 -c 'import tomllib; print(tomllib.load(open("crates/desktop/Cargo.toml", "rb"))["package"]["version"])')
 output="$PWD/target/packages"
-name="titora_${version}-1_amd64.deb"
+name="titora_${version}-2_amd64.deb"
 mkdir -p "$output"
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 root="$temp/package"
 install -Dm755 target/release/titora "$root/usr/bin/titora"
 readelf -h "$root/usr/bin/titora" | grep 'Advanced Micro Devices X86-64'
+dynamic=$(readelf -d "$root/usr/bin/titora")
+if grep -q 'NEEDED.*libcmark' <<< "$dynamic"; then
+    echo "Build with TITORA_CMARK_STATIC_DIR=/usr/lib/x86_64-linux-gnu" >&2
+    exit 1
+fi
+doc="$root/usr/share/doc/titora"
+mkdir -p "$doc/licenses/markdown"
+for package in libcmark-gfm-dev libcmark-gfm-extensions-dev; do
+    dpkg-query -W "$package" >> "$doc/licenses/markdown/versions.txt"
+    install -m644 "/usr/share/doc/$package/copyright" "$doc/licenses/markdown/$package.txt"
+done
 install -Dm644 packaging/assets/titora-icon.svg "$root/usr/share/icons/hicolor/scalable/apps/titora.svg"
 mkdir -p "$root/usr/share/applications" "$root/DEBIAN" "$temp/debian"
 cat > "$root/usr/share/applications/titora.desktop" <<'DESKTOP'
@@ -51,9 +62,10 @@ Description: Local document workspace
 CONTROL
 deps=$(cd "$temp" && dpkg-shlibdeps -O package/usr/bin/titora)
 test -n "${deps#shlibs:Depends=}"
+[[ "$deps" != *libcmark* ]]
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: titora
-Version: $version-1
+Version: $version-2
 Architecture: amd64
 Section: editors
 Priority: optional
