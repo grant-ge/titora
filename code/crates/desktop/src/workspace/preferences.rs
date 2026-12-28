@@ -24,6 +24,8 @@ pub(super) fn bundled_notices() -> io::Result<PathBuf> {
         .parent()
         .ok_or_else(|| io::Error::other(crate::tr("找不到应用资源")))?
         .join("Resources");
+    #[cfg(target_os = "linux")]
+    let directory = directory.join("../share/doc/titora");
     directory.join("licenses/index.html").canonicalize()
 }
 

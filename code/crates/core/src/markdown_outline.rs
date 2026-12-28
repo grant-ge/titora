@@ -101,6 +101,11 @@ fn heading_row(
     lines: &mut std::iter::Peekable<std::iter::Enumerate<std::str::Lines<'_>>>,
 ) -> u32 {
     let start = (node.line() - 1) as usize;
+    // Only nonempty level 1/2 headings can be Setext. cmark-gfm 0.29
+    // can return uninitialized string content for an empty ATX heading.
+    if node.heading() > 2 || node.children().next().is_none() {
+        return start as u32;
+    }
     let content = node.block_content();
     // Setext nodes can include preceding link definitions in their source range.
     // The block's string content excludes the definitions and keeps physical newlines.

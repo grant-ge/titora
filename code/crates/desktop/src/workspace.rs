@@ -533,6 +533,10 @@ impl Workspace {
             session_epoch: 0,
             session_task: None,
             focus_after_close: false,
+            // GPUI 0.2.2 panics when rfd requests a native X11 window handle.
+            #[cfg(target_os = "linux")]
+            message_dialog: MessageDialog::new(),
+            #[cfg(not(target_os = "linux"))]
             message_dialog: MessageDialog::new().set_parent(window),
             #[cfg(target_os = "macos")]
             updating: false,

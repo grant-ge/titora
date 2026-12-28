@@ -26,6 +26,16 @@ fn recognizes_gfm_headings_and_uses_real_parents_when_levels_are_skipped() {
 }
 
 #[test]
+fn empty_atx_headings_keep_their_own_source_rows() {
+    let outline = MarkdownOutline::parse("#\n\n##\n\n###\n").unwrap();
+    assert_eq!(outline.headings.len(), 3);
+    for (i, heading) in outline.headings.iter().enumerate() {
+        assert_eq!(heading.row, 2 * i as u32);
+        assert!(heading.title.is_empty());
+    }
+}
+
+#[test]
 fn ignores_literals_and_horizontal_rules_and_keeps_duplicate_destinations() {
     let source = "~~~md\n# 不是章节\n~~~\n\n    ## 代码\n\n\\# 普通文字\n\n---\n\n# 项目\n\n备注\n----\n\n# 项目\n\n## 备注\n";
     let outline = MarkdownOutline::parse(source).unwrap();

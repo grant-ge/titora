@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 60
     env:
       CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '1'
       CARGO_PROFILE_RELEASE_STRIP: debuginfo
       CARGO_PROFILE_RELEASE_OPT_LEVEL: '2'
     defaults:
@@ -54,7 +55,7 @@ jobs:
           dbus-run-session -- xvfb-run -a bash scripts/check_linux.sh
           sudo apt-get remove -y titora
       - name: Test workspace
-        if: success() || failure()
+        if: "!cancelled()"
         run: cargo test --locked --workspace --release --no-default-features --no-fail-fast
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:

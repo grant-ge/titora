@@ -30,9 +30,13 @@ desktop-file-validate "$root/usr/share/applications/titora.desktop"
 PYTHONPATH=scripts python3 - "$root/usr/share/doc/titora" "$version" <<'PY'
 from pathlib import Path
 import sys
+import notice_page
 import rust_notices
 
-rust_notices.stage(Path(sys.argv[1]), "x86_64-unknown-linux-gnu", sys.argv[2])
+args = Path(sys.argv[1]), "x86_64-unknown-linux-gnu", sys.argv[2]
+rust_notices.stage(*args)
+notice_page.apply(*args)
+notice_page.apply(*args, verify=True)
 PY
 
 cat > "$temp/debian/control" <<'CONTROL'
@@ -56,7 +60,7 @@ Priority: optional
 Maintainer: Titora <grant-ge@users.noreply.github.com>
 Homepage: https://github.com/grant-ge/titora
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
-Depends: ${deps#shlibs:Depends=}, libvulkan1, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libxcb1, xdg-utils
+Depends: ${deps#shlibs:Depends=}, libvulkan1, libwayland-client0, libwayland-cursor0, libfontconfig1, libx11-6, xdg-utils
 Recommends: mesa-vulkan-drivers | vulkan-icd, xdg-desktop-portal, xdg-desktop-portal-gtk, fonts-noto-cjk
 Suggests: djvulibre-bin, libarchive-tools, calibre
 Description: Local document workspace
