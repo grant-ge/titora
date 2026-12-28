@@ -1,8 +1,14 @@
 # GitHub 构建与发布
 
-源码仓库为 [grant-ge/titora](https://github.com/grant-ge/titora)。GitHub Actions 构建两个平台的工程候选，GitHub Releases 用于分发经过签名和实机验收的安装包。
+源码仓库为 [grant-ge/titora](https://github.com/grant-ge/titora)。GitHub Actions 构建各平台的候选包，GitHub Releases 分发正式安装包。各平台的签名状态和验收范围见对应发布记录。
 
-## 构建候选包
+## Linux amd64 发布
+
+推送到 `release/linux-amd64-0.1.151` 会触发 [Linux amd64 package](../.github/workflows/linux-amd64.yml)。工作流在 Ubuntu 24.04 上构建并测试 DEB，产物名为 `titora-linux-amd64`。发布前核对构建提交、安装包和校验文件，另在目标 Ubuntu 版本上验证安装和旧版升级。[0.1.151-3 发布与验收](Linux发布-0.1.151-3.md)
+
+Linux 使用独立标签，例如 `v0.1.151-linux.3`。发布时设置 `--latest=false`，避免影响 macOS 应用内更新。该版本的 DEB 未签名。
+
+## macOS 和 Windows 候选包
 
 从仓库默认分支的 Actions 页面运行 **Desktop release candidates**，选择要构建的分支或标签。Windows x64 和 Apple Silicon 使用独立 runner，按同一提交运行 Rust 测试、构建安装包、展开检查包标识、依赖和随包声明。候选包及各自的 `SHA256SUMS.txt` 保存在该次运行的 Artifacts。Windows 有 VCLibs 依赖时会一并保存对应的微软 APPX。
 

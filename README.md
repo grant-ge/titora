@@ -6,6 +6,17 @@ Titora is a local document workspace for editing Word and Markdown files, checki
 
 ![Titora desktop preview with paragraph tools above a sample contract](site/assets/word-en.webp)
 
+## Install on Ubuntu (amd64)
+
+Installation was tested on Ubuntu 24.04 and 26.04.1. Download the [Titora 0.1.151-3 DEB](https://github.com/grant-ge/titora/releases/download/v0.1.151-linux.3/titora_0.1.151-3_amd64.deb) and its [SHA-256 checksum](https://github.com/grant-ge/titora/releases/download/v0.1.151-linux.3/titora_0.1.151-3_amd64.deb.sha256). Quit Titora and run these commands in the download directory.
+
+```sh
+sha256sum -c titora_0.1.151-3_amd64.deb.sha256 &&
+  sudo apt install --fix-broken --no-remove ./titora_0.1.151-3_amd64.deb
+```
+
+The same command can recover an interrupted installation caused by missing cmark-gfm libraries. The DEB is unsigned and requires a Vulkan-capable desktop. OCR highlights can be misaligned on wide scans. [Linux features, limitations and Ubuntu test results (Chinese)](docs/Linux发布-0.1.151-3.md)
+
 ## Install on Apple Silicon
 
 Open [`Titora-0.1.151-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.151/Titora-0.1.151-macOS-arm64-signed.dmg), drag **Titora** to **Applications**, eject the disk image and open Titora from Applications. Choose **Replace** when updating an earlier installation. The notarized download is 11.2 MiB and the app occupies about 38 MiB. DjVuLibre is included. [0.1.151 release notes, signature and checksum (Chinese)](docs/macOS发布-0.1.151.md) · [GitHub Release](https://github.com/grant-ge/titora/releases/tag/v0.1.151) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.151/SHA256SUMS.txt)
@@ -40,7 +51,7 @@ Press ⌘P to find a file, use the arrow keys to select it and press Return to o
 | CSV and TSV | Switch between a read-only table and its source. Codes such as 00127 keep their leading zeros. |
 | PowerPoint (.pptx) | Read slide text in presentation order. On macOS, open a separate window to inspect the slide layout. |
 | HTML and CSS | Inspect source and preview a static page or stylesheet example on macOS. |
-| PDF (.pdf) | Find text and export pages in a chosen order. On macOS, recognize scanned text offline and save a copy of a filled basic form. |
+| PDF (.pdf) | Find text and export pages in a chosen order. On macOS and Linux, recognize scanned text offline and save a copy of a filled basic form. |
 | EPUB, Kobo EPUB, FictionBook (.fb2, .fbz, .fb2.zip) | Read facing pages in a wide pane or one page in a narrow pane. Click the margins or use the arrow keys to turn pages. Search, quote passages in Markdown and resume where you left off. |
 | Kindle (.mobi, .azw, .azw3, .prc) | Read DRM-free books with calibre. Print Replica (.azw4) opens directly with its original pages. |
 | Comics (.cbz, .cbr, .cb7) and DjVu | Turn one original page at a time. DjVu scans use DjVuLibre. |
@@ -57,7 +68,9 @@ The desktop preview includes English and Simplified Chinese under **Settings →
 
 ## Build from source
 
-Titora uses Rust and GPUI and targets Apple Silicon Macs and Windows x64. Install Rust, Python 3.11 or later, and the platform SDK. On Windows, use the Visual Studio x64 developer terminal and replace `python3` below with `py -3`.
+Titora uses Rust and GPUI. For Linux amd64, use the [Ubuntu packaging workflow](.github/workflows/linux-amd64.yml) at tag `v0.1.151-linux.3`.
+
+The commands below apply to Apple Silicon Macs and Windows x64. Install Rust, Python 3.11 or later, and the platform SDK. On Windows, use the Visual Studio x64 developer terminal and replace `python3` below with `py -3`.
 
 ```sh
 git clone https://github.com/grant-ge/titora.git

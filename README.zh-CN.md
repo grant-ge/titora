@@ -6,6 +6,17 @@ Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 
 
 ![Titora 桌面预览，段落工具位于合同正文上方](site/assets/word-zh.webp)
 
+## 在 Ubuntu 上安装（amd64）
+
+已在 Ubuntu 24.04 和 26.04.1 上验证安装。下载 [Titora 0.1.151-3 DEB](https://github.com/grant-ge/titora/releases/download/v0.1.151-linux.3/titora_0.1.151-3_amd64.deb) 和 [SHA-256 校验文件](https://github.com/grant-ge/titora/releases/download/v0.1.151-linux.3/titora_0.1.151-3_amd64.deb.sha256)，退出旧版，在下载目录执行以下命令。
+
+```sh
+sha256sum -c titora_0.1.151-3_amd64.deb.sha256 &&
+  sudo apt install --fix-broken --no-remove ./titora_0.1.151-3_amd64.deb
+```
+
+此命令也可修复旧版缺少 cmark-gfm 依赖导致的安装中断。DEB 未签名，运行需要支持 Vulkan 的桌面环境。横向扫描页的 OCR 高亮可能偏离文字。[Linux 功能、限制与 Ubuntu 验收记录](docs/Linux发布-0.1.151-3.md)
+
 ## 在 Apple 芯片 Mac 上安装
 
 打开 [`Titora-0.1.151-macOS-arm64-signed.dmg`](https://github.com/grant-ge/titora/releases/download/v0.1.151/Titora-0.1.151-macOS-arm64-signed.dmg)，将 **Titora** 拖入「应用程序」，推出磁盘映像，再从「应用程序」打开。升级旧版时请选择「替换」。安装包已通过 Apple 公证，下载约 11.2 MiB，应用占用约 38 MiB，保留 DjVuLibre。[0.1.151 更新内容、签名与校验值](docs/macOS发布-0.1.151.md) · [发布页](https://github.com/grant-ge/titora/releases/tag/v0.1.151) · [SHA256SUMS.txt](https://github.com/grant-ge/titora/releases/download/v0.1.151/SHA256SUMS.txt)
@@ -40,7 +51,7 @@ Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 
 | CSV、TSV | 在只读表格和源码之间切换，编号 00127 等字段保留前导零。 |
 | PowerPoint（.pptx） | 按演示顺序逐页阅读文字；在 macOS 上可另开窗口查看幻灯片版式。 |
 | HTML、CSS | 查看源码，macOS 上可预览静态网页和样式示例。 |
-| PDF（.pdf） | 搜索文字、按指定顺序导出页面。在 macOS 上可离线识别扫描页，填写基础表单并另存副本。 |
+| PDF（.pdf） | 搜索文字、按指定顺序导出页面。在 macOS 和 Linux 上可离线识别扫描页，填写基础表单并另存副本。 |
 | EPUB、Kobo EPUB、FictionBook（.fb2、.fbz、.fb2.zip） | 宽屏双页、窄屏单页，点页边或按方向键翻页。查找原句、摘进 Markdown 笔记，重开接着读。 |
 | Kindle（.mobi、.azw、.azw3、.prc） | 通过 calibre 阅读无 DRM 的电子书。Print Replica（.azw4）可直接按原页阅读。 |
 | 漫画（.cbz、.cbr、.cb7）与 DjVu | 保留原页，一次翻一张。DjVu 扫描书使用 DjVuLibre。 |
@@ -57,7 +68,9 @@ Titora 是一款本地文档工作台，可以编辑 Word 和 Markdown、核对 
 
 ## 从源码构建
 
-Titora 使用 Rust 和 GPUI。构建目标为 Apple Silicon Mac 和 Windows x64。准备 Rust、Python 3.11 或更高版本及相应平台 SDK。在 Windows 上打开 Visual Studio x64 开发者终端，并把下文的 `python3` 替换为 `py -3`。
+Titora 使用 Rust 和 GPUI。Linux amd64 请使用 [Ubuntu 打包工作流](.github/workflows/linux-amd64.yml)，对应的源码标签为 `v0.1.151-linux.3`。
+
+以下命令适用于 Apple Silicon Mac 和 Windows x64。准备 Rust、Python 3.11 或更高版本及相应平台 SDK。在 Windows 上打开 Visual Studio x64 开发者终端，并把下文的 `python3` 替换为 `py -3`。
 
 ```sh
 git clone https://github.com/grant-ge/titora.git

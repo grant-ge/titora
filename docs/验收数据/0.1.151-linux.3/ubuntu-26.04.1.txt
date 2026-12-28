@@ -1,0 +1,37 @@
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+NAME="Ubuntu"
+VERSION_ID="26.04"
+VERSION="26.04.1 LTS (Resolute Raccoon)"
+amd64
+titora	0.1.151-3
+12ced4391666e785f0f9a9736b54bf803e60fd5231b7d7f4bd327ee23e01498b  /tmp/titora_0.1.151-3_amd64.deb
+r2 -> 0.1.151-3 OK
+ titora depends on libcmark-gfm-extensions0.29.0.gfm.6 (>= 0.29.0.gfm.6); however:
+ titora depends on libcmark-gfm0.29.0.gfm.6 (>= 0.29.0.gfm.6); however:
+r1 -> 0.1.151-3 OK
+titora	0.1.151-3
+/usr/bin/titora linked OK
+/usr/lib/titora/ocr/tesseract linked OK
+Preview OK commented-contract.docx
+Preview OK quote.xlsx
+Preview OK reader.pdf
+Preview OK review-form.pdf
+Form worker matches packaged executable
+Before [('text', '42,150.75')]
+Reopened [('text', '128000.00')]
+Widget pixels changed; original unchanged
+Before [('check', '0'), ('radio', '1'), ('radio', '0')]
+Reopened [('check', '1'), ('radio', '0'), ('radio', '1')]
+Widget pixels changed; original unchanged
+['合同金额', 'Invoice 128000']
+OCR cn lines 2 same text as 24.04 True
+OCR 1 lines 21 same text as 24.04 True
+OCR 8 lines 21 same text as 24.04 True
+OCR 16 lines 21 same text as 24.04 True
+OCR 32 lines 21 same text as 24.04 True
+OK
+Clean exit
+Session after close {'quote.xlsx', 'commented-contract.docx', 'Linux check.md', 'scan26.pdf', 'reader.pdf', 'review-form.pdf', 'test26-filled.pdf'}
+['/tmp/fixtures/review-form.pdf']
+56c5c33962a57595f61442be735ea9c09a2061b3b0f60c097930cd4adc24dc10  /tmp/fixtures/review-form.pdf
+8e253ec3f14f80a0eb7e3cf4222f079d33f6d7041c3f3e98b10395c4d5a3e384  /tmp/test26-filled.pdf
