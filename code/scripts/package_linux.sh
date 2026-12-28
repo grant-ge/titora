@@ -39,6 +39,19 @@ MimeType=application/pdf;text/markdown;text/plain;text/csv;application/epub+zip;
 DESKTOP
 desktop-file-validate "$root/usr/share/applications/titora.desktop"
 python3 scripts/linux_pdfium.py "$root"
+private="$root/usr/lib/titora"
+mkdir -p "$doc/licenses/office" "$private/ocr/tessdata"
+curl -fsSL --retry 3 'https://files.pythonhosted.org/packages/22/9e/d1dfa9f3fe72390050fff365c34137aab93f9d46771046fdd33ba0281ada/pypdf-7.4.2-py3-none-any.whl' -o "$private/pypdf.whl"
+echo "50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7  $private/pypdf.whl" | sha256sum -c -
+unzip -p "$private/pypdf.whl" '*/licenses/LICENSE' > "$doc/licenses/office/pypdf-7.4.2.txt"
+install -m755 /usr/bin/tesseract "$private/ocr/"
+install -m644 /usr/lib/x86_64-linux-gnu/{libtesseract,liblept}.so.5 "$private/ocr/"
+install -m644 /usr/share/tesseract-ocr/5/tessdata/{chi_sim,eng}.traineddata "$private/ocr/tessdata/"
+for package in tesseract-ocr libtesseract5 liblept5 tesseract-ocr-eng tesseract-ocr-chi-sim; do
+    dpkg-query -W "$package" >> "$doc/licenses/office/versions.txt"
+    install -m644 "/usr/share/doc/$package/copyright" "$doc/licenses/office/$package.txt"
+done
+printf 'libtesseract 5 titora\nliblept 5 titora\n' > "$temp/debian/shlibs.local"
 PYTHONPATH=scripts python3 - "$root/usr/share/doc/titora" "$version" <<'PY'
 from pathlib import Path
 import sys
@@ -61,7 +74,7 @@ Package: titora
 Architecture: amd64
 Description: Local document workspace
 CONTROL
-deps=$(cd "$temp" && dpkg-shlibdeps -lpackage/usr/lib/titora -O package/usr/bin/titora package/usr/lib/titora/libpdfium.so)
+deps=$(cd "$temp" && dpkg-shlibdeps -lpackage/usr/lib/titora -lpackage/usr/lib/titora/ocr -xtitora -xlibtesseract5 -xliblept5 -O package/usr/bin/titora package/usr/lib/titora/libpdfium.so package/usr/lib/titora/ocr/{tesseract,*.so.5})
 test -n "${deps#shlibs:Depends=}"
 [[ "$deps" != *libcmark* ]]
 cat > "$root/DEBIAN/control" <<CONTROL
@@ -73,7 +86,7 @@ Priority: optional
 Maintainer: Titora <grant-ge@users.noreply.github.com>
 Homepage: https://github.com/grant-ge/titora
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
-Depends: ${deps#shlibs:Depends=}, libvulkan1, libwayland-client0, libwayland-cursor0, libfontconfig1, libx11-6, xdg-utils, zenity, libglib2.0-bin
+Depends: ${deps#shlibs:Depends=}, libvulkan1, libwayland-client0, libwayland-cursor0, libfontconfig1, libx11-6, xdg-utils, zenity, libglib2.0-bin, python3, python3-gi-cairo, gir1.2-poppler-0.18
 Recommends: mesa-vulkan-drivers | vulkan-icd, xdg-desktop-portal, xdg-desktop-portal-gtk, fonts-noto-cjk
 Suggests: djvulibre-bin, libarchive-tools, calibre
 Description: Local document workspace

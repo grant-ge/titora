@@ -289,7 +289,7 @@ impl PdfViewer {
             nav = nav.child(crate::tr("只读"));
         }
         nav = self.page_button(nav, c);
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         if OFFICE.forms
             && self.form.is_none()
             && self.document.allows_annotations()
@@ -321,7 +321,7 @@ impl PdfViewer {
             c,
             |v, c| {
                 v.show_search = !v.show_search;
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", target_os = "linux"))]
                 if !v.show_search {
                     v.ocr.clear();
                 }
@@ -336,7 +336,7 @@ impl PdfViewer {
             .p_2()
             .child(nav)
             .when(self.show_search, |p| p.child(self.search_bar(c)));
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         if let Some(fields) = self.form_panel(c) {
             panel = panel.child(fields);
         }

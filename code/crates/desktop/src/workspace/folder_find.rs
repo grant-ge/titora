@@ -62,7 +62,7 @@ impl Workspace {
                 c.notify();
                 return;
             }
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             if let Some(pdf) = &tab.pdf
                 && let Some(snapshot) = pdf.view.read(c).recognized_snapshot()
             {
@@ -208,7 +208,7 @@ impl Workspace {
                     return;
                 }
             }
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             (
                 WorkspaceFile::Pdf(_),
                 Location::Recognized {

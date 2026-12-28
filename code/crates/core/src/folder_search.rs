@@ -18,7 +18,7 @@ pub(crate) fn supported(path: &Path) -> bool {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Location {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     Recognized {
         page: usize,
         index: usize,
@@ -54,7 +54,7 @@ pub enum Location {
 impl Location {
     pub fn label(&self) -> String {
         match self {
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             Self::Recognized { page, .. } => {
                 crate::ui_format!("识别文字 · 第 {page} 页", "OCR · Page {page}")
             }
@@ -91,12 +91,12 @@ pub struct Matches {
 
 /// The viewer owns the recognized text. A folder picker may borrow it only
 /// while that exact session remains alive and readable.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub struct OcrIndex {
     id: u64,
     lines: Vec<(usize, std::sync::Arc<str>)>,
 }
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 impl OcrIndex {
     pub fn new(lines: Vec<(usize, std::sync::Arc<str>)>) -> Self {
         use std::sync::atomic::{AtomicU64, Ordering};
@@ -111,7 +111,7 @@ impl OcrIndex {
     }
 }
 pub enum SearchDocument {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     RecognizedPdf(crate::PdfDocument, std::sync::Weak<OcrIndex>),
     Pages(std::sync::Arc<crate::formats::Projection>),
     Markdown(std::sync::LazyLock<String, Box<dyn FnOnce() -> String + Send>>),
@@ -383,7 +383,7 @@ impl Query<'_> {
             SearchDocument::Pdf(doc) => {
                 self.pdf(path, doc)?;
             }
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             SearchDocument::RecognizedPdf(doc, session) => {
                 let before = self.found.hits.len();
                 self.pdf(path, doc)?;

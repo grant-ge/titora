@@ -1,5 +1,6 @@
 //! Form filling is a copy-only transaction, separate from the annotation log.
 use super::*;
+#[cfg(target_os = "macos")]
 unsafe extern "C" {
     fn titora_form_page(
         reader: *mut c_void,
@@ -30,6 +31,7 @@ fn check(cancel: &impl Fn() -> bool) -> io::Result<()> {
         Ok(())
     }
 }
+#[cfg(target_os = "macos")]
 fn scan(
     reader: &Reader,
     pages: usize,
@@ -93,6 +95,7 @@ fn validate(fields: &[PdfField]) -> io::Result<()> {
     }
     Ok(())
 }
+#[cfg(target_os = "macos")]
 impl PdfDocument {
     pub fn form_fields(&self, cancel: impl Fn() -> bool) -> io::Result<Vec<PdfField>> {
         check(&cancel)?;
@@ -154,3 +157,7 @@ impl PdfDocument {
         Ok(())
     }
 }
+
+#[cfg(target_os = "linux")]
+#[path = "linux_form.rs"]
+mod linux;

@@ -14,6 +14,20 @@ titora --format-plugin find "$note" 'Markdown check' | grep 'Markdown check'
 titora --format-plugin preview "$fixtures/commented-contract.docx"
 titora --format-plugin preview "$fixtures/quote.xlsx"
 titora --format-plugin preview "$fixtures/reader.pdf"
+/usr/bin/python3 - <<'PYTHON'
+import io, json, subprocess
+from PIL import Image, ImageDraw, ImageFont
+img = Image.new('RGB', (1250, 260), 'white')
+draw = ImageDraw.Draw(img)
+draw.text((55, 20), '合同金额', font=ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', 72, index=2), fill='black')
+draw.text((55, 140), 'Invoice 128000', font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 65), fill='black')
+buf = io.BytesIO()
+img.save(buf, 'PNG')
+lines = json.loads(subprocess.check_output(['titora', '--ocr-page-v1'], input=buf.getvalue(), timeout=20))
+print('Installed OCR:', lines)
+text = ''.join(row['text'] for row in lines).replace(' ', '')
+assert '合同金额' in text and 'Invoice128000' in text
+PYTHON
 # Xvfb has no window manager. Advertise the same frame capabilities GPUI
 # expects from a compositing X11 desktop, keeping the X connection alive.
 /usr/bin/python3 - <<'PYTHON'

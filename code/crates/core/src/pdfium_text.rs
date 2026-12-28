@@ -476,6 +476,10 @@ impl TextDocument {
             read(p, text.raw())
         })
     }
+    #[cfg(target_os = "linux")]
+    pub(crate) fn has_text(&self, page: usize) -> io::Result<bool> {
+        self.with_page(page, |_, text| Ok(unsafe { FPDFText_CountChars(text) } > 0))
+    }
     fn text_hit(page: usize, p: Raw, t: Raw, start: c_int, len: c_int) -> io::Result<PdfHit> {
         unsafe {
             let mut rectangles = vec![];

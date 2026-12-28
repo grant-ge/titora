@@ -110,6 +110,8 @@ pub use markdown_references::MarkdownReferenceIssue;
 
 #[cfg(any(windows, target_os = "linux"))]
 mod windows_pdf;
+#[cfg(target_os = "linux")]
+pub use windows_pdf::PdfField;
 #[cfg(any(windows, target_os = "linux"))]
 pub use windows_pdf::{PdfDocument, PdfRaster};
 

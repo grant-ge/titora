@@ -1,8 +1,8 @@
 use super::*;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 mod form;
-#[cfg(target_os = "macos")]
-mod ocr;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+pub(crate) mod ocr;
 mod outline;
 mod page_order;
 mod text;
@@ -37,9 +37,9 @@ pub(super) struct PdfViewer {
     outline: outline::Outline,
     show_pages: bool,
     strip: thumbnails::Strip,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     form: Option<form::Form>,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     ocr: ocr::Recognition,
     show_search: bool,
     move_target: Entity<InputState>,
@@ -61,7 +61,7 @@ impl PdfViewer {
         if !self.show_search || !self.document.allows_text_export() {
             return None;
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         if let Some((raw, token)) = self.ocr.evidence(self.page) {
             return Some((raw, Some(token)));
         }
@@ -172,9 +172,9 @@ impl PdfViewer {
             outline: Default::default(),
             show_pages: false,
             strip: Default::default(),
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             form: None,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             ocr: Default::default(),
             show_search: false,
             move_target: cx
@@ -213,7 +213,7 @@ impl PdfViewer {
     pub(super) fn set_budget(&mut self, bytes: u64, c: &mut Context<Self>) {
         let reduced = bytes < self.budget;
         self.budget = bytes;
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         if bytes == 0 {
             self.suspend_recognition();
         }
@@ -231,7 +231,7 @@ impl PdfViewer {
     }
     fn invalidate(&mut self, cx: &mut Context<Self>) {
         self.cancel_render();
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         self.ocr.evict_stale(&self.document);
         if self.scroll_page != self.page {
             self.scroll_page = self.page;
@@ -291,7 +291,7 @@ impl PdfViewer {
                             if let Some(offset) = v.pending_scroll.take() {
                                 v.scroll.set_offset(offset);
                             }
-                            #[cfg(target_os = "macos")]
+                            #[cfg(any(target_os = "macos", target_os = "linux"))]
                             if !bitmap.has_text {
                                 v.bitmap_note = crate::tr("本页没有可搜索的文字层").into();
                             }
@@ -382,7 +382,7 @@ impl PdfViewer {
                 .relative()
                 .w_full()
                 .child(img(image.clone()).w_full().h_auto());
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             let picture = if self.show_search
                 && let Some([x, y, w, h]) = self.ocr.region(self.page)
             {
@@ -476,7 +476,7 @@ impl Render for PdfViewer {
             self.prepare_strip(c);
         }
         let mut panel = self.editing_panel(nav, c);
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         if OFFICE.ocr && self.show_search {
             panel = panel.child(self.ocr_bar(c));
         }

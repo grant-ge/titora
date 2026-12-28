@@ -1,4 +1,4 @@
-//! macOS, opt-in recognition. No OCR data is persisted or placed in a PDF.
+//! Opt-in recognition. No OCR data is persisted or placed in a PDF.
 use super::*;
 use std::{
     io::{Read, Write},
@@ -9,7 +9,7 @@ use std::{
 use titora_core::folder_search::{OcrIndex, SearchDocument};
 
 const MAX_WIRE: u64 = 2 << 20;
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, serde::Serialize)]
 struct Line {
     text: Arc<str>,
     rect: [f32; 4],
@@ -46,8 +46,29 @@ fn recognize(png: &[u8], cancel: &AtomicBool) -> io::Result<Vec<Line>> {
     if cancel.load(Ordering::Relaxed) {
         return Err(io::ErrorKind::Interrupted.into());
     }
-    let mut worker = Command::new(std::env::current_exe()?);
-    worker.arg("--ocr-page-v1");
+    #[cfg(target_os = "macos")]
+    let worker = {
+        let mut w = Command::new(std::env::current_exe()?);
+        w.arg("--ocr-page-v1");
+        w
+    };
+    #[cfg(target_os = "linux")]
+    let worker = {
+        let mut w = Command::new("/usr/lib/titora/ocr/tesseract");
+        w.env("LD_LIBRARY_PATH", "/usr/lib/titora/ocr")
+            .env("OMP_THREAD_LIMIT", "2")
+            .args([
+                "stdin",
+                "stdout",
+                "--tessdata-dir",
+                "/usr/lib/titora/ocr/tessdata",
+                "-l",
+                "chi_sim+eng",
+                "-c",
+                "tessedit_create_tsv=1",
+            ]);
+        w
+    };
     run_worker(worker, png, cancel, Duration::from_secs(15))
 }
 fn run_worker(
@@ -93,6 +114,8 @@ fn run_worker(
         result?;
         writer.join().map_err(|_| io::ErrorKind::BrokenPipe)??;
         let bytes = reader.join().map_err(|_| io::ErrorKind::BrokenPipe)??;
+        #[cfg(target_os = "linux")]
+        let bytes = linux_lines(&bytes)?;
         decode(&bytes)
     })
 }
@@ -260,7 +283,14 @@ impl PdfViewer {
                         let _permit = OCR.acquire().await;
                         let image = {
                             let _slot = gate.acquire().await;
-                            source.render_cancellable(page, 2000, None, &check)?
+                            #[cfg(target_os = "macos")]
+                            {
+                                source.render_cancellable(page, 2000, None, &check)?
+                            }
+                            #[cfg(target_os = "linux")]
+                            {
+                                source.render_cancellable(page, 2000, check.clone())?
+                            }
                         };
                         if all && image.has_text {
                             return Ok(None);
@@ -472,4 +502,83 @@ mod tests {
         assert!(super::decode(br#"[{"text":"bad","confidence":2,"rect":[0,0,3,1]}]"#).is_err());
         assert!(super::decode(&vec![0; 2_100_000]).is_err());
     }
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn linux_worker() -> io::Result<()> {
+    let mut png = Vec::new();
+    io::stdin().take((32 << 20) + 1).read_to_end(&mut png)?;
+    if png.len() > 32 << 20 || !png.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let lines = recognize(&png, &AtomicBool::new(false))?;
+    serde_json::to_writer(io::stdout(), &lines)?;
+    Ok(())
+}
+
+// Tesseract reports words in top-left pixel coordinates. Keep its line breaks
+// and join adjacent Han characters so a Chinese query can span multiple words.
+#[cfg(target_os = "linux")]
+fn linux_lines(tsv: &[u8]) -> io::Result<Vec<u8>> {
+    let invalid = || io::Error::from(io::ErrorKind::InvalidData);
+    if tsv.len() as u64 > MAX_WIRE {
+        return Err(invalid());
+    }
+    let mut lines: Vec<Line> = Vec::new();
+    let mut page = None;
+    let mut line = None;
+    let mut text = String::new();
+    for row in std::str::from_utf8(tsv).map_err(|_| invalid())?.lines() {
+        let f: Vec<_> = row.splitn(12, '\t').collect();
+        if f.len() != 12 {
+            return Err(invalid());
+        }
+        let n = |i: usize| f[i].parse::<u32>().map(|v| v as f32).map_err(|_| invalid());
+        match f[0] {
+            "1" if page.is_none() && n(8)? > 0. && n(9)? > 0. => {
+                page = Some((n(8)?, n(9)?));
+                continue;
+            }
+            "level" | "2" | "3" | "4" => continue,
+            "5" => {}
+            _ => return Err(invalid()),
+        }
+        let (w, h) = page.ok_or_else(invalid)?;
+        let word = f[11].trim();
+        if word.is_empty() {
+            continue;
+        }
+        let key = (f[2], f[3], f[4]);
+        let rect = [n(6)? / w, n(7)? / h, n(8)? / w, n(9)? / h];
+        let confidence = f[10].parse::<f32>().map_err(|_| invalid())? / 100.;
+        if line != Some(key) {
+            if let Some(last) = lines.last_mut() {
+                last.text = std::mem::take(&mut text).into()
+            }
+            lines.push(Line {
+                text: "".into(),
+                rect,
+                confidence,
+            });
+            line = Some(key);
+        } else {
+            let last = lines.last_mut().ok_or_else(invalid)?;
+            for i in 0..2 {
+                let end = (last.rect[i] + last.rect[i + 2]).max(rect[i] + rect[i + 2]);
+                last.rect[i] = last.rect[i].min(rect[i]);
+                last.rect[i + 2] = end - last.rect[i];
+            }
+            last.confidence = last.confidence.min(confidence);
+            let han = |c: char| ('一'..='鿿').contains(&c);
+            if !(text.ends_with(han) && word.starts_with(han)) {
+                text.push(' ');
+            }
+        }
+        text.push_str(word);
+    }
+    page.ok_or_else(invalid)?;
+    if let Some(last) = lines.last_mut() {
+        last.text = text.into()
+    }
+    Ok(serde_json::to_vec(&lines)?)
 }

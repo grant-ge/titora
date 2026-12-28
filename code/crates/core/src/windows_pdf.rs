@@ -1,23 +1,24 @@
 //! Shared PDFium reader. Windows also uses a WinRT apartment for rasterization.
 //! Linux renders the same snapshot with PDFium, including uncommitted page edits.
+#[cfg(target_os = "linux")]
+#[path = "pdf/form.rs"]
+mod form;
 use crate::pdfium_text::{
     TextDocument,
     annotations::MarkEdit,
     page_edits::{Edit, PageEdits},
 };
+#[cfg(target_os = "linux")]
+pub use form::PdfField;
 use serde::{Deserialize, Serialize};
 use std::{
     fs::File,
     io,
     path::{Path, PathBuf},
-    sync::{Arc, atomic::AtomicBool},
+    sync::{Arc, Mutex, atomic::AtomicBool},
 };
 #[cfg(windows)]
-use std::{
-    os::windows::ffi::OsStrExt,
-    sync::{Mutex, mpsc},
-    thread,
-};
+use std::{os::windows::ffi::OsStrExt, sync::mpsc, thread};
 use tempfile::{NamedTempFile, TempPath};
 #[cfg(windows)]
 use windows::{
@@ -34,6 +35,8 @@ use windows::{
 };
 
 pub struct PdfRaster {
+    #[cfg(target_os = "linux")]
+    pub has_text: bool,
     pub png: Vec<u8>,
     pub width: usize,
     pub height: usize,
@@ -66,7 +69,6 @@ pub struct PdfDocument {
     assemblable: bool,
     annotatable: bool,
     edits: PageEdits,
-    #[cfg(windows)]
     form_preview: Arc<Mutex<Option<Arc<TempPath>>>>,
     #[cfg(windows)]
     requests: mpsc::Sender<PageRequest>,
@@ -164,7 +166,6 @@ impl PdfDocument {
             assemblable,
             annotatable,
             edits: PageEdits::default(),
-            #[cfg(windows)]
             form_preview: Arc::default(),
             #[cfg(windows)]
             requests,
@@ -240,9 +241,19 @@ impl PdfDocument {
         {
             let (reader, source) = self.display_reader(page)?;
             crate::check_pdf_render(&cancel)?;
+            let has_text = reader.has_text(source).unwrap_or(false);
+            if reader.review_objects(source)?.1 {
+                drop(reader);
+                return self.render_widgets(page, long_edge, has_text, &cancel);
+            }
             let (png, width, height) = reader.preview(source, long_edge)?;
             crate::check_pdf_render(&cancel)?;
-            Ok(PdfRaster { png, width, height })
+            Ok(PdfRaster {
+                png,
+                width,
+                height,
+                has_text,
+            })
         }
         #[cfg(windows)]
         {
@@ -286,7 +297,6 @@ impl PdfDocument {
         }
     }
 
-    #[cfg(windows)]
     fn form_preview(&self) -> io::Result<Arc<TempPath>> {
         let mut cached = self
             .form_preview
@@ -334,10 +344,7 @@ impl PdfDocument {
         let edit = create(&reader, source)?;
         reader.apply_mark(source, &edit)?;
         self.edits.mark(source, self.pages, edit)?;
-        #[cfg(windows)]
-        {
-            self.form_preview = Arc::default();
-        }
+        self.form_preview = Arc::default();
         Ok(())
     }
     pub fn add_highlight(&mut self, hit: crate::PdfHit, text: &str) -> io::Result<()> {
@@ -416,27 +423,18 @@ impl PdfDocument {
     pub fn move_page(&mut self, page: usize, to: usize) -> io::Result<()> {
         self.check_editable()?;
         self.edits.move_page(page, to, self.pages)?;
-        #[cfg(windows)]
-        {
-            self.form_preview = Arc::default();
-        }
+        self.form_preview = Arc::default();
         Ok(())
     }
     pub fn rotate_page(&mut self, page: usize, clockwise: bool) -> io::Result<()> {
         self.check_editable()?;
         self.edits.rotate(page, self.pages, clockwise)?;
-        #[cfg(windows)]
-        {
-            self.form_preview = Arc::default();
-        }
+        self.form_preview = Arc::default();
         Ok(())
     }
     pub fn undo_edit(&mut self) -> Option<usize> {
         let restored = self.edits.undo(self.pages);
-        #[cfg(windows)]
-        {
-            self.form_preview = Arc::default();
-        }
+        self.form_preview = Arc::default();
         restored
     }
     pub(crate) fn checkpoint(&self) -> PdfDraft {

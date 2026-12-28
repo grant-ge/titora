@@ -30,7 +30,7 @@ impl TextTools {
             InputEvent::PressEnter { .. } => v.search(c),
             InputEvent::Change => {
                 v.cancel_search();
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", target_os = "linux"))]
                 v.ocr.clear();
                 if v.text.results.take().is_some() {
                     v.invalidate(c);
@@ -79,7 +79,7 @@ impl PdfViewer {
     }
     fn search(&mut self, c: &mut Context<Self>) {
         self.cancel_search();
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         self.ocr.clear();
         self.text.results = None;
         self.text.selected = 0;

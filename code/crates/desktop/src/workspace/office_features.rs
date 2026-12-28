@@ -14,9 +14,9 @@ pub(super) struct Office {
     pub format: bool,
     pub thumbnails: bool,
     pub ranges: bool,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     pub ocr: bool,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     pub forms: bool,
     pub amounts: bool,
 }
@@ -44,9 +44,9 @@ impl Office {
             format: enabled("format"),
             thumbnails: enabled("thumbnails"),
             ranges: enabled("ranges"),
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             ocr: enabled("ocr"),
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             forms: enabled("forms"),
             amounts: enabled("amounts"),
         }
@@ -67,7 +67,7 @@ mod tests {
         let c = Office::parse("word-ribbon");
         assert!(c.sheet_ribbon && !c.word_ribbon && c.review && c.fill);
         assert!(!b.csv && !b.fill && !b.review && !b.thumbnails && !b.amounts && !b.compare);
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         assert!(a.ocr && a.forms && !b.ocr && !b.forms);
     }
 }

@@ -226,6 +226,8 @@ mod pdf_save_check;
 pub(crate) use pdf_save_check::PdfSaveCheck;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod pdf_view;
+#[cfg(target_os = "linux")]
+pub(crate) use pdf_view::ocr::linux_worker;
 #[cfg(any(windows, target_os = "macos"))]
 #[cfg(feature = "native-checks")]
 mod print_check;
