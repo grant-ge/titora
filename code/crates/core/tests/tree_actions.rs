@@ -317,3 +317,36 @@ fn attachments_are_listed_and_external_open_rejects_stale_selections() -> io::Re
     assert_eq!(fs::read(&path)?, b"replacement");
     Ok(())
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn linux_trash_can_be_cancelled_and_retains_the_original() -> io::Result<()> {
+    // GIO honours XDG_DATA_HOME. Only use a disposable profile in a child.
+    if let Some(dir) = std::env::var_os("TITORA_TEST_TRASH") {
+        let tree = Tree::open(std::path::Path::new(&dir))?;
+        let file = tree.root.join("草稿.md");
+        fs::write(&file, "保留正文")?;
+        let target = tree.target(&file)?;
+        assert!(!target.trash_if_confirmed(|_| false)?);
+        assert!(file.exists());
+        assert!(target.trash_if_confirmed(|_| true)?);
+        assert!(!file.exists());
+        assert_eq!(
+            fs::read_to_string(tree.root.join("Trash/files/草稿.md"))?,
+            "保留正文"
+        );
+        return Ok(());
+    }
+    let dir = tempdir()?;
+    let status = std::process::Command::new(std::env::current_exe()?)
+        .args([
+            "--exact",
+            "linux_trash_can_be_cancelled_and_retains_the_original",
+        ])
+        .env("TITORA_TEST_TRASH", dir.path())
+        .env("XDG_DATA_HOME", dir.path())
+        .env("HOME", dir.path())
+        .status()?;
+    assert!(status.success());
+    Ok(())
+}

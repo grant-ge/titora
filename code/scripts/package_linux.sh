@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 test "$(dpkg --print-architecture)" = amd64
 version=$(python3 -c 'import tomllib; print(tomllib.load(open("crates/desktop/Cargo.toml", "rb"))["package"]["version"])')
 output="$PWD/target/packages"
-name="titora_${version}-2_amd64.deb"
+name="titora_${version}-3_amd64.deb"
 mkdir -p "$output"
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
@@ -65,14 +65,14 @@ test -n "${deps#shlibs:Depends=}"
 [[ "$deps" != *libcmark* ]]
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: titora
-Version: $version-2
+Version: $version-3
 Architecture: amd64
 Section: editors
 Priority: optional
 Maintainer: Titora <grant-ge@users.noreply.github.com>
 Homepage: https://github.com/grant-ge/titora
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
-Depends: ${deps#shlibs:Depends=}, libvulkan1, libwayland-client0, libwayland-cursor0, libfontconfig1, libx11-6, xdg-utils
+Depends: ${deps#shlibs:Depends=}, libvulkan1, libwayland-client0, libwayland-cursor0, libfontconfig1, libx11-6, xdg-utils, zenity, libglib2.0-bin
 Recommends: mesa-vulkan-drivers | vulkan-icd, xdg-desktop-portal, xdg-desktop-portal-gtk, fonts-noto-cjk
 Suggests: djvulibre-bin, libarchive-tools, calibre
 Description: Local document workspace

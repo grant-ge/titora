@@ -1828,9 +1828,44 @@ impl Workspace {
 
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let content = self.render_content(window, cx);
+        // Wayland compositors such as GNOME can leave the frame to the client.
+        // Keep it outside the workspace so restoring, settings and reading mode
+        // cannot cover the close button. A server frame already has controls.
+        #[cfg(target_os = "linux")]
+        if matches!(window.window_decorations(), Decorations::Client { .. }) {
+            let title = gpui_component::TitleBar::new()
+                .on_close_window(cx.listener(|s, _, _, c| s.request_quit(c)))
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(cx.theme().foreground)
+                        .child(crate::PRODUCT_NAME),
+                );
+            return div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .child(title)
+                .child(div().relative().flex_1().min_h_0().child(content))
+                .into_any_element();
+        }
+        content
+    }
+}
+
+impl Workspace {
+    fn request_quit(&mut self, cx: &mut Context<Self>) {
+        if self.may_close(cx) {
+            cx.quit();
+        }
+    }
+
+    fn render_content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.restoring.is_some() {
             return div()
                 .key_context("Titora")
+                .on_action(cx.listener(|s, _: &crate::QuitTitora, _, c| s.request_quit(c)))
                 .track_focus(&self.focus)
                 .on_action(cx.listener(|s, _: &OpenFile, w, c| s.pick(false, w, c)))
                 .on_action(cx.listener(|s, _: &OpenFolder, w, c| s.pick(true, w, c)))
@@ -2024,6 +2059,10 @@ impl Render for Workspace {
                                 .menu(crate::tr("批量转换…"), Box::new(crate::ShowBatch))
                                 .separator()
                                 .menu(crate::tr("设置…"), Box::new(Preferences))
+                                .when(cfg!(target_os = "linux"), |menu| {
+                                    menu.separator()
+                                        .menu(crate::tr("退出 Titora"), Box::new(crate::QuitTitora))
+                                })
                         }),
                 )
             })
@@ -3098,11 +3137,7 @@ impl Render for Workspace {
             .on_action(|_: &crate::OpenProductWebsite, _, cx| {
                 cx.open_url(crate::PRODUCT_WEBSITE);
             })
-            .on_action(cx.listener(|s, _: &crate::QuitTitora, _, c| {
-                if s.may_close(c) {
-                    c.quit();
-                }
-            }))
+            .on_action(cx.listener(|s, _: &crate::QuitTitora, _, c| s.request_quit(c)))
             .on_action(cx.listener(|s, _: &Preferences, w, cx| {
                 if s.link_panel.is_none() {
                     s.toggle_preferences(w, cx);

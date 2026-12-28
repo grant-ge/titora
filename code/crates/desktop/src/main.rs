@@ -25,6 +25,26 @@ const WORDMARK_ASSET: &str = "brand/titora-wordmark.svg";
 struct DesktopAssets;
 
 const APP_ASSETS: &[(&str, &[u8])] = &[
+    #[cfg(target_os = "linux")]
+    (
+        "icons/window-close.svg",
+        include_bytes!("../../../packaging/assets/window-close.svg"),
+    ),
+    #[cfg(target_os = "linux")]
+    (
+        "icons/window-maximize.svg",
+        include_bytes!("../../../packaging/assets/window-maximize.svg"),
+    ),
+    #[cfg(target_os = "linux")]
+    (
+        "icons/window-minimize.svg",
+        include_bytes!("../../../packaging/assets/window-minimize.svg"),
+    ),
+    #[cfg(target_os = "linux")]
+    (
+        "icons/window-restore.svg",
+        include_bytes!("../../../packaging/assets/window-restore.svg"),
+    ),
     (
         "brand/bold.svg",
         include_bytes!("../../../packaging/assets/bold.svg"),
@@ -545,6 +565,8 @@ fn main() {
             KeyBinding::new("secondary-alt-o", ShowOutline, None),
             #[cfg(target_os = "macos")]
             KeyBinding::new("cmd-q", QuitTitora, None),
+            #[cfg(target_os = "linux")]
+            KeyBinding::new("ctrl-q", QuitTitora, None),
         ]);
         for context in ["TitoraLink", "TitoraLink > Input"] {
             cx.bind_keys([
@@ -577,6 +599,10 @@ fn main() {
             ]);
         }
         let options = WindowOptions {
+            #[cfg(target_os = "linux")]
+            window_decorations: Some(WindowDecorations::Client),
+            #[cfg(target_os = "linux")]
+            app_id: Some("titora".into()),
             #[cfg(target_os = "macos")]
             titlebar: Some(gpui_component::TitleBar::title_bar_options()),
             window_bounds: Some(WindowBounds::centered(size(px(1140.), px(760.)), cx)),

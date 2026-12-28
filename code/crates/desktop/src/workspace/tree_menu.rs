@@ -2,7 +2,7 @@ use super::*;
 use titora_core::TreeTarget;
 
 fn trash_name() -> &'static str {
-    if cfg!(windows) {
+    if cfg!(any(windows, target_os = "linux")) {
         crate::tr("回收站")
     } else {
         crate::tr("废纸篓")
@@ -56,7 +56,7 @@ impl Command {
             Self::CloseFolder => crate::tr("关闭目录"),
             Self::OpenExternally => crate::tr("用系统默认应用打开"),
             Self::Batch => crate::tr("批量转换…"),
-            Self::Trash if cfg!(windows) => crate::tr("移入回收站…"),
+            Self::Trash if cfg!(any(windows, target_os = "linux")) => crate::tr("移入回收站…"),
             Self::Trash => crate::tr("移入废纸篓…"),
         }
     }
@@ -96,7 +96,7 @@ impl Menu {
             items.push(CloseFolder);
         }
         items.extend([Reveal, Batch]);
-        if cfg!(any(windows, target_os = "macos")) && !target.is_root() {
+        if cfg!(any(windows, target_os = "macos", target_os = "linux")) && !target.is_root() {
             items.push(Trash);
         }
         items

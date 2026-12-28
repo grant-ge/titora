@@ -306,7 +306,23 @@ fn platform_trash(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(target_os = "linux")]
+fn platform_trash(path: &Path) -> io::Result<()> {
+    // GIO reports unsupported volumes. Never fall back to permanent deletion.
+    let output = std::process::Command::new("/usr/bin/gio")
+        .args(["trash", "--"])
+        .arg(path)
+        .output()?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(io::Error::other(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ))
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 fn platform_trash(_: &Path) -> io::Result<()> {
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
